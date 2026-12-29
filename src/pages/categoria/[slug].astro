@@ -11,8 +11,8 @@ const categoria = Astro.props.categoria ?? principales.find((c) => c.slug === As
 if (!categoria) return Astro.rewrite('/404/');
 const incluidos = abarca(categoria.slug);
 ---
-<Base titulo={categoria.nombre} descripcion={`${categoria.nombre} en Squishiesgt. ${categoria.descripcion ?? ''}`}>
-  <div class="ancho pt-10">
+<Base titulo={categoria.nombre} descripcion={`${categoria.nombre} en Squishgt. ${categoria.descripcion ?? ''}`}>
+  <div class="ancho pt-4">
     <h1 class="text-4xl sm:text-5xl">{categoria.nombre}</h1>
     <p class="mb-6 mt-2 text-lg text-tinta">{categoria.descripcion}</p>
     <Listado productos={(await productosActivos()).filter((p) => incluidos.includes(p.categoria))} fichas={categorias.filter((c) => c.superior === categoria.slug)} />

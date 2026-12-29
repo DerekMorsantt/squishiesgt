@@ -3,7 +3,7 @@
  * completarse con datos reales antes de vender.
  */
 export const tienda = {
-  nombre: 'Squishiesgt',
+  nombre: 'Squishgt',
   descripcion:
     'Squishies en Guatemala, con entrega por mensajero en el departamento de Guatemala y por Forza en los demás departamentos.',
 

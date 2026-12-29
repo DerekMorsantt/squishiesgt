@@ -152,6 +152,21 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await expect(page.locator('[data-conteo]')).toHaveText('4 productos');
 });
 
+test('menú con Inicio y botón Regresar', async ({ page }) => {
+  await page.goto('catalogo/?tipo=needoh');
+  await page.getByRole('link', { name: 'Oso Gummy Bear', exact: true }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oso Gummy Bear');
+  await page.getByRole('link', { name: 'Regresar' }).click();
+  await expect(page).toHaveURL(/catalogo\/\?tipo=needoh/);
+  // Quien llega directo a un producto regresa al catálogo.
+  await page.goto('producto/vaca-pinch-toy/');
+  await page.getByRole('link', { name: 'Regresar' }).click();
+  await expect(page).toHaveURL(/catalogo\/$/);
+  await page.locator('header').getByRole('link', { name: 'Inicio', exact: true }).locator('visible=true').click();
+  await expect(page).toHaveTitle(/Squishgt/);
+  await expect(page.getByRole('link', { name: 'Regresar' })).toHaveCount(0);
+});
+
 test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ page }) => {
   await page.goto('producto/cerezas-squishy/');
   await page.getByRole('link', { name: 'Escribir por WhatsApp' }).click();

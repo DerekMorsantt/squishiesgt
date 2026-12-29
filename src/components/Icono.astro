@@ -1,7 +1,8 @@
 ---
-interface Props { nombre: 'carrito' | 'buscar' | 'cerrar' | 'moto' | 'camion' | 'efectivo' | 'banco'; class?: string }
+interface Props { nombre: 'atras' | 'carrito' | 'buscar' | 'cerrar' | 'moto' | 'camion' | 'efectivo' | 'banco'; class?: string }
 const { nombre, class: clase = 'size-6' } = Astro.props;
 const trazos = {
+  atras: 'M19 12H5M11 18l-6-6 6-6',
   carrito: 'M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8ZM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5',
   buscar: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20',
   cerrar: 'M6 6l12 12M18 6 6 18',

@@ -35,7 +35,7 @@ const datos = {
 ---
 <Base titulo={p.nombre} descripcion={p.descripcion} imagen={ruta(p.portada)} mensaje={consulta}>
   {!tienda.vistaPrevia && <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(datos).replace(/</g, '\\u003c')} />}
-  <div class="ancho pt-6">
+  <div class="ancho pt-1">
     <nav aria-label="Ruta" class="text-sm font-semibold text-tinta">
       <a class="inline-block py-2 hover:underline" href={ruta('/catalogo/')}>Catálogo</a>
       {superior && <><span aria-hidden="true"> / </span><a class="inline-block py-2 hover:underline" href={ruta(`/categoria/${superior.slug}/`)}>{superior.nombre}</a></>}

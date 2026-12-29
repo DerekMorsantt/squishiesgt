@@ -7,8 +7,8 @@ import { ruta } from '@/shared/ruta';
 const { banco, tipo, numero, titular } = tienda.cuenta;
 const telefono = tienda.whatsapp.replace(/^502(\d{4})(\d{4})$/, '$1 $2');
 ---
-<Base titulo="Su pedido" privada>
-  <div class="ancho max-w-3xl pt-10" data-pedido>
+<Base titulo="Su pedido" privada volver={ruta('/')}>
+  <div class="ancho max-w-3xl pt-4" data-pedido>
     <div class="py-10 text-center" data-no-existe hidden>
       <Personaje class="mx-auto w-60" />
       <h1 class="mt-4 text-3xl">No encontramos ese pedido</h1>

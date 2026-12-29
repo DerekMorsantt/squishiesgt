@@ -1,6 +1,6 @@
-# Squishiesgt
+# Squishgt
 
-Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
+Tienda en línea de Squishgt, hecha con Astro, TypeScript y Tailwind CSS.
 
 **Estado: vista previa.** Cada pedido se guarda en el navegador del cliente y llega a la tienda solo cuando él lo envía por WhatsApp. GitHub Pages sirve para mostrar el avance, no para vender: su política no permite tiendas en línea. Las ventas reales empiezan con la fase de Cloudflare.
 
