@@ -44,6 +44,7 @@ const conPrecio = productos.some((p) => p.variantes.some((v) => v.precio !== nul
       </label>
     </div>
   </form>
+  <h2 class="sr-only">Productos</h2>
   <p class="mt-6 text-tinta" aria-live="polite" data-conteo>{productos.length} productos</p>
   <div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6" data-rejilla>
     {productos.map((p, i) => <TarjetaProducto producto={p} orden={i} urgente={i < 4} />)}

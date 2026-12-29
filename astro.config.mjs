@@ -54,7 +54,11 @@ export default defineConfig({
   // En GitHub Pages el sitio vive en una subcarpeta (/squishiesgt).
   base: nube ? '/' : process.env.BASE_PATH || '/',
   trailingSlash: 'always',
-  security: { csp: true },
+  // El navegador solo carga lo que sale de la propia tienda: nada de otros sitios.
+  security: { csp: { directives: [
+    "default-src 'self'", "img-src 'self' data: blob:", "media-src 'self' blob:", "font-src 'self'", "connect-src 'self'",
+    "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'self'",
+  ] } },
   ...(nube ? { output: 'server', outDir: './dist-nube', session: false, adapter: cloudflare({ imageService: 'passthrough' }), integrations: [servidor] } : {}),
   vite: {
     plugins: [/** @type {any} */ (tailwindcss())],

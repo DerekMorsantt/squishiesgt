@@ -1,12 +1,39 @@
 export const json = (datos: unknown, status = 200) => Response.json(datos, { status });
 export const falla = (mensaje: string, status = 400) => json({ mensaje }, status);
 
+/** Lee el cuerpo y deja de recibir en cuanto pasa del máximo, diga lo que diga el navegador. */
+export async function leerBytes(request: Request, maximo: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(request.headers.get('Content-Length')) > maximo) return null;
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  const lector = request.body?.getReader();
+  while (lector) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maximo) { await lector.cancel().catch(() => {}); return null; }
+    partes.push(value);
+  }
+  const todo = new Uint8Array(total);
+  let i = 0;
+  for (const p of partes) { todo.set(p, i); i += p.byteLength; }
+  return todo;
+}
+
+/** Formulario con archivos. `false` si es demasiado grande, null si no es válido. */
+export async function leerFormulario(request: Request, maximo: number): Promise<FormData | null | false> {
+  const bytes = await leerBytes(request, maximo);
+  if (!bytes) return false;
+  return new Response(bytes, { headers: { 'Content-Type': request.headers.get('Content-Type') ?? '' } }).formData().catch(() => null);
+}
+
 /** Lee JSON con un tamaño máximo. null si no es válido. */
 export async function leerJson(request: Request, maximo = 50_000): Promise<Record<string, unknown> | null> {
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) return null;
-  const texto = await request.text();
-  if (texto.length > maximo) return null;
+  const bytes = await leerBytes(request, maximo);
+  if (!bytes) return null;
   try {
+    const texto = new TextDecoder().decode(bytes);
     const d: unknown = JSON.parse(texto);
     return d && typeof d === 'object' && !Array.isArray(d) ? (d as Record<string, unknown>) : null;
   } catch { return null; }

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { falla, json } from '@/servidor/respuestas';
+import { falla, json, leerFormulario } from '@/servidor/respuestas';
 import { tipoComprobante } from '@/shared/comprobante';
 import { validarOpinion } from '@/shared/opinion';
 
@@ -8,8 +8,8 @@ import { validarOpinion } from '@/shared/opinion';
 export const POST: APIRoute = async ({ request }) => {
   const { success } = await env.LIMITE.limit({ key: `opinion:${request.headers.get('CF-Connecting-IP') ?? ''}` });
   if (!success) return falla('Hizo demasiados intentos. Espere un minuto y pruebe de nuevo.', 429);
-  if (Number(request.headers.get('Content-Length')) > 3_100_000) return falla('La foto es demasiado grande.', 413);
-  const form = await request.formData().catch(() => null);
+  const form = await leerFormulario(request, 3_100_000);
+  if (form === false) return falla('La foto es demasiado grande.', 413);
   if (!form) return falla('Solicitud no válida.');
   if (form.get('sitio')) return json({ recibida: true }, 201); // campo invisible: solo lo llena un robot
   const r = validarOpinion(Object.fromEntries(['producto', 'nombre', 'estrellas', 'texto'].map((k) => [k, form.get(k)])));

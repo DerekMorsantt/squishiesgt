@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
 import { verificarAdmin } from './acceso';
+import { falla } from './respuestas';
 
 const negar = (texto: string) => new Response(texto, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
@@ -20,11 +21,21 @@ export const onRequest = defineMiddleware(async (contexto, seguir) => {
     locals.admin = correo;
   }
 
-  const original = await seguir();
+  let original: Response;
+  try { original = await seguir(); } catch (e) {
+    // El detalle queda en el registro privado; al visitante no se le muestra.
+    console.error('Error en', routePattern, e);
+    original = url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin/api/')
+      ? falla('Tuvimos un problema. Intente de nuevo en un momento.', 500)
+      : new Response('Tuvimos un problema. Intente de nuevo en un momento.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
   const r = new Response(original.body, original);
   r.headers.set('X-Content-Type-Options', 'nosniff');
   r.headers.set('X-Frame-Options', 'DENY');
   r.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  r.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  r.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  r.headers.set('Cross-Origin-Resource-Policy', url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/') ? 'same-origin' : 'cross-origin');
   r.headers.set('Strict-Transport-Security', 'max-age=31536000');
   if (privada || url.pathname.startsWith('/api/')) r.headers.set('Cache-Control', 'no-store');
   return r;

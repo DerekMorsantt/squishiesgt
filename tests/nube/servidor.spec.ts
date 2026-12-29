@@ -46,6 +46,20 @@ test.describe('acceso al panel', () => {
   });
 });
 
+test('cabeceras de seguridad y tamaño máximo de lo que se recibe', async ({ request }) => {
+  const r = await request.get('/');
+  expect(r.headers()).toMatchObject({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'cross-origin-opener-policy': 'same-origin-allow-popups' });
+  expect(r.headers()['permissions-policy']).toContain('camera=()');
+  const politica = r.headers()['content-security-policy'] ?? (await r.text());
+  for (const regla of ["default-src 'self'", "object-src 'none'", "base-uri 'none'"]) expect(politica).toContain(regla);
+  // Sin declarar el tamaño (por partes) tampoco se acepta de más.
+  const enviar = (kilos: number) => fetch(`${origen}/api/pedidos/`, {
+    method: 'POST', headers: { Origin: origen, 'Content-Type': 'application/json', 'CF-Connecting-IP': `198.51.100.${kilos % 250}` }, duplex: 'half',
+    body: new ReadableStream({ start(c) { for (let i = 0; i < kilos; i++) c.enqueue(new TextEncoder().encode(' '.repeat(1024))); c.enqueue(new TextEncoder().encode('{}')); c.close(); } }),
+  } as RequestInit).then((x) => x.status, () => 400);
+  expect(await enviar(300)).toBe(400);
+});
+
 test.describe('pedidos', () => {
   test('descuenta existencias una sola vez aunque se repita el envío', async ({ request }) => {
     const antes = (await articulo(request, 'barra-de-chocolate-squishy'))!.existencias;

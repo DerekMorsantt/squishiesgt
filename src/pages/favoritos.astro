@@ -7,6 +7,7 @@ import { ruta } from '@/shared/ruta';
 <Base titulo="Favoritos" descripcion="Los squishies que guardó en este dispositivo.">
   <div class="ancho pt-4" data-favoritos>
     <h1 class="text-4xl sm:text-5xl">Favoritos</h1>
+    <h2 class="sr-only">Productos guardados</h2>
     <p class="mt-2 text-tinta">Se guardan en este dispositivo.</p>
     <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
       {(await productosActivos()).map((p) => <TarjetaProducto producto={p} oculta />)}

@@ -2,6 +2,8 @@
 import '@fontsource-variable/figtree';
 import '@fontsource-variable/fredoka';
 import '@/styles/global.css';
+import letraTexto from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
+import letraTitulo from '@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2?url';
 import BotonWhatsApp from '@/components/BotonWhatsApp.astro';
 import Carrito from '@/components/Carrito.astro';
 import Icono from '@/components/Icono.astro';
@@ -38,6 +40,7 @@ const redes = [
     {(tienda.vistaPrevia || privada) && <meta name="robots" content="noindex, nofollow" />}
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#6f5a82" />
+    {[letraTexto, letraTitulo].map((l) => <link rel="preload" href={l} as="font" type="font/woff2" crossorigin />)}
     <link rel="canonical" href={canonica} />
     <link rel="icon" href={ruta('/favicon.png')} type="image/png" />
     <link rel="apple-touch-icon" href={ruta('/apple-touch-icon.png')} />
@@ -53,7 +56,7 @@ const redes = [
   <body class="flex min-h-dvh flex-col">
     <a href="#contenido" class="sr-only z-50 rounded-full bg-noche px-4 py-2 text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Saltar al contenido</a>
     {tienda.vistaPrevia && (
-      <p class="bg-uva px-4 py-2 text-center text-sm font-medium text-white">Vista previa: la tienda está en preparación.</p>
+      <aside aria-label="Aviso" class="bg-uva px-4 py-2 text-center text-sm font-medium text-white">Vista previa: la tienda está en preparación.</aside>
     )}
     <header class="sticky top-0 z-30 border-b border-lila-200 bg-lila-50">
       <div class="ancho flex items-center gap-3 py-2">
@@ -88,7 +91,7 @@ const redes = [
     {enInicio ? null : privada ? <div class="mt-20" /> : <Personaje class="mx-auto mt-16 w-56 border-b-0! sm:w-64" />}
     <footer class="bg-berenjena pb-16 text-white">
       <div class="ancho grid gap-8 py-12 sm:grid-cols-[auto_1fr_1fr]">
-        <img src={ruta('/brand/logo-480.webp')} alt="Squishgt" width="480" height="480" loading="lazy" class="size-32" />
+        <img src={ruta('/brand/logo-280.webp')} alt="Squishgt" width="280" height="280" loading="lazy" class="size-32" />
         <nav aria-label="Pie de página">
           <ul class="space-y-1">
             {[...menu, { texto: '¿Qué squishy va con usted?', href: ruta('/test/') }, { texto: 'Guía y cuidados', href: ruta('/guia/') }, { texto: 'Favoritos', href: ruta('/favoritos/') }, { texto: 'Preguntas frecuentes', href: ruta('/preguntas/') }].map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
