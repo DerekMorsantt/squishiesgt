@@ -73,8 +73,9 @@ const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
     </fieldset>
 
     <section class="grid gap-4 sm:grid-cols-2">
-      <label class="block"><span class="font-semibold">Costo para usted, por unidad (opcional)</span><input class="campo" name="costo" inputmode="decimal" value={costo === null ? '' : costo / 100} /><span class="mt-1 block text-sm text-tinta">Es privado. Sirve para calcular la ganancia.</span></label>
+      <label class="block"><span class="font-semibold">Tamaño en centímetros (opcional)</span><input class="campo" name="tamano" inputmode="decimal" maxlength="10" placeholder="12" value={p?.tamano ? p.tamano / 10 : ''} /><span class="mt-1 block text-sm text-tinta">Mida el lado más largo. Se muestra en la tienda.</span></label>
       <label class="block"><span class="font-semibold">Suavidad (opcional)</span><select class="campo" name="suavidad"><option value="">No mostrar</option>{suavidades.map((s, i) => <option value={i + 1} selected={p?.suavidad === i + 1}>{s}</option>)}</select></label>
+      <label class="block sm:col-span-2"><span class="font-semibold">Costo para usted, por unidad (opcional)</span><input class="campo" name="costo" inputmode="decimal" value={costo === null ? '' : costo / 100} /><span class="mt-1 block text-sm text-tinta">Es privado. Sirve para calcular la ganancia.</span></label>
       <label class="block sm:col-span-2"><span class="font-semibold">Preventa: ¿cuándo llega? (opcional)</span><input class="campo" name="preventa" maxlength="60" placeholder="Segunda semana de febrero" value={p?.preventa} /><span class="mt-1 block text-sm text-tinta">Si lo llena, el producto se vende antes de llegar y se indica la fecha. Déjelo vacío cuando ya lo tenga.</span></label>
     </section>
 

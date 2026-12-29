@@ -25,6 +25,8 @@ export interface Producto {
   video?: string;
   /** De 1 (muy suave) a 4 (firme). Ausente = no se muestra. */
   suavidad?: number;
+  /** Cuánto mide, en milímetros. Ausente = no se muestra. */
+  tamano?: number;
   /** Fecha aproximada de llegada, en palabras. Con ella, el producto se vende en preventa. */
   preventa?: string;
   /** Edad y advertencia impresas en el empaque. */

@@ -543,12 +543,22 @@ test.describe('panel en el celular', () => {
     await page.getByLabel('Precio anterior').fill('260');
     await page.getByLabel(/Costo para usted/).fill('100');
     await page.getByLabel('Suavidad').selectOption('2');
+    await page.getByLabel(/Tamaño en centímetros/).fill('grande');
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('alert')).toContainText('Escriba el tamaño en centímetros');
+    errores.splice(0);
+    await page.getByLabel(/Tamaño en centímetros/).fill('7,5 cm');
     await page.getByLabel(/Preventa/).fill('15 de febrero');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByRole('status')).toContainText('Producto guardado');
     await page.goto('admin/productos/fresa-squishy/');
     await expect(page.getByLabel(/Costo para usted/)).toHaveValue('100');
     await expect(page.getByLabel('Precio anterior')).toHaveValue('260');
+    await expect(page.getByLabel(/Tamaño en centímetros/)).toHaveValue('7.5');
+    await page.goto('producto/fresa-squishy/');
+    await expect(page.getByText('Tamaño: 7.5 cm')).toBeVisible();
+    await page.goto('producto/mango-squishy/');
+    await expect(page.getByText('Tamaño:')).toHaveCount(0); // sin medida no se muestra nada
 
     const publica = await (await request.get('producto/fresa-squishy/')).text();
     for (const x of ['Q260', '15 de febrero', 'Suave']) expect(publica).toContain(x);

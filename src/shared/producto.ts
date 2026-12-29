@@ -4,7 +4,7 @@ import { principales, tipos } from '@/data/catalogo';
 export interface VarianteEditada { id: string; nombre: string; precio: number; precioAntes: number | null; existencias: number; existenciasAntes: number; fotos: string[] }
 export interface ProductoEditado {
   nombre: string; descripcion: string; categoria: string; tipos: string[]; edad: string; aviso: string; portada: string; video: string;
-  preventa: string; suavidad: number | null; costo: number | null;
+  preventa: string; suavidad: number | null; tamano: number | null; costo: number | null;
   destacado: boolean; nuevo: boolean; activo: boolean; estilos: boolean;
   totales: number | null; totalesAntes: number | null;
   variantes: VarianteEditada[];
@@ -49,10 +49,13 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
   if (compartidas && !entero(d.totales, 100_000)) return mal('Escriba el total de unidades.');
 
   if (d.costo !== null && d.costo !== undefined && !entero(d.costo, 10_000_000)) return mal('Escriba el costo en quetzales. Por ejemplo: 12.50.');
+  const tamano = d.tamano ?? null;
+  if (tamano !== null && (!entero(tamano, 3000) || tamano < 5)) return mal('Escriba el tamaño en centímetros. Por ejemplo: 12 o 7.5.');
 
   return {
     producto: {
       preventa: texto('preventa', 60), costo: entero(d.costo, 10_000_000) ? d.costo : null,
+      tamano,
       suavidad: entero(d.suavidad, 4) && d.suavidad >= 1 ? d.suavidad : null,
       nombre, descripcion, categoria: String(d.categoria), portada: d.portada, video: videoValido(d.video) ? d.video : '', edad: texto('edad', 20), aviso: texto('aviso', 300),
       tipos: Array.isArray(d.tipos) ? tipos.map((t) => t.slug).filter((t) => (d.tipos as unknown[]).includes(t)) : [],

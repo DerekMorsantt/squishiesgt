@@ -146,6 +146,12 @@ for (const o of opciones) o.addEventListener('change', () => {
 });
 compartidas.addEventListener('change', ajustar);
 
+/** «12», «7.5» o «7,5 cm» en milímetros; vacío = null, y -1 si no se entiende. */
+const aMilimetros = (t: string) => {
+  const n = t.trim().replace(/\s*cm\.?$/i, '').replace(',', '.');
+  return !n ? null : /^\d+(\.\d)?$/.test(n) ? Math.round(Number(n) * 10) : -1;
+};
+
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (guardar.disabled) return;
@@ -155,6 +161,7 @@ form.addEventListener('submit', async (ev) => {
   const datos = {
     slug: inicial.slug, portada, video, nombre: d.get('nombre'), descripcion: d.get('descripcion'), categoria: d.get('categoria'),
     tipos: d.getAll('tipos'), edad: d.get('edad'), aviso: d.get('aviso'), preventa: d.get('preventa'), suavidad: Number(d.get('suavidad')) || null,
+    tamano: aMilimetros(String(d.get('tamano'))),
     costo: String(d.get('costo')).trim() ? aCentavos(String(d.get('costo'))) ?? -1 : null,
     activo: d.has('activo'), destacado: d.has('destacado'), nuevo: d.has('nuevo'), estilos: clase() === 'estilo',
     totales: compartidas.checked ? unidades(totales.value) ?? -1 : null, totalesAntes: inicial.totales,
