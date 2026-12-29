@@ -77,7 +77,7 @@ function pintar(): void {
   $('[data-entrega]', raiz).hidden = !entrega;
   if (entrega) {
     $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
-    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${precio(actual.envio)}. Entrega en moto a domicilio. ${tiempoEntrega('mensajero', new Date())}` : `El costo depende del destino y te lo confirmamos por WhatsApp. ${tiempoEntrega('forza', new Date())}`;
+    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${precio(actual.envio)}. ${tiempoEntrega('mensajero', new Date())}` : `El costo depende del destino y te lo confirmamos por WhatsApp. ${tiempoEntrega('forza', new Date())}`;
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
   $('[data-datos-otra]', raiz).hidden = !otra.checked;

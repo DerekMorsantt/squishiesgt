@@ -21,8 +21,8 @@ const flotan = elegir('fresa-squishy', 'vaca-pinch-toy', 'cupcake-squishy');
 const sensaciones = [['crunch', 'Crujen al apretarlos'], ['needoh', 'Se estiran y regresan'], ['espuma', 'Vuelven a su forma sin prisa'], ['cera', 'Se quiebran la primera vez'], ['vaselina', 'Se deslizan entre los dedos'], ['jumbos', 'Llenan las dos manos']]
   .flatMap(([slug, texto]) => { const tipo = tipos.find((x) => x.slug === slug); return tipo ? [{ ...tipo, texto }] : []; });
 const entregas = [
-  { titulo: 'Ciudad de Guatemala', texto: `Entrega en moto a domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
-  { titulo: 'Demás departamentos', texto: 'Realizamos tu envío de forma segura por Forza Delivery. El costo depende del destino.', forza: true, icono: 'camion', color: 'bg-lavanda' },
+  { titulo: 'Ciudad de Guatemala', texto: `Servicio a domicilio desde ${quetzales(envios.tarifas.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
+  { titulo: 'Demás departamentos', texto: 'Realizamos tu envío de forma segura por Forza Delivery. Escríbenos por WhatsApp para cotizar tu envío.', forza: true, icono: 'camion', color: 'bg-lavanda' },
   { titulo: 'Formas de pago', texto: 'En la ciudad de Guatemala puedes pagar contra entrega en efectivo o por transferencia.', extra: `Con Forza puedes pagar por transferencia o contra entrega en efectivo, con un recargo del ${envios.recargoContraEntregaForza} %.`, icono: 'efectivo', color: 'bg-ciruela text-white' },
 ] as const;
 ---

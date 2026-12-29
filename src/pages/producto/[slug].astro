@@ -63,7 +63,7 @@ const datos = {
         </div>
         {p.preventa && <p class="mt-3 rounded-2xl bg-lila-200 px-4 py-3 text-lg"><strong>Preventa.</strong> Llega aproximadamente: {p.preventa}. Lo enviamos cuando esté disponible.</p>}
         <p class="mt-4 max-w-prose text-lg">{p.descripcion}</p>
-        {p.tipos.length > 0 && <p class="mt-3"><span class="font-semibold">Tipo:</span> {tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre).join(', ')}. <a class="enlace" href={ruta('/guia/')}>Conoce los tipos</a></p>}
+        {p.tipos.length > 0 && <p class="mt-3"><span class="font-semibold">Tipo:</span> {tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre).join(', ')}. <a class="enlace" href={ruta(`/guia/#${p.tipos[0]}`)}>Ver sus cuidados</a></p>}
         {p.tamano && <p class="mt-1"><span class="font-semibold">Tamaño:</span> {p.tamano / 10} cm</p>}
         {p.suavidad && <p class="mt-1"><span class="font-semibold">Suavidad:</span> {nombreSuavidad(p.suavidad)}</p>}
         <p class="mt-1 text-tinta">{p.aviso}</p>

@@ -626,6 +626,7 @@ test('el test recomienda según las respuestas y la guía lleva al catálogo', a
   await expect(page.getByText('Pregunta 1 de 3')).toBeVisible();
   await expect(juego).toHaveCount(total);
   await page.goto('guia/');
+  for (const t of ['crunch', 'needoh', 'espuma', 'cera', 'vaselina', 'jumbos']) await expect(page.locator(`#${t} li`)).toHaveCount(3);
   await page.getByRole('link', { name: 'Ver squishies de tipo NeeDoh' }).click();
   await expect(page.locator('[data-tipo="needoh"]')).toHaveAttribute('aria-pressed', 'true');
 });

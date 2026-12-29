@@ -6,7 +6,7 @@ import { descuento, envios, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
-const moto = quetzales(envios.tarifas.mensajero ?? 0);
+const desde = quetzales(envios.tarifas.mensajero ?? 0);
 const grupos: { titulo: string; preguntas: { p: string; r: string; forza?: boolean }[] }[] = [
   { titulo: 'Compras', preguntas: [
     { p: '¿Cómo hago un pedido?', r: tienda.vistaPrevia ? 'Agrega tus squishies al carrito, escribe tu dirección y elige cómo deseas pagar. Al final, envíanos el pedido por WhatsApp con el botón que aparece en pantalla.' : 'Agrega tus squishies al carrito, escribe tu dirección, elige cómo deseas pagar y confirma.' },
@@ -16,8 +16,8 @@ const grupos: { titulo: string; preguntas: { p: string; r: string; forza?: boole
     { p: '¿Qué hago si un producto está agotado?', r: 'En la página del producto, usa el botón «Avísame cuando haya». Te escribiremos por WhatsApp cuando vuelva.' },
   ] },
   { titulo: 'Entrega y pago', preguntas: [
-    { p: '¿Dónde entregan?', r: 'En todo el país. En la ciudad de Guatemala entregamos en moto y en los demás departamentos enviamos por Forza Delivery.' },
-    { p: '¿Cuánto cuesta el envío?', r: `En la ciudad de Guatemala cuesta ${moto}. En los demás depende del destino y te lo confirmamos por WhatsApp.` },
+    { p: '¿Dónde entregan?', r: 'Hacemos envíos a toda Guatemala. Trabajamos con servicio a domicilio en la ciudad de Guatemala y con Forza Delivery en los demás departamentos.' },
+    { p: '¿Cuánto cuesta el envío?', r: `Desde ${desde} en la ciudad de Guatemala. Para los demás departamentos, escríbenos por WhatsApp para cotizar tu envío.` },
     { p: '¿Cuánto tarda la entrega?', r: 'En la ciudad de Guatemala, de 1 a 2 días. En los demás departamentos enviamos por Forza.', forza: true },
     { p: '¿Cómo puedo pagar?', r: `En la ciudad de Guatemala, contra entrega en efectivo o por transferencia al recibir. Con Forza, por transferencia antes del envío o contra entrega en efectivo, con un recargo del ${envios.recargoContraEntregaForza} %.` },
     { p: '¿Puedo elegir a qué hora recibir?', r: 'Sí. Al hacer tu pedido, indica si estás disponible todo el día o elige un horario. Lo tomaremos como referencia para coordinar la entrega.' },

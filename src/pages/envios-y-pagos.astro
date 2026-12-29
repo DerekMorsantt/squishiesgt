@@ -14,14 +14,14 @@ import { ruta } from '@/shared/ruta';
       <div class="rounded-[2rem] bg-orquidea p-6 text-white sm:p-8">
         <Icono nombre="moto" class="size-10" />
         <h2 class="mt-3 text-2xl">Ciudad de Guatemala</h2>
-        <p class="mt-2 text-lg">Entrega en moto en la capital y también en los demás municipios del departamento de Guatemala.</p>
-        <p class="mt-4 font-titulo text-2xl font-semibold">{envios.tarifas.mensajero !== null && quetzales(envios.tarifas.mensajero)}</p>
+        <p class="mt-2 text-lg">Servicio a domicilio en la capital y también en los demás municipios del departamento de Guatemala.</p>
+        <p class="mt-4 font-titulo text-2xl font-semibold">{envios.tarifas.mensajero !== null && `Desde ${quetzales(envios.tarifas.mensajero)}`}</p>
         <p class="mt-1 text-lg">{tiempoEntrega('mensajero', new Date())}</p>
       </div>
       <div class="rounded-[2rem] bg-lavanda p-6 sm:p-8">
         <Icono nombre="camion" class="size-10 text-ciruela" />
         <h2 class="mt-3 text-2xl">Demás departamentos</h2>
-        <p class="mt-2 text-lg">Realizamos tu envío de forma segura por Forza Delivery. Te confirmamos el costo por WhatsApp.</p>
+        <p class="mt-2 text-lg">Realizamos tu envío de forma segura por Forza Delivery. Escríbenos por WhatsApp para cotizar.</p>
         <p class="mt-4 font-titulo text-2xl font-semibold">Según el destino</p>
         <p class="mt-1 text-lg"><TiempoForza /></p>
       </div>

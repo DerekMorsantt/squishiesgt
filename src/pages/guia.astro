@@ -12,11 +12,18 @@ const explicacion: Record<string, string> = {
   vaselina: 'De relleno cremoso y muy suave, que se desliza entre los dedos.',
   jumbos: 'De tamaño grande, para apretar con las dos manos.',
 };
+const porTipo: Record<string, string[]> = {
+  crunch: ['Apriétalo poco a poco, para que las piezas de adentro no perforen la cubierta.', 'No lo golpees ni lo aplastes contra superficies duras.', 'Límpialo con un paño apenas húmedo y déjalo secar a la sombra.'],
+  needoh: ['Si se pone pegajoso, lávalo con agua tibia y un poco de jabón suave, y déjalo secar al aire.', 'Un toque de maicena le devuelve la suavidad.', 'No lo estires de más ni lo pellizques, porque la cubierta puede romperse.'],
+  espuma: ['No lo mojes: la espuma absorbe el agua y tarda mucho en secar. Usa solo un paño apenas húmedo.', 'Deja que recupere su forma antes de volver a apretarlo.', 'Guárdalo sin peso encima, para que no quede marcado.'],
+  cera: ['Mantenlo en un lugar fresco, porque la cera se ablanda con el calor.', 'Úsalo sobre una superficie fácil de limpiar, ya que puede soltar trocitos de cera.', 'La capa que se quiebra no se vuelve a formar. Apriétalo despacio para disfrutarla más tiempo.'],
+  vaselina: ['Apriétalo con suavidad y sin estirarlo, para que el relleno no se salga.', 'No lo dejes sobre ropa, papel o muebles de tela, porque puede mancharlos.', 'Límpialo con un paño seco y guárdalo en una bolsa o caja, en un lugar fresco.'],
+  jumbos: ['Levántalo con las dos manos. No lo jales de una sola parte, porque su propio peso puede romperlo.', 'Guárdalo sobre una superficie plana, sin nada encima.', 'Sigue también los cuidados de su otro tipo, si lo tiene.'],
+};
 const cuidados = [
   ['Manos limpias', 'Lávate y sécate las manos antes de usarlo. Así atrae menos polvo y conserva su color.'],
   ['Lejos del sol y del calor', 'El calor puede deformarlo, y el sol directo le quita color.'],
   ['Con la yema de los dedos', 'Evita las uñas, los anillos y los objetos con punta, porque pueden romperlo.'],
-  ['Limpieza sencilla', 'Pasa un paño apenas húmedo y déjalo secar a la sombra. No lo sumerjas ni lo metas a la lavadora.'],
   ['Si se rompe', 'Deja de usarlo y deséchalo. No toques ni pruebes el relleno.'],
 ];
 const activos = await productosActivos();
@@ -24,15 +31,18 @@ const activos = await productosActivos();
 <Base titulo="Guía y cuidados" descripcion="Conoce los tipos de squishies y cómo cuidarlos para que duren más.">
   <div class="ancho pt-4">
     <h1 class="text-4xl sm:text-5xl">Guía de squishies</h1>
-    <p class="mt-3 max-w-prose text-lg text-tinta">Cada tipo se siente distinto. Conócelos antes de elegir el tuyo.</p>
+    <p class="mt-3 max-w-prose text-lg text-tinta">Cada tipo se siente distinto y necesita sus propios cuidados.</p>
     <dl class="mt-8 grid gap-x-12 gap-y-7 md:grid-cols-2">
       {tipos.map((t) => <div id={t.slug} class="border-t-2 border-lila-300 pt-5">
         <dt class="font-titulo text-2xl font-medium">{t.nombre}</dt>
-        <dd class="mt-1 max-w-prose text-lg">{explicacion[t.slug]}{activos.some((p) => p.tipos.includes(t.slug)) && <a class="enlace mt-1 block w-fit py-2" href={ruta(`/catalogo/?tipo=${t.slug}`)}>Ver squishies de tipo {t.nombre}</a>}</dd>
+        <dd class="mt-1 max-w-prose text-lg">{explicacion[t.slug]}
+          <strong class="mt-4 block font-titulo text-xl font-medium">Cuidados</strong>
+          <ul class="mt-1 list-disc space-y-1.5 pl-5 text-tinta marker:text-morado">{porTipo[t.slug]?.map((c) => <li>{c}</li>)}</ul>
+          {activos.some((p) => p.tipos.includes(t.slug)) && <a class="enlace mt-1 block w-fit py-2" href={ruta(`/catalogo/?tipo=${t.slug}`)}>Ver squishies de tipo {t.nombre}</a>}</dd>
       </div>)}
     </dl>
     <a href={ruta('/test/')} class="boton mt-8">Ayúdame a elegir</a>
-    <h2 class="mt-16 text-3xl sm:text-4xl">Cómo cuidarlo</h2>
+    <h2 class="mt-16 text-3xl sm:text-4xl">Cuidados para todos</h2>
     <dl class="mt-5 max-w-3xl space-y-5">
       {cuidados.map(([a, b]) => <div><dt class="font-titulo text-xl font-medium">{a}</dt><dd class="mt-0.5 text-lg text-tinta">{b}</dd></div>)}
     </dl>
