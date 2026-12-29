@@ -218,7 +218,7 @@ test('el campo con error queda visible debajo del encabezado', async ({ page }) 
 });
 
 test('el personaje no se recorta al tocarlo', async ({ page }) => {
-  for (const ruta of ['', 'catalogo/']) {
+  for (const ruta of ['catalogo/', 'envios-y-pagos/']) { // la de la portada se estira: tiene su propia prueba
     await page.goto(ruta);
     const imagen = page.locator('main img[src$="personaje-asomado.webp"], body > div img[src$="personaje-asomado.webp"]').first();
     await imagen.scrollIntoViewIfNeeded();
@@ -308,4 +308,26 @@ test('las preguntas frecuentes se abren desde el pie de página', async ({ page 
   await page.getByRole('navigation', { name: 'Pie de página' }).getByRole('link', { name: 'Preguntas frecuentes' }).click();
   await page.getByText('¿Cómo puedo pagar?').click();
   await expect(page.getByText('Con Forza, se hace antes del envío.')).toBeVisible();
+});
+
+test('la nube de la portada se estira al agarrarla y vuelve a su forma', async ({ page }) => {
+  await page.goto('');
+  const nube = page.locator('[data-nube]');
+  await expect(nube).toHaveClass(/elastica/);
+  await nube.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500); // termina de asomarse
+  const r = (await nube.boundingBox())!;
+  const [x, y] = [r.x + r.width * 0.45, r.y + r.height * 0.3];
+  // Un punto vacío, justo arriba de la nube.
+  const arriba = () => page.screenshot({ clip: { x: x - 3, y: r.y - r.width * 0.12, width: 6, height: 6 } });
+  const vacio = await arriba();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - r.width * 0.5, { steps: 6 });
+  await expect(nube).toHaveClass(/estirando/);
+  await expect.poll(async () => (await arriba()).equals(vacio)).toBe(false);
+  await page.mouse.up();
+  await expect(nube).not.toHaveClass(/estirando/);
+  expect((await arriba()).equals(vacio)).toBe(true);
+  await expect(nube.locator('img')).toHaveCSS('opacity', '1');
 });
