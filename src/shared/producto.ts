@@ -5,7 +5,7 @@ export interface VarianteEditada { id: string; nombre: string; precio: number; p
 export interface ProductoEditado {
   nombre: string; descripcion: string; categoria: string; tipos: string[]; edad: string; aviso: string; portada: string; video: string;
   preventa: string; suavidad: number | null; costo: number | null;
-  destacado: boolean; nuevo: boolean; activo: boolean;
+  destacado: boolean; nuevo: boolean; activo: boolean; estilos: boolean;
   totales: number | null; totalesAntes: number | null;
   variantes: VarianteEditada[];
 }
@@ -33,7 +33,7 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
   for (const v of crudas) {
     const color = String(v?.nombre ?? '').trim().slice(0, 40);
     const titulo = color || 'el producto';
-    if (crudas.length > 1 && !color) return mal('Escriba el nombre de cada color.');
+    if (crudas.length > 1 && !color) return mal('Escriba el nombre de cada color o estilo.');
     if (!entero(v.precio, 10_000_000) || v.precio < 1) return mal(`Escriba el precio de ${titulo}.`);
     const antes = v.precioAntes ?? null;
     if (antes !== null && (!entero(antes, 10_000_000) || antes <= v.precio)) return mal(`El precio anterior de ${titulo} debe ser mayor que el actual.`);
@@ -44,7 +44,7 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
       existenciasAntes: entero(v.existenciasAntes, 100_000) ? v.existenciasAntes : 0, fotos: fotos.length ? fotos : [d.portada],
     });
   }
-  if (new Set(variantes.map((v) => aSlug(v.nombre))).size < variantes.length) return mal('Hay dos colores con el mismo nombre.');
+  if (new Set(variantes.map((v) => aSlug(v.nombre))).size < variantes.length) return mal('Hay dos opciones con el mismo nombre.');
   const compartidas = d.totales !== null && d.totales !== undefined;
   if (compartidas && !entero(d.totales, 100_000)) return mal('Escriba el total de unidades.');
 
@@ -56,7 +56,7 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
       suavidad: entero(d.suavidad, 4) && d.suavidad >= 1 ? d.suavidad : null,
       nombre, descripcion, categoria: String(d.categoria), portada: d.portada, video: videoValido(d.video) ? d.video : '', edad: texto('edad', 20), aviso: texto('aviso', 300),
       tipos: Array.isArray(d.tipos) ? tipos.map((t) => t.slug).filter((t) => (d.tipos as unknown[]).includes(t)) : [],
-      destacado: d.destacado === true, nuevo: d.nuevo === true, activo: d.activo === true,
+      destacado: d.destacado === true, nuevo: d.nuevo === true, activo: d.activo === true, estilos: d.estilos === true && variantes.length > 1,
       totales: compartidas ? (d.totales as number) : null, totalesAntes: entero(d.totalesAntes, 100_000) ? d.totalesAntes : null,
       variantes,
     },

@@ -36,7 +36,9 @@ export interface Producto {
   activo: boolean;
   /** Slugs de `tipos` en catalogo.ts, para filtrar. */
   tipos: string[];
-  /** Unidades en total cuando los colores comparten las existencias. */
+  /** Sus opciones son estilos y no colores. */
+  estilos?: boolean;
+  /** Unidades en total cuando las opciones comparten las existencias. */
   existenciasTotales?: number;
   variantes: [Variante, ...Variante[]];
 }

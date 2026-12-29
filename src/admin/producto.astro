@@ -50,11 +50,17 @@ const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
 
     <section>
       <h2 class="text-2xl">Precio y unidades</h2>
-      <p class="mt-1 text-tinta">Si el producto viene en varios colores, agregue uno por cada color.</p>
+      <fieldset class="mt-4">
+        <legend class="font-semibold">¿Viene en varios colores o estilos?</legend>
+        <div class="mt-2 grid gap-3 sm:grid-cols-3">
+          {[['uno', 'No, es uno solo'], ['color', 'Sí, en colores'], ['estilo', 'Sí, en estilos']].map(([valor, texto]) => <label class="opcion items-center!"><input type="radio" name="opciones" value={valor} class="mt-0!" checked={valor === (inicial.variantes.length < 2 ? 'uno' : p?.estilos ? 'estilo' : 'color')} /><strong class="font-titulo text-lg font-medium">{texto}</strong></label>)}
+        </div>
+        <p class="mt-2 text-tinta" data-ayuda-opciones hidden>Cada uno lleva su nombre, precio, unidades y foto. Si uno se termina, solo ese aparece agotado.</p>
+      </fieldset>
       <div class="mt-4 space-y-4" data-variantes></div>
-      <button type="button" class="boton boton-claro mt-4" data-agregar-color data-espera disabled>Agregar color</button>
+      <button type="button" class="boton boton-claro mt-4" data-agregar-color data-espera disabled hidden>Agregar otro color</button>
       <div class="mt-5" data-compartir hidden>
-        <label class={casilla}><input type="checkbox" class="size-5 accent-morado" data-compartidas /> Los colores comparten un solo total de unidades</label>
+        <label class={casilla}><input type="checkbox" class="size-5 accent-morado" data-compartidas /> Las opciones comparten un solo total de unidades</label>
         <label class="mt-2 block max-w-48" data-total hidden><span class="font-semibold">Total de unidades</span><input class="campo" inputmode="numeric" name="totales" /></label>
       </div>
     </section>

@@ -1,6 +1,6 @@
 ---
 import Panel from './Panel.astro';
-import { miniatura } from '@/data/articulos';
+import { miniatura, nombreOpcion } from '@/data/articulos';
 import { todosLosProductos } from '@/servidor/fuente';
 import { cajaSorpresa, porConfirmar } from '@/data/catalogo';
 import { precio } from '@/shared/dinero';
@@ -25,6 +25,7 @@ const vendido = Astro.url.searchParams.has('vendido');
           <div class="min-w-0">
             <a href={`/admin/productos/${p.slug}/`} class="font-titulo text-xl font-medium hover:underline">{p.nombre}</a>
             <p class="text-tinta">{p.variantes.some((v) => v.precio === null) ? 'Precio por confirmar' : precio(Math.min(...p.variantes.map((v) => v.precio ?? 0)))}, {p.variantes.every(porConfirmar) ? 'unidades por confirmar' : unidades === 0 ? <strong class="text-alerta">agotado</strong> : p.slug === cajaSorpresa ? 'sin límite' : unidades === 1 ? '1 unidad' : `${unidades} unidades`}{!p.activo && ', oculto en la tienda'}</p>
+            {p.existenciasTotales === undefined && p.variantes.length > 1 && <p class="text-sm text-tinta">{p.variantes.map((v, i) => <>{i > 0 && ', '}{v.nombre} {v.existencias === 0 ? <strong class="text-alerta">agotado</strong> : v.existencias}</>)}</p>}
           </div>
           <div class="col-start-2 flex items-center gap-4 sm:col-start-3">
           <button type="button" class="order-last min-h-11 px-2 sm:order-none font-semibold underline underline-offset-4" data-espera disabled data-mostrar={p.slug} data-activo={p.activo ? '1' : ''} aria-label={`${p.activo ? 'Ocultar' : 'Mostrar'} ${p.nombre}`}>{p.activo ? 'Ocultar' : 'Mostrar'}</button>
@@ -35,7 +36,7 @@ const vendido = Astro.url.searchParams.has('vendido');
               <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4" aria-label={`Registrar venta externa de ${p.nombre}`}>Registrar venta externa</summary>
               <form class="mt-1 flex flex-wrap items-end gap-3 pb-2" data-venta>
                 {p.existenciasTotales === undefined && p.variantes.length > 1
-                  ? <label class="min-w-40 grow sm:grow-0"><span class="font-semibold">Color</span><select class="campo" name="id">{p.variantes.filter((v) => v.existencias > 0).map((v) => <option value={v.id}>{v.nombre} ({v.existencias})</option>)}</select></label>
+                  ? <label class="min-w-40 grow sm:grow-0"><span class="font-semibold first-letter:uppercase inline-block">{nombreOpcion(p)}</span><select class="campo" name="id">{p.variantes.filter((v) => v.existencias > 0).map((v) => <option value={v.id}>{v.nombre} ({v.existencias})</option>)}</select></label>
                   : <input type="hidden" name="id" value={p.variantes[0].id} />}
                 <label class="w-36"><span class="font-semibold">Unidades vendidas</span><input class="campo" type="number" inputmode="numeric" name="cantidad" min="1" max={unidades} value="1" required /></label>
                 {p.slug !== cajaSorpresa && <label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" name="caja" class="size-5 accent-morado" /> Es para una caja sorpresa</label>}

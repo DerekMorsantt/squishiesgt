@@ -73,14 +73,27 @@ entradaVideo.addEventListener('change', async () => {
 });
 $('[data-quitar-video]').addEventListener('click', () => { video = ''; pintarVideo(); });
 
+const opciones = [...form.querySelectorAll<HTMLInputElement>('input[name="opciones"]')];
+const clase = () => opciones.find((o) => o.checked)?.value ?? 'uno';
+const elegirClase = (valor: string) => { for (const o of opciones) o.checked = o.value === valor; };
+let ultimaClase = clase();
+
 function ajustar(): void {
-  const varias = editadas.length > 1;
-  $('[data-compartir]').hidden = !varias;
+  const varias = clase() !== 'uno';
+  const palabra = clase() === 'estilo' ? 'estilo' : 'color';
+  $('[data-ayuda-opciones]').hidden = $('[data-agregar-color]').hidden = !varias;
+  $('[data-agregar-color]').textContent = `Agregar otro ${palabra}`;
+  // El total compartido solo queda para lo que ya lo usa, como la caja sorpresa.
+  $('[data-compartir]').hidden = !varias || inicial.totales === null;
   if (!varias) compartidas.checked = false;
   $('[data-total]').hidden = !compartidas.checked;
   for (const e of editadas) {
     e.caja.querySelector<HTMLElement>('[data-solo-varias]')!.hidden = !varias;
-    e.caja.querySelector<HTMLElement>('[data-quitar]')!.hidden = !varias;
+    const quitar = e.caja.querySelector<HTMLElement>('[data-quitar]')!;
+    quitar.hidden = !varias || editadas.length < 2;
+    quitar.textContent = `Quitar ${palabra}`;
+    e.caja.querySelector<HTMLElement>('[data-solo-varias] span')!.textContent = `Nombre del ${palabra}`;
+    e.caja.querySelector<HTMLElement>('[data-texto-foto]')!.textContent = varias ? `Agregar fotos de este ${palabra}` : 'Agregar más fotos';
     e.unidades.closest('label')!.hidden = compartidas.checked;
   }
 }
@@ -90,7 +103,7 @@ function agregar(v: Variante): void {
     const entrada = h('input', { class: 'campo', value: valor, ...extra });
     return { entrada, caja: h('label', { class: 'block' }, h('span', { class: 'font-semibold' }, etiqueta), entrada) };
   };
-  const nombre = campo('Color', v.nombre, { maxlength: '40' });
+  const nombre = campo('Nombre del color', v.nombre, { maxlength: '40' });
   const precio = campo('Precio en quetzales', v.precio === null ? '' : String(v.precio / 100), { inputmode: 'decimal' });
   const oferta = campo('Precio anterior (si hay oferta)', v.precioAntes ? String(v.precioAntes / 100) : '', { inputmode: 'decimal' });
   const unidades = campo('Unidades', v.id ? String(v.existencias) : '', { inputmode: 'numeric' });
@@ -100,7 +113,7 @@ function agregar(v: Variante): void {
   const caja = h('div', { class: 'rounded-3xl border-2 border-noche/20 bg-white p-4' },
     h('div', { class: 'grid items-end gap-4 sm:grid-cols-2' }, nombre.caja, precio.caja, oferta.caja, unidades.caja),
     h('div', { class: 'mt-4 flex flex-wrap items-center gap-3' }, fotos,
-      h('label', { class: 'inline-flex min-h-11 items-center font-semibold underline underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-morado' }, 'Agregar más fotos', archivo),
+      h('label', { class: 'inline-flex min-h-11 items-center font-semibold underline underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-morado' }, h('span', { 'data-texto-foto': true }, 'Agregar más fotos'), archivo),
       h('button', { type: 'button', class: 'ml-auto min-h-11 font-semibold text-alerta underline underline-offset-4', 'data-quitar': true, click: () => { editadas = editadas.filter((x) => x !== e); caja.remove(); ajustar(); } }, 'Quitar color')));
   const e: Editada = { id: v.id, antes: v.existencias, fotos: [...v.fotos], caja, nombre: nombre.entrada, precio: precio.entrada, oferta: oferta.entrada, unidades: unidades.entrada };
   const pintar = () => fotos.replaceChildren(...e.fotos.map((f) =>
@@ -117,9 +130,19 @@ function agregar(v: Variante): void {
   ajustar();
 }
 
-$('[data-agregar-color]').addEventListener('click', () => {
-  agregar({ id: '', nombre: '', precio: aCentavos(editadas[0]?.precio.value ?? ''), existencias: 0, fotos: [] });
-  editadas[editadas.length - 1]?.nombre.focus();
+const otra = () => agregar({ id: '', nombre: '', precio: aCentavos(editadas[0]?.precio.value ?? ''), existencias: 0, fotos: [] });
+$('[data-agregar-color]').addEventListener('click', () => { otra(); editadas[editadas.length - 1]?.nombre.focus(); });
+for (const o of opciones) o.addEventListener('change', () => {
+  if (clase() === 'uno' && editadas.length > 1) {
+    const sobran = editadas.slice(1);
+    const llenas = sobran.some((e) => e.id || e.nombre.value.trim() || e.fotos.length);
+    if (llenas && !confirm(`Quedará solo ${editadas[0]!.nombre.value.trim() || 'la primera opción'} y se quitarán las demás. ¿Desea continuar?`)) { elegirClase(ultimaClase); return; }
+    for (const e of sobran) e.caja.remove();
+    editadas = editadas.slice(0, 1);
+  }
+  ultimaClase = clase();
+  if (ultimaClase !== 'uno' && editadas.length < 2) otra();
+  ajustar();
 });
 compartidas.addEventListener('change', ajustar);
 
@@ -128,14 +151,15 @@ form.addEventListener('submit', async (ev) => {
   if (guardar.disabled) return;
   const d = new FormData(form);
   const unidades = (t: string) => (/^\d+$/.test(t.trim()) ? Number(t) : null);
+  if (clase() !== 'uno' && editadas.some((e) => !e.nombre.value.trim())) { mostrarError(`Escriba el nombre de cada ${clase()}.`); return; }
   const datos = {
     slug: inicial.slug, portada, video, nombre: d.get('nombre'), descripcion: d.get('descripcion'), categoria: d.get('categoria'),
     tipos: d.getAll('tipos'), edad: d.get('edad'), aviso: d.get('aviso'), preventa: d.get('preventa'), suavidad: Number(d.get('suavidad')) || null,
     costo: String(d.get('costo')).trim() ? aCentavos(String(d.get('costo'))) ?? -1 : null,
-    activo: d.has('activo'), destacado: d.has('destacado'), nuevo: d.has('nuevo'),
+    activo: d.has('activo'), destacado: d.has('destacado'), nuevo: d.has('nuevo'), estilos: clase() === 'estilo',
     totales: compartidas.checked ? unidades(totales.value) ?? -1 : null, totalesAntes: inicial.totales,
     variantes: editadas.map((e) => ({
-      id: e.id, nombre: editadas.length > 1 ? e.nombre.value : '', precio: aCentavos(e.precio.value), precioAntes: e.oferta.value.trim() ? aCentavos(e.oferta.value) ?? -1 : null, fotos: e.fotos,
+      id: e.id, nombre: clase() !== 'uno' ? e.nombre.value : '', precio: aCentavos(e.precio.value), precioAntes: e.oferta.value.trim() ? aCentavos(e.oferta.value) ?? -1 : null, fotos: e.fotos,
       existencias: compartidas.checked ? e.antes : unidades(e.unidades.value), existenciasAntes: e.antes,
     })),
   };

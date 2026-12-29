@@ -39,7 +39,7 @@ export async function guardarProducto(slug: string, p: ProductoEditado): Promise
     ...variantes.map((v, orden) => (v.nueva
       ? db.prepare('INSERT INTO variantes (nombre, precio, fotos, orden, existencias, id, producto) VALUES (?,?,?,?,?,?,?)').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, v.existencias, v.id, slug)
       : db.prepare('UPDATE variantes SET nombre=?, precio=?, fotos=?, orden=?, existencias = CASE WHEN ? THEN ? ELSE MAX(0, existencias + ? - ?) END WHERE id = ? AND producto = ?').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, +separar, v.existencias, v.existencias, v.existenciasAntes, v.id, slug))),
-    db.prepare('UPDATE productos SET preventa = ?, suavidad = ?, costo = ? WHERE slug = ?').bind(p.preventa, p.suavidad, p.costo, slug),
+    db.prepare('UPDATE productos SET preventa = ?, suavidad = ?, costo = ?, estilos = ? WHERE slug = ?').bind(p.preventa, p.suavidad, p.costo, +p.estilos, slug),
     ...variantes.map((v) => db.prepare('UPDATE variantes SET precio_antes = ? WHERE id = ?').bind(v.precioAntes, v.id)),
   ]);
   return slug;

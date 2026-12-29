@@ -1,7 +1,7 @@
 ---
 /** Producto en horizontal, para la portada. */
 import type { Producto } from '@/shared/tipos';
-import { miniatura, resumen } from '@/data/articulos';
+import { miniatura, nombreOpcion, resumen } from '@/data/articulos';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 interface Props { producto: Producto }
@@ -18,7 +18,7 @@ const enlace = ruta(`/producto/${p.slug}/`);
       <p class="font-titulo text-2xl font-semibold">{variosPrecios && <span class="text-base font-normal">Desde </span>}{minimo === null ? 'Precio por confirmar' : quetzales(minimo)}{antes !== null && <s class="ml-2 text-lg font-normal text-tinta"><span class="sr-only">Antes </span>{quetzales(antes)}</s>}</p>
       {!agotado && !pendiente && p.variantes.length === 1
         ? <button type="button" class="boton boton-claro" data-agregar={comprable.id} data-espera disabled aria-label={`Agregar ${p.nombre} al carrito`}>Agregar</button>
-        : <a href={enlace} class="boton boton-claro" aria-label={`${agotado || pendiente ? 'Ver' : 'Elegir color de'} ${p.nombre}`}>{agotado || pendiente ? 'Ver' : 'Elegir color'}</a>}
+        : <a href={enlace} class="boton boton-claro" aria-label={`${agotado || pendiente ? 'Ver' : `Elegir ${nombreOpcion(p)} de`} ${p.nombre}`}>{agotado || pendiente ? 'Ver' : `Elegir ${nombreOpcion(p)}`}</a>}
     </div>
   </div>
 </article>

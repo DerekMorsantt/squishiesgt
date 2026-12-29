@@ -31,13 +31,13 @@ export const cajaSorpresa = 'caja-sorpresa';
 
 export const productos: Producto[] = [
   {
-    slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', categoria: 'animales', activo: true, tipos: ['needoh'], existenciasTotales: 5, destacado: true, nuevo: false,
+    slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: true, nuevo: false,
     portada: 'productos/oso-gummy.webp', edad: '3+', aviso: piezas,
     descripcion: 'Oso transparente con figuras de frutas de colores en su interior. Incluye caja.',
     variantes: [
-      variante('oso-gummy-bear-rosa', 'Rosa', 25, 5, 'productos/oso-gummy-rosa.webp', 'productos/oso-gummy.webp'),
-      variante('oso-gummy-bear-celeste', 'Celeste', 25, 5, 'productos/oso-gummy-celeste.webp', 'productos/oso-gummy.webp'),
-      variante('oso-gummy-bear-amarillo', 'Amarillo', 25, 5, 'productos/oso-gummy-amarillo.webp', 'productos/oso-gummy.webp'),
+      variante('oso-gummy-bear-rosa', 'Rosa', 25, 2, 'productos/oso-gummy-rosa.webp', 'productos/oso-gummy.webp'),
+      variante('oso-gummy-bear-celeste', 'Celeste', 25, 2, 'productos/oso-gummy-celeste.webp', 'productos/oso-gummy.webp'),
+      variante('oso-gummy-bear-amarillo', 'Amarillo', 25, 1, 'productos/oso-gummy-amarillo.webp', 'productos/oso-gummy.webp'),
     ],
   },
   {
@@ -59,7 +59,7 @@ export const productos: Producto[] = [
     variantes: [variante('barra-de-chocolate-squishy', '', 25, 11, 'productos/chocolate.webp')],
   },
 
-  // Precio y unidades provisionales (Q25 y 12 por producto), por indicación de la administración.
+  // Precio y unidades provisionales (Q25 y 12 por producto, repartidas entre sus colores), por indicación de la administración.
   {
     slug: 'platano-jumbo', nombre: 'Plátano Jumbo Squishy', categoria: 'comida', activo: true, tipos: ['jumbos', 'needoh'], destacado: false, nuevo: true,
     portada: 'productos/platano-jumbo.webp', edad: '6+', aviso: noComestible,
@@ -91,21 +91,21 @@ export const productos: Producto[] = [
     variantes: [variante('mantequilla-squishy', '', 25, 12, 'productos/mantequilla.webp')],
   },
   {
-    slug: 'colcha-squishy', nombre: 'Colcha Squishy', categoria: 'objetos', activo: true, tipos: ['espuma'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'colcha-squishy', nombre: 'Colcha Squishy', categoria: 'objetos', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
     portada: 'productos/colcha.webp', edad: '3+', aviso: '',
     descripcion: 'Colcha doblada y acolchada, muy suave al tacto. Incluye caja.',
     variantes: [
-      variante('colcha-squishy-blanca', 'Blanca', 25, 12, 'productos/colcha-blanca.webp', 'productos/colcha.webp'),
-      variante('colcha-squishy-durazno', 'Durazno', 25, 12, 'productos/colcha-durazno.webp', 'productos/colcha.webp'),
+      variante('colcha-squishy-blanca', 'Blanca', 25, 6, 'productos/colcha-blanca.webp', 'productos/colcha.webp'),
+      variante('colcha-squishy-durazno', 'Durazno', 25, 6, 'productos/colcha-durazno.webp', 'productos/colcha.webp'),
     ],
   },
   {
-    slug: 'marshmallow-crunchy', nombre: 'Marshmallow Crunchy', categoria: 'comida', activo: true, tipos: ['crunch'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'marshmallow-crunchy', nombre: 'Marshmallow Crunchy', categoria: 'comida', activo: true, tipos: ['crunch'], destacado: false, nuevo: true,
     portada: 'productos/marshmallow.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Malvavisco de rayas que cruje suavemente al apretarlo. Incluye caja.',
     variantes: [
-      variante('marshmallow-crunchy-rosado', 'Rosado', 25, 12, 'productos/marshmallow-rosado.webp', 'productos/marshmallow.webp'),
-      variante('marshmallow-crunchy-celeste', 'Celeste', 25, 12, 'productos/marshmallow-celeste.webp', 'productos/marshmallow.webp'),
+      variante('marshmallow-crunchy-rosado', 'Rosado', 25, 6, 'productos/marshmallow-rosado.webp', 'productos/marshmallow.webp'),
+      variante('marshmallow-crunchy-celeste', 'Celeste', 25, 6, 'productos/marshmallow-celeste.webp', 'productos/marshmallow.webp'),
     ],
   },
   {
@@ -115,25 +115,25 @@ export const productos: Producto[] = [
     variantes: [variante('queso-squishy', '', 25, 12, 'productos/queso.webp')],
   },
   {
-    slug: 'bola-de-frutas', nombre: 'Bola de Frutas Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'bola-de-frutas', nombre: 'Bola de Frutas Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/bola-de-frutas.webp', edad: '6+', aviso: noComestible,
     descripcion: 'Bola transparente con rodajas de fruta en su interior. Incluye caja.',
     variantes: [
-      variante('bola-de-frutas-pitahaya', 'Pitahaya', 25, 12, 'productos/bola-de-frutas-pitahaya.webp', 'productos/bola-de-frutas.webp'),
-      variante('bola-de-frutas-kiwi', 'Kiwi', 25, 12, 'productos/bola-de-frutas-kiwi.webp', 'productos/bola-de-frutas.webp'),
-      variante('bola-de-frutas-naranja', 'Naranja', 25, 12, 'productos/bola-de-frutas-naranja.webp', 'productos/bola-de-frutas.webp'),
-      variante('bola-de-frutas-fresa', 'Fresa', 25, 12, 'productos/bola-de-frutas-fresa.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-pitahaya', 'Pitahaya', 25, 3, 'productos/bola-de-frutas-pitahaya.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-kiwi', 'Kiwi', 25, 3, 'productos/bola-de-frutas-kiwi.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-naranja', 'Naranja', 25, 3, 'productos/bola-de-frutas-naranja.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-fresa', 'Fresa', 25, 3, 'productos/bola-de-frutas-fresa.webp', 'productos/bola-de-frutas.webp'),
     ],
   },
   {
-    slug: 'frappe-squishy', nombre: 'Frappé Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'frappe-squishy', nombre: 'Frappé Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/frappe.webp', edad: '', aviso: noComestible,
     descripcion: 'Vaso de frappé transparente con pajilla, relleno de piezas de colores.',
     variantes: [
-      variante('frappe-squishy-naranja', 'Naranja', 25, 12, 'productos/frappe-naranja.webp', 'productos/frappe.webp'),
-      variante('frappe-squishy-morado', 'Morado', 25, 12, 'productos/frappe-morado.webp', 'productos/frappe.webp'),
-      variante('frappe-squishy-azul', 'Azul', 25, 12, 'productos/frappe-azul.webp', 'productos/frappe.webp'),
-      variante('frappe-squishy-rosado', 'Rosado', 25, 12, 'productos/frappe-rosado.webp', 'productos/frappe.webp'),
+      variante('frappe-squishy-naranja', 'Naranja', 25, 3, 'productos/frappe-naranja.webp', 'productos/frappe.webp'),
+      variante('frappe-squishy-morado', 'Morado', 25, 3, 'productos/frappe-morado.webp', 'productos/frappe.webp'),
+      variante('frappe-squishy-azul', 'Azul', 25, 3, 'productos/frappe-azul.webp', 'productos/frappe.webp'),
+      variante('frappe-squishy-rosado', 'Rosado', 25, 3, 'productos/frappe-rosado.webp', 'productos/frappe.webp'),
     ],
   },
   {
@@ -149,13 +149,13 @@ export const productos: Producto[] = [
     variantes: [variante('mango-squishy', '', 25, 12, 'productos/mango.webp')],
   },
   {
-    slug: 'cupcake-squishy', nombre: 'Cupcake Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'cupcake-squishy', nombre: 'Cupcake Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
     portada: 'productos/cupcake.webp', edad: '', aviso: noComestible,
     descripcion: 'Cupcake con crema, suave y de recuperación lenta. Incluye caja.',
     variantes: [
-      variante('cupcake-squishy-rosado', 'Rosado', 25, 12, 'productos/cupcake-rosado.webp', 'productos/cupcake.webp'),
-      variante('cupcake-squishy-menta', 'Menta', 25, 12, 'productos/cupcake-menta.webp', 'productos/cupcake.webp'),
-      variante('cupcake-squishy-naranja', 'Naranja', 25, 12, 'productos/cupcake-naranja.webp', 'productos/cupcake.webp'),
+      variante('cupcake-squishy-rosado', 'Rosado', 25, 4, 'productos/cupcake-rosado.webp', 'productos/cupcake.webp'),
+      variante('cupcake-squishy-menta', 'Menta', 25, 4, 'productos/cupcake-menta.webp', 'productos/cupcake.webp'),
+      variante('cupcake-squishy-naranja', 'Naranja', 25, 4, 'productos/cupcake-naranja.webp', 'productos/cupcake.webp'),
     ],
   },
   {
@@ -165,12 +165,12 @@ export const productos: Producto[] = [
     variantes: [variante('bun-sorpresa', '', 25, 12, 'productos/bun-sorpresa.webp')],
   },
   {
-    slug: 'almohada-crunchy', nombre: 'Almohada Crunchy', categoria: 'objetos', activo: true, tipos: ['crunch'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'almohada-crunchy', nombre: 'Almohada Crunchy', categoria: 'objetos', activo: true, tipos: ['crunch'], destacado: false, nuevo: true,
     portada: 'productos/almohada.webp', edad: '3+', aviso: '',
     descripcion: 'Almohada en miniatura que cruje suavemente al apretarla. Incluye caja.',
     variantes: [
-      variante('almohada-crunchy-blanca', 'Blanca', 25, 12, 'productos/almohada-blanca.webp', 'productos/almohada.webp'),
-      variante('almohada-crunchy-azul', 'Azul', 25, 12, 'productos/almohada-azul.webp', 'productos/almohada.webp'),
+      variante('almohada-crunchy-blanca', 'Blanca', 25, 6, 'productos/almohada-blanca.webp', 'productos/almohada.webp'),
+      variante('almohada-crunchy-azul', 'Azul', 25, 6, 'productos/almohada-azul.webp', 'productos/almohada.webp'),
     ],
   },
   {
@@ -180,14 +180,14 @@ export const productos: Producto[] = [
     variantes: [variante('pikachu-squishy', '', 25, 12, 'productos/pikachu.webp', 'productos/pikachu-caja.webp')],
   },
   {
-    slug: 'nice-can', nombre: 'NeeDoh Nice Can', categoria: 'comida', activo: true, tipos: ['needoh'], existenciasTotales: 12, destacado: false, nuevo: true,
+    slug: 'nice-can', nombre: 'NeeDoh Nice Can', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/nice-can.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Lata de refresco transparente y firme al apretar. Incluye caja.',
     variantes: [
-      variante('nice-can-naranja', 'Naranja', 25, 12, 'productos/nice-can-naranja.webp', 'productos/nice-can.webp'),
-      variante('nice-can-azul', 'Azul', 25, 12, 'productos/nice-can-azul.webp', 'productos/nice-can.webp'),
-      variante('nice-can-roja', 'Roja', 25, 12, 'productos/nice-can-roja.webp', 'productos/nice-can.webp'),
-      variante('nice-can-verde', 'Verde', 25, 12, 'productos/nice-can-verde.webp', 'productos/nice-can.webp'),
+      variante('nice-can-naranja', 'Naranja', 25, 3, 'productos/nice-can-naranja.webp', 'productos/nice-can.webp'),
+      variante('nice-can-azul', 'Azul', 25, 3, 'productos/nice-can-azul.webp', 'productos/nice-can.webp'),
+      variante('nice-can-roja', 'Roja', 25, 3, 'productos/nice-can-roja.webp', 'productos/nice-can.webp'),
+      variante('nice-can-verde', 'Verde', 25, 3, 'productos/nice-can-verde.webp', 'productos/nice-can.webp'),
     ],
   },
   // Sin límite: el servidor no descuenta cajas. El número solo indica que hay; con 0 se deja de vender.

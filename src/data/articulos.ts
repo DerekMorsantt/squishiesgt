@@ -15,6 +15,9 @@ export const aArticulos = (productos: Producto[]): Articulo[] => productos.flatM
   })),
 );
 
+/** Cómo se llaman las opciones de un producto. */
+export const nombreOpcion = (p: Pick<Producto, 'estilos'>) => (p.estilos ? 'estilo' : 'color');
+
 /** Lo que las tarjetas muestran de un producto. */
 export function resumen(p: Producto) {
   const precios = p.variantes.map((v) => v.precio).filter((x) => x !== null);
@@ -29,6 +32,6 @@ export function resumen(p: Producto) {
     minimo,
     variosPrecios: new Set(precios).size > 1,
     comprable: p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0],
-    detalles: [...nombresTipo, p.slug === cajaSorpresa ? 'Tú eliges el monto' : p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),
+    detalles: [...nombresTipo, p.slug === cajaSorpresa ? 'Tú eliges el monto' : p.variantes.length > 1 && `${p.variantes.length} ${p.estilos ? 'estilos' : 'colores'}`].filter(Boolean).join(', '),
   };
 }

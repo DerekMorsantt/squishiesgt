@@ -92,14 +92,15 @@ test.describe('pedidos', () => {
     expect(vendidos.match(/producto\/([a-z-]+)\//)![1]).toBe('barra-de-chocolate-squishy');
   });
 
-  test('los colores comparten el total y cancelar lo devuelve una vez', async ({ request }) => {
+  test('cada color lleva su cuenta y cancelar la devuelve una vez', async ({ request }) => {
     const r = await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }, { id: 'oso-gummy-bear-celeste', cantidad: 1 }], totalVisto: 7500 + 3000 });
     const { pedido } = await r.json();
-    expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(2);
+    const osos = async () => Promise.all(['rosa', 'celeste', 'amarillo'].map(async (c) => (await articulo(request, `oso-gummy-bear-${c}`))!.existencias));
+    expect(await osos()).toEqual([0, 1, 1]);
     const headers = await comoAdmin();
     const cancelar = () => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'cancelado' } });
     await Promise.all([cancelar(), cancelar()]);
-    expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(5);
+    expect(await osos()).toEqual([2, 2, 1]);
   });
 
   test('solo se consulta con la clave, y el pago lo confirma la tienda', async ({ request }) => {
@@ -248,7 +249,7 @@ test.describe('panel en el celular', () => {
     await expect(page.getByRole('alert')).toHaveText('Escriba el nombre del producto.');
     expect(errores.splice(0)).toHaveLength(1); // el 400 esperado
 
-    await page.getByLabel('Nombre').fill('Pan Tostado');
+    await page.getByLabel('Nombre', { exact: true }).fill('Pan Tostado');
     await page.getByLabel('Descripción').fill('Pan suave con carita.');
     await page.getByLabel('Categoría').selectOption('comida');
     await page.locator('[data-subir-portada]').setInputFiles('public/brand/personaje.webp');
@@ -297,9 +298,9 @@ test.describe('panel en el celular', () => {
 
     await page.goto('admin/productos/pan-tostado/');
     await expect(page.getByLabel('Unidades', { exact: true })).toHaveValue('3');
-    await page.getByRole('button', { name: 'Agregar color' }).click();
-    await page.getByLabel('Color').nth(0).fill('Dorado');
-    await page.getByLabel('Color').nth(1).fill('Café');
+    await page.getByText('Sí, en colores').click();
+    await page.getByLabel('Nombre del color').nth(0).fill('Dorado');
+    await page.getByLabel('Nombre del color').nth(1).fill('Café');
     await page.getByLabel('Unidades', { exact: true }).nth(1).fill('0');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByRole('status')).toBeVisible();
@@ -312,6 +313,52 @@ test.describe('panel en el celular', () => {
     expect(errores).toEqual([]);
     expect(erroresCliente.filter((e) => !e.includes('404'))).toEqual([]);
     await contexto.close();
+  });
+
+  test('crear un producto nuevo con varios estilos y unidades propias', async ({ page }) => {
+    const errores = vigilar(page);
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+    await page.goto('admin/productos/nuevo/');
+    await expect(page.getByRole('button', { name: /^Agregar otro/ })).toBeHidden();
+    await page.getByLabel('Nombre', { exact: true }).fill('Gato Dormilón');
+    await page.getByLabel('Descripción').fill('Gato suave.');
+    await page.getByLabel('Categoría').selectOption('animales');
+    await page.locator('[data-subir-portada]').setInputFiles('public/brand/personaje.webp');
+    await expect(page.locator('[data-portada]')).toBeVisible();
+    await page.getByLabel('Precio en quetzales').fill('30');
+    await page.getByText('Sí, en estilos').click();
+    await page.getByRole('button', { name: 'Agregar otro estilo' }).click();
+    await expect(page.getByLabel('Nombre del estilo')).toHaveCount(3);
+    await expect(page.getByLabel('Precio en quetzales').nth(2)).toHaveValue('30'); // copia el precio
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Escriba el nombre de cada estilo.');
+    for (const [i, [nombre, unidades]] of ([['Con gorro', '4'], ['Con moño', '0'], ['Con lentes', '7']] as const).entries()) {
+      await page.getByLabel('Nombre del estilo').nth(i).fill(nombre);
+      await page.getByLabel('Unidades', { exact: true }).nth(i).fill(unidades);
+    }
+    await page.locator('[data-variantes] input[type=file]').nth(2).setInputFiles('public/brand/personaje.webp');
+    await expect(page.getByRole('button', { name: 'Quitar foto' })).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('status')).toContainText('Producto guardado');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Gato Dormilón' })).toContainText('Con gorro 4, Con moño agotado, Con lentes 7');
+
+    await page.goto('producto/gato-dormilon/');
+    await expect(page.getByRole('group', { name: /^estilo$/i })).toBeVisible();
+    await page.getByText('Con moño', { exact: true }).click();
+    await expect(page.locator('[data-agregar="gato-dormilon-con-mono"]')).toHaveText('Agotado');
+    await page.getByText('Con lentes', { exact: true }).click();
+    await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+    await expect(page.locator('[data-lineas]').first()).toContainText('Gato Dormilón, Con lentes');
+
+    // Volver a uno solo pide confirmación antes de quitar los demás.
+    await page.goto('admin/productos/gato-dormilon/');
+    await expect(page.getByRole('radio', { name: 'Sí, en estilos' })).toBeChecked();
+    page.once('dialog', (d) => void d.dismiss());
+    await page.getByText('No, es uno solo').click();
+    await expect(page.getByLabel('Nombre del estilo')).toHaveCount(3);
+    await expect(page.getByRole('radio', { name: 'Sí, en estilos' })).toBeChecked();
+    expect(errores).toEqual([]);
   });
 
   test('una opinión con foto se publica solo al aprobarla', async ({ page, browser }) => {
@@ -397,18 +444,20 @@ test.describe('panel en el celular', () => {
     expect((await Promise.all([vender('vaca-pinch-toy', vaca), vender('vaca-pinch-toy', vaca)])).sort()).toEqual([200, 409]);
     expect((await articulo(request, 'vaca-pinch-toy'))!.existencias).toBe(0);
 
-    // Los osos comparten el total: se descuenta para todos los colores.
-    const osos = (await articulo(request, 'oso-gummy-bear-rosa'))!.existencias;
+    // De los osos se descuenta solo el color vendido.
+    const [rosa, celeste] = [(await articulo(request, 'oso-gummy-bear-rosa'))!.existencias, (await articulo(request, 'oso-gummy-bear-celeste'))!.existencias];
     await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
     await page.goto('admin/productos/');
     const fila = page.getByRole('listitem').filter({ hasText: 'Oso Gummy Bear' });
     await fila.getByText('Registrar venta externa').click();
+    await fila.getByRole('combobox').selectOption('oso-gummy-bear-celeste');
     await fila.getByLabel('Unidades vendidas').fill('2');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await fila.getByRole('button', { name: 'Descontar' }).click();
     await expect(page.getByRole('status')).toContainText('Venta registrada');
-    expect((await articulo(request, 'oso-gummy-bear-celeste'))!.existencias).toBe(osos - 2);
-    expect((await request.post('admin/api/productos/', { headers, data: { slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', descripcion: 'Oso.', categoria: 'animales', tipos: ['needoh'], portada: 'productos/oso-gummy.webp', activo: true, destacado: true, totales: osos, totalesAntes: osos - 2, variantes: ['rosa', 'celeste', 'amarillo'].map((c) => ({ id: `oso-gummy-bear-${c}`, nombre: c[0]!.toUpperCase() + c.slice(1), precio: 2500, existencias: osos, existenciasAntes: osos, fotos: [`productos/oso-gummy-${c}.webp`] })) } })).status()).toBe(200);
+    expect((await articulo(request, 'oso-gummy-bear-celeste'))!.existencias).toBe(celeste - 2);
+    expect((await articulo(request, 'oso-gummy-bear-rosa'))!.existencias).toBe(rosa);
+    await expect(fila).toContainText('Celeste agotado');
   });
 
   test('oferta, preventa, costo privado, ventas y archivo para Excel', async ({ page, request }) => {
@@ -458,10 +507,13 @@ test.describe('panel en el celular', () => {
   });
 
   test('separar un total compartido después de una venta', async ({ request }) => {
-    await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }], totalVisto: 5000 + 3000 });
     const color = (id: string, nombre: string, existencias: number) => ({ id: `oso-gummy-bear-${id}`, nombre, precio: 2500, existencias, existenciasAntes: 3, fotos: [`productos/oso-gummy-${id}.webp`] });
     const base = { slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', descripcion: 'Oso.', categoria: 'animales', tipos: ['needoh'], portada: 'productos/oso-gummy.webp', activo: true, destacado: true };
     const headers = await comoAdmin();
+    const colores = [color('rosa', 'Rosa', 0), color('celeste', 'Celeste', 0), color('amarillo', 'Amarillo', 0)];
+    expect((await request.post('admin/api/productos/', { headers, data: { ...base, totales: 5, totalesAntes: null, variantes: colores } })).status()).toBe(200);
+    await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }], totalVisto: 5000 + 3000 });
+    expect((await articulo(request, 'oso-gummy-bear-celeste'))!.existencias).toBe(3);
     const r = await request.post('admin/api/productos/', { headers, data: { ...base, totales: null, totalesAntes: 3, variantes: [color('rosa', 'Rosa', 1), color('celeste', 'Celeste', 2), color('amarillo', 'Amarillo', 0)] } });
     expect(r.status()).toBe(200);
     expect((await articulo(request, 'oso-gummy-bear-rosa'))!.existencias).toBe(1);

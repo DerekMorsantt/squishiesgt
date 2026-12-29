@@ -134,16 +134,19 @@ test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page
   await expect(page.locator('[data-conteo]')).toHaveText('3 productos');
 });
 
-test('los osos comparten 5 unidades entre los tres colores', async ({ page }) => {
+test('cada color lleva su propia cuenta de unidades', async ({ page }) => {
   await page.goto('producto/oso-gummy-bear/');
-  await page.getByLabel('Cantidad').fill('4');
+  await page.getByLabel('Cantidad').fill('4'); // de Rosa hay 2
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q50');
+  await page.getByRole('button', { name: 'Cerrar carrito' }).click();
+  await page.getByText('Celeste', { exact: true }).click();
+  await page.getByLabel('Cantidad').fill('2');
   await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
   await expect(page.locator('[data-subtotal]')).toHaveText('Q95'); // 4 unidades: 5 % menos
   await page.getByRole('button', { name: 'Cerrar carrito' }).click();
-  await page.getByText('Celeste', { exact: true }).click();
-  await page.getByLabel('Cantidad').fill('4');
-  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
-  await expect(page.locator('[data-subtotal]')).toHaveText('Q118.75');
+  await page.getByText('Amarillo', { exact: true }).click();
+  await expect(page.locator('[data-existencia]')).toContainText('Queda 1');
 });
 
 test('filtra por tipo y ordena por precio', async ({ page }) => {

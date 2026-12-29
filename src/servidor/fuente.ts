@@ -4,7 +4,7 @@ import { ordenarVendidos } from '@/shared/vendidos';
 
 interface FilaProducto {
   slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;
-  portada: string; video: string; destacado: number; nuevo: number; activo: number; preventa: string; suavidad: number | null; existencias_totales: number | null;
+  portada: string; video: string; destacado: number; nuevo: number; activo: number; estilos: number; preventa: string; suavidad: number | null; existencias_totales: number | null;
 }
 interface FilaVariante { id: string; producto: string; nombre: string; precio: number | null; precio_antes: number | null; existencias: number; fotos: string }
 
@@ -25,6 +25,7 @@ export async function todosLosProductos(): Promise<Producto[]> {
     return [{
       slug: f.slug, nombre: f.nombre, descripcion: f.descripcion, categoria: f.categoria, tipos: JSON.parse(f.tipos),
       edad: f.edad, aviso: f.aviso, portada: f.portada, destacado: !!f.destacado, nuevo: !!f.nuevo, activo: !!f.activo,
+      ...(f.estilos ? { estilos: true } : {}),
       ...(totales === null ? {} : { existenciasTotales: totales }),
       ...(f.preventa ? { preventa: f.preventa } : {}), ...(f.suavidad ? { suavidad: f.suavidad } : {}),
       ...(f.video ? { video: f.video } : {}),

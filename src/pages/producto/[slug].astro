@@ -5,7 +5,7 @@ import Favorito from '@/components/Favorito.astro';
 import { nombreSuavidad } from '@/shared/suavidad';
 import Marca from '@/components/Marca.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
-import { imagenes, miniatura } from '@/data/articulos';
+import { imagenes, miniatura, nombreOpcion } from '@/data/articulos';
 import { productosActivos } from '@fuente';
 import { abarca, cajaSorpresa, porConfirmar, principales, tipos } from '@/data/catalogo';
 import { descuento, maximoPorArticulo, tienda } from '@/data/tienda';
@@ -73,7 +73,7 @@ const datos = {
             <div class="flex justify-between font-titulo text-lg font-medium" aria-hidden="true">{p.variantes.map((v) => <span class="w-12 text-center">{v.nombre}</span>)}</div>
           </div>}
           <fieldset class="mt-6" hidden={p.slug === cajaSorpresa}>
-            <legend class="font-semibold">Color</legend>
+            <legend class="font-semibold first-letter:uppercase">{nombreOpcion(p)}</legend>
             <div class="mt-2 flex flex-wrap gap-3">
               {p.variantes.map((v) => (
                 <label class="rounded-2xl border-2 border-noche/20 bg-white p-2 text-center text-sm font-semibold has-checked:border-noche has-checked:bg-lila-100 has-focus-visible:outline-3 has-focus-visible:outline-morado">
