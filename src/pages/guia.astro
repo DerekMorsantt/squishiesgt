@@ -1,0 +1,40 @@
+---
+import Base from '@/layouts/Base.astro';
+import { productosActivos } from '@fuente';
+import { tipos } from '@/data/catalogo';
+import { ruta } from '@/shared/ruta';
+
+const explicacion: Record<string, string> = {
+  crunch: 'Suenan al apretarlos, porque llevan piezas o perlitas en su interior. Son para quien disfruta el sonido tanto como el tacto.',
+  needoh: 'Blanditos y elásticos, con un relleno parecido a una masa suave. Se aplastan, se estiran y vuelven a su forma.',
+  espuma: 'Livianos y esponjosos. Se aprietan por completo y recuperan su forma poco a poco.',
+  cera: 'Tienen una capa de cera que se quiebra al apretarlos por primera vez.',
+  vaselina: 'De relleno cremoso y muy suave, que se desliza entre los dedos.',
+  jumbos: 'De tamaño grande, para apretar con las dos manos.',
+};
+const cuidados = [
+  ['Manos limpias', 'Lávese y séquese las manos antes de usarlo. Así atrae menos polvo y conserva su color.'],
+  ['Lejos del sol y del calor', 'El calor puede deformarlo, y el sol directo le quita color.'],
+  ['Con la yema de los dedos', 'Evite las uñas, los anillos y los objetos con punta, porque pueden romperlo.'],
+  ['Limpieza sencilla', 'Pase un paño apenas húmedo y déjelo secar a la sombra. No lo sumerja ni lo meta a la lavadora.'],
+  ['Si se rompe', 'Deje de usarlo y deséchelo. No toque ni pruebe el relleno.'],
+];
+const activos = await productosActivos();
+---
+<Base titulo="Guía y cuidados" descripcion="Conozca los tipos de squishies y cómo cuidarlos para que duren más.">
+  <div class="ancho pt-4">
+    <h1 class="text-4xl sm:text-5xl">Guía de squishies</h1>
+    <p class="mt-3 max-w-prose text-lg text-tinta">Cada tipo se siente distinto. Aquí puede conocerlos antes de elegir.</p>
+    <dl class="mt-8 grid gap-x-12 gap-y-7 md:grid-cols-2">
+      {tipos.map((t) => <div class="border-t-2 border-lila-300 pt-5">
+        <dt class="font-titulo text-2xl font-medium">{t.nombre}</dt>
+        <dd class="mt-1 max-w-prose text-lg">{explicacion[t.slug]}{activos.some((p) => p.tipos.includes(t.slug)) && <a class="enlace mt-1 block w-fit py-2" href={ruta(`/catalogo/?tipo=${t.slug}`)}>Ver squishies de tipo {t.nombre}</a>}</dd>
+      </div>)}
+    </dl>
+    <a href={ruta('/test/')} class="boton mt-8">Ayúdeme a elegir</a>
+    <h2 class="mt-16 text-3xl sm:text-4xl">Cómo cuidarlo</h2>
+    <dl class="mt-5 max-w-3xl space-y-5">
+      {cuidados.map(([a, b]) => <div><dt class="font-titulo text-xl font-medium">{a}</dt><dd class="mt-0.5 text-lg text-tinta">{b}</dd></div>)}
+    </dl>
+  </div>
+</Base>

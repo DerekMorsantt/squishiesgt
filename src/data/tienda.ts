@@ -31,6 +31,10 @@ export const envios = {
    * Todo lo demás se envía por Forza.
    */
   cubreMensajero: ['Guatemala'],
+  /** El envío es gratis cuando los productos suman MÁS de este monto. null = nunca. */
+  gratisDesde: { mensajero: 20_000, forza: null } as Record<'mensajero' | 'forza', number | null>,
+  /** Página oficial de Forza para consultar una guía. */
+  rastreoForza: 'https://rastreo.forzadelivery.com/',
   /** Forza publica un cobro contra entrega máximo de Q5,000 por envío. */
   maximoContraEntregaForza: 500_000,
 } as const;

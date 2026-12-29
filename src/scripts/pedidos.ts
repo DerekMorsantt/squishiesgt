@@ -39,7 +39,7 @@ export async function crear(s: Solicitud): Promise<Resultado> {
   const c = cotizar(s.lineas, await catalogo(), entrega);
   if (!c.lineas.length) return { ok: false, mensaje: 'Su carrito está vacío.' };
   if (c.avisos.length || c.total !== s.totalVisto) return { ok: false, mensaje: 'Cambió un precio o la disponibilidad. Revise su pedido otra vez.' };
-  if (s.metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total)) return { ok: false, mensaje: 'Este total solo se puede pagar por transferencia.' };
+  if (s.metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total, !!datos.recibe)) return { ok: false, mensaje: 'Este pedido solo se puede pagar por transferencia.' };
 
   const pedido: Pedido = {
     referencia: nuevaReferencia(), claveUnica: s.claveUnica, creado: new Date().toISOString(),

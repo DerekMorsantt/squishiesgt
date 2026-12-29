@@ -82,6 +82,8 @@ function preparar(cuerpo: HTMLElement, panel: HTMLElement, imagen: HTMLImageElem
   malla.lienzo.hidden = true;
   panel.append(malla.lienzo);
   cuerpo.classList.add('elastica');
+  const pista = panel.querySelector<HTMLElement>('[data-pista]');
+  if (pista) pista.hidden = false;
 
   // Silueta, para no agarrar las esquinas transparentes. Con algo de holgura para el dedo.
   const silueta = document.createElement('canvas');
@@ -179,6 +181,7 @@ function preparar(cuerpo: HTMLElement, panel: HTMLElement, imagen: HTMLImageElem
     ev.preventDefault();
     cuerpo.classList.remove('saludando');
     dedo = ev.pointerId;
+    pista?.classList.add('vista'); // ya descubrió que se estira
     cuerpo.setPointerCapture(dedo);
     agarre = { u, v };
     inicio = { x: ev.clientX, y: ev.clientY };

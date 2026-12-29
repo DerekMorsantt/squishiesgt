@@ -31,7 +31,7 @@ test.describe('acceso al panel', () => {
   for (const [nombre, firma] of casos) {
     test(`rechaza: ${nombre}`, async ({ request }) => {
       const headers: Record<string, string> = { Origin: origen, ...(firma ? { 'Cf-Access-Jwt-Assertion': await firmar(firma) } : {}) };
-      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/opiniones/', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
+      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/opiniones/', 'admin/ventas/', 'admin/pedidos.csv', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
         expect((await request.get(ruta, { headers })).status(), ruta).toBe(403);
       }
       for (const ruta of ['admin/api/productos/', 'admin/api/ventas/', 'admin/api/fotos/', 'admin/api/videos/', 'admin/api/opiniones/', 'admin/api/pedidos/SQ-AAAAAA/']) {
@@ -123,6 +123,16 @@ test.describe('pedidos', () => {
     expect((await enviar({ estado: 'preparando' })).status()).toBe(200);
     const visto = (await (await request.get(`api/pedidos/${pedido.referencia}/`, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido;
     expect(visto).toMatchObject({ total: 6500, porConfirmar: false, guia: 'GT-1' });
+  });
+
+  test('un pedido para otra persona exige sus datos y pago previo', async ({ request }) => {
+    const otra = { ...datos, recibe: 'Luis Pérez', telefonoRecibe: '4444 1234' };
+    expect((await pedir(request, { datos: { ...datos, recibe: '', telefonoRecibe: '' }, metodo: 'transferencia' })).status()).toBe(400);
+    expect((await pedir(request, { datos: otra })).status()).toBe(400); // efectivo mostraría el precio
+    const { pedido } = await (await pedir(request, { datos: otra, metodo: 'transferencia' })).json();
+    expect(pedido.datos).toMatchObject({ recibe: 'Luis Pérez', telefonoRecibe: '44441234' });
+    const headers = await comoAdmin();
+    expect((await request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'preparando' } })).status()).toBe(409);
   });
 
   test('avisa por correo una sola vez, sin datos personales del cliente', async ({ request }) => {
@@ -329,6 +339,52 @@ test.describe('panel en el celular', () => {
     expect((await request.post('admin/api/productos/', { headers, data: { slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', descripcion: 'Oso.', categoria: 'animales', tipos: ['needoh'], portada: 'productos/oso-gummy.webp', activo: true, destacado: true, totales: osos, totalesAntes: osos - 2, variantes: ['rosa', 'celeste', 'amarillo'].map((c) => ({ id: `oso-gummy-bear-${c}`, nombre: c[0]!.toUpperCase() + c.slice(1), precio: 2500, existencias: osos, existenciasAntes: osos, fotos: [`productos/oso-gummy-${c}.webp`] })) } })).status()).toBe(200);
   });
 
+  test('oferta, preventa, costo privado, ventas y archivo para Excel', async ({ page, request }) => {
+    const errores = vigilar(page);
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+    await page.goto('admin/productos/fresa-squishy/');
+    await page.getByLabel('Precio en quetzales').fill('230');
+    await page.getByLabel('Precio anterior').fill('200');
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('alert')).toContainText('mayor que el actual');
+    errores.splice(0);
+    await page.getByLabel('Precio anterior').fill('260');
+    await page.getByLabel(/Costo para usted/).fill('100');
+    await page.getByLabel('Suavidad').selectOption('2');
+    await page.getByLabel(/Preventa/).fill('15 de febrero');
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('status')).toContainText('Producto guardado');
+    await page.goto('admin/productos/fresa-squishy/');
+    await expect(page.getByLabel(/Costo para usted/)).toHaveValue('100');
+    await expect(page.getByLabel('Precio anterior')).toHaveValue('260');
+
+    const publica = await (await request.get('producto/fresa-squishy/')).text();
+    for (const x of ['Q260', '15 de febrero', 'Suave']) expect(publica).toContain(x);
+    const enCatalogo = (await articulo(request, 'fresa-squishy'))!;
+    expect(enCatalogo).toMatchObject({ precio: 23_000, preventa: '15 de febrero' });
+    expect(enCatalogo).not.toHaveProperty('costo');
+
+    // Más de Q200 con mensajero: el envío es gratis, y cobrarlo no coincide con el servidor.
+    const lineas = [{ id: 'fresa-squishy', cantidad: 1 }];
+    expect((await pedir(request, { lineas, totalVisto: 23_000 + 3000 })).status()).toBe(409);
+    const { pedido } = await (await pedir(request, { lineas, totalVisto: 23_000 })).json();
+    expect(pedido).toMatchObject({ envio: 0, total: 23_000 });
+    expect(pedido.lineas[0].preventa).toBe('15 de febrero');
+
+    await page.goto('admin/ventas/');
+    const fila = page.getByRole('row').filter({ hasText: 'Fresa' });
+    await expect(fila).toContainText('Q230');
+    await expect(fila).toContainText('Q130');
+    await page.goto(`admin/pedidos/${pedido.referencia}/`);
+    const aviso = new URL((await page.getByRole('link', { name: 'Avisar por WhatsApp' }).getAttribute('href'))!);
+    expect(aviso.pathname).toBe('/50255551234');
+    expect(aviso.searchParams.get('text')).toContain(pedido.referencia);
+    const csv = await request.get('admin/pedidos.csv', { headers: await comoAdmin() });
+    expect(csv.headers()['content-disposition']).toContain('pedidos-squishgt.csv');
+    expect(await csv.text()).toContain(pedido.referencia);
+    expect(errores).toEqual([]);
+  });
+
   test('separar un total compartido después de una venta', async ({ request }) => {
     await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }], totalVisto: 5000 + 3000 });
     const color = (id: string, nombre: string, existencias: number) => ({ id: `oso-gummy-bear-${id}`, nombre, precio: 2500, existencias, existenciasAntes: 3, fotos: [`productos/oso-gummy-${id}.webp`] });
@@ -341,7 +397,7 @@ test.describe('panel en el celular', () => {
     expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(0);
   });
 
-  for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/oso-gummy-bear/']) {
+  for (const ruta of ['admin/', 'admin/productos/', 'admin/ventas/', 'admin/productos/oso-gummy-bear/']) {
     test(`no se desborda: ${ruta}`, async ({ page }) => {
       await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
       await page.goto(ruta);

@@ -33,6 +33,12 @@ import { ruta } from '@/shared/ruta';
 
           <section>
             <h2 class="text-2xl">Dirección de entrega</h2>
+            <label class="mt-3 flex min-h-11 items-center gap-2.5 font-semibold"><input type="checkbox" class="size-5 accent-morado" data-otra /> Lo recibe otra persona</label>
+            <div class="mt-2 grid gap-4 rounded-3xl bg-lila-100 p-5 sm:grid-cols-2" data-datos-otra hidden>
+              <Campo nombre="recibe" etiqueta="Nombre de quien recibe" maxlength={100} />
+              <Campo nombre="telefonoRecibe" etiqueta="Número de quien recibe" type="tel" maxlength={20} />
+              <p class="text-tinta sm:col-span-2">Enviamos el paquete sin mostrar el precio. El pago se hace por transferencia, antes del envío.</p>
+            </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
               <Campo nombre="departamento" etiqueta="Departamento">
                 <option value="">Seleccione una opción</option>

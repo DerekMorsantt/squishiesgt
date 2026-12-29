@@ -1,10 +1,10 @@
 ---
 import Panel from './Panel.astro';
 import { historialDe, pedido } from '@/servidor/pedidos';
-import { precio } from '@/shared/dinero';
+import { precio, textoEnvio } from '@/shared/dinero';
 import { cambiosPermitidos } from '@/shared/estados';
 import { nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
-import { direccionCompleta } from '@/shared/whatsapp';
+import { direccionCompleta, mensajeEstado } from '@/shared/whatsapp';
 
 const p = await pedido(Astro.params.ref ?? '');
 if (!p) return new Response('No existe ese pedido.', { status: 404 });
@@ -13,11 +13,13 @@ const accion: Record<string, string> = {
   'pago-confirmado': 'Confirmar pago', preparando: 'Preparar pedido', enviado: 'Marcar como enviado', 'en-transito': 'Marcar en tránsito',
   entregado: 'Marcar como entregado', devuelto: 'Registrar devolución', cancelado: 'Cancelar pedido',
 };
+const seguimiento = new URL(`/pedido/?ref=${p.referencia}&clave=${p.claveUnica}`, Astro.url.origin).href;
+const avisar = `https://wa.me/502${p.datos.telefono}?text=${encodeURIComponent(mensajeEstado(p, seguimiento))}`;
 const cambios = cambiosPermitidos(p);
 const fecha = (t: string) => new Date(t.includes('T') ? t : `${t.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
 const datos = [
-  ['Recibe', p.datos.nombre], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias],
-  ['Envío', nombreEntrega[p.entrega]], ['Pago', nombrePago(p.metodo, p.entrega)],
+  [p.datos.recibe ? 'Compra' : 'Recibe', p.datos.nombre], ['Recibe otra persona', p.datos.recibe && `${p.datos.recibe}, ${p.datos.telefonoRecibe}. Envíe el paquete sin mostrar el precio.`], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias],
+  ['Envío', nombreEntrega[p.entrega]], ['Pago', nombrePago(p.metodo, p.entrega, !!p.datos.recibe)],
 ].filter(([, v]) => v);
 ---
 <Panel titulo={p.referencia}>
@@ -34,14 +36,14 @@ const datos = [
           {p.lineas.map((l) => (
             <li class="flex items-center gap-3 py-3">
               <img src={l.imagen} alt="" width="64" height="64" class="size-16 rounded-xl object-cover" />
-              <span class="grow"><strong class="font-semibold">{[l.nombre, l.variante].filter(Boolean).join(', ')}</strong> × {l.cantidad}</span>
+              <span class="grow"><strong class="font-semibold">{[l.nombre, l.variante].filter(Boolean).join(', ')}</strong> × {l.cantidad}{l.preventa && <span class="block text-sm text-tinta">Preventa, llega: {l.preventa}</span>}</span>
               <span class="font-semibold">{precio(l.precio === null ? null : l.precio * l.cantidad)}</span>
             </li>
           ))}
         </ul>
         <dl class="space-y-1 border-t-2 border-noche pt-3">
           <div class="flex justify-between"><dt>Subtotal</dt><dd>{precio(p.subtotal)}</dd></div>
-          <div class="flex justify-between"><dt>Envío</dt><dd>{precio(p.envio)}</dd></div>
+          <div class="flex justify-between"><dt>Envío</dt><dd>{textoEnvio(p.envio)}</dd></div>
           <div class="flex justify-between font-titulo text-2xl font-semibold"><dt>Total</dt><dd>{precio(p.porConfirmar ? null : p.total)}</dd></div>
         </dl>
       </section>
@@ -75,6 +77,11 @@ const datos = [
           {cambios.includes('devuelto') && <p class="text-sm text-tinta">En una devolución, ajuste las unidades en el producto si puede venderlo de nuevo.</p>}
         </section>
       )}
+      <section>
+        <h2 class="text-xl">Avisar al cliente</h2>
+        <p class="mt-1 text-tinta">El mensaje ya va escrito según el estado del pedido.</p>
+        <a class="boton boton-claro mt-3 w-full" href={avisar} target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a>
+      </section>
       <form data-envio novalidate class="border-t-2 border-lila-300 pt-5 first:border-0 first:pt-0">
         <h2 class="text-xl">Envío</h2>
         <label class="mt-2 block"><span class="font-semibold">Costo en quetzales</span><input class="campo" name="envio" inputmode="decimal" value={p.envio === null ? '' : p.envio / 100} /></label>

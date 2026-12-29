@@ -17,7 +17,7 @@ const pedidos = todos.filter((p) => vista.pasa(p.estado));
 const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 ---
 <Panel titulo="Pedidos">
-  <h1 class="text-4xl">Pedidos</h1>
+  <div class="flex flex-wrap items-center justify-between gap-4"><h1 class="text-4xl">Pedidos</h1><a class="boton boton-claro" href="/admin/pedidos.csv" download>Descargar para Excel</a></div>
   <nav class="mt-5 flex gap-2" aria-label="Filtrar pedidos">
     {vistas.map((v) => <a class="ficha" href={v.clave ? `/admin/?ver=${v.clave}` : '/admin/'} aria-current={v === vista ? 'page' : undefined}>{v.texto} ({todos.filter((p) => v.pasa(p.estado)).length})</a>)}
   </nav>

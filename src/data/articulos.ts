@@ -11,6 +11,7 @@ export const aArticulos = (productos: Producto[]): Articulo[] => productos.flatM
   p.variantes.map((v) => ({
     id: v.id, slug: p.slug, nombre: p.nombre, variante: v.nombre,
     precio: v.precio, existencias: v.existencias, existenciasTotales: p.existenciasTotales, imagen: ruta(miniatura(v.fotos[0])),
+    categoria: p.categoria, tipos: p.tipos, ...(p.preventa ? { preventa: p.preventa } : {}),
   })),
 );
 
@@ -20,10 +21,12 @@ export function resumen(p: Producto) {
   const existencias = p.variantes.reduce((t, v) => t + v.existencias, 0);
   const pendiente = p.variantes.every(porConfirmar);
   const nombresTipo = tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre);
+  const minimo = precios.length ? Math.min(...precios) : null;
   return {
+    antes: p.variantes.find((v) => v.precio === minimo)?.precioAntes ?? null,
     existencias, pendiente, nombresTipo,
     agotado: existencias < 1 && !pendiente,
-    minimo: precios.length ? Math.min(...precios) : null,
+    minimo,
     variosPrecios: new Set(precios).size > 1,
     comprable: p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0],
     detalles: [...nombresTipo, p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),

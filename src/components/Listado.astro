@@ -20,11 +20,19 @@ const conPrecio = productos.some((p) => p.variantes.some((v) => v.precio !== nul
       {fichas.map((c) => <button type="button" class="ficha" data-ficha={c.slug} aria-pressed="false">{c.nombre}</button>)}
       </div>
     </div>}
+    <div class="flex flex-wrap gap-x-10 gap-y-4">
     <div>
       <p class="font-semibold" id="titulo-tipo">Tipo</p>
       <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="titulo-tipo">
         {tipos.map((t) => <button type="button" class="ficha" data-tipo={t.slug} aria-pressed="false">{t.nombre}</button>)}
       </div>
+    </div>
+    {conPrecio && <div>
+      <p class="font-semibold" id="titulo-precio">Precio</p>
+      <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="titulo-precio">
+        {[25, 50, 75].map((q) => <button type="button" class="ficha" data-hasta={q} aria-pressed="false">Hasta Q{q}</button>)}
+      </div>
+    </div>}
     </div>
     <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
       {conPrecio && <label class="grow basis-32 sm:grow-0 sm:basis-56">

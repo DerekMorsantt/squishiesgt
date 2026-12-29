@@ -7,6 +7,8 @@ export interface Variante {
   /** En centavos: Q45.00 = 4500. null = por confirmar. */
   precio: number | null;
   existencias: number;
+  /** Precio normal, mayor que el actual, cuando está en oferta. */
+  precioAntes?: number;
   /** Fotos dentro de public/. La primera es la principal. */
   fotos: [string, ...string[]];
 }
@@ -21,6 +23,10 @@ export interface Producto {
   portada: string;
   /** Video corto del producto, dentro de public/ o subido desde el panel. */
   video?: string;
+  /** De 1 (muy suave) a 4 (firme). Ausente = no se muestra. */
+  suavidad?: number;
+  /** Fecha aproximada de llegada, en palabras. Con ella, el producto se vende en preventa. */
+  preventa?: string;
   /** Edad y advertencia impresas en el empaque. */
   edad: string;
   aviso: string;
@@ -51,6 +57,9 @@ export interface Articulo {
   variante: string;
   precio: number | null;
   existencias: number;
+  categoria?: string;
+  tipos?: string[];
+  preventa?: string;
   /** Límite sumado entre todos los colores del mismo producto. */
   existenciasTotales?: number;
   imagen: string;
@@ -85,6 +94,9 @@ export interface DatosEntrega {
   zona: string;
   direccion: string;
   referencias: string;
+  /** Solo cuando el pedido lo recibe otra persona. */
+  recibe?: string;
+  telefonoRecibe?: string;
 }
 
 export interface LineaPedido {
@@ -94,6 +106,7 @@ export interface LineaPedido {
   imagen: string;
   precio: number | null;
   cantidad: number;
+  preventa?: string;
 }
 
 export interface Pedido {

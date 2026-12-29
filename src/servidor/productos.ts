@@ -38,6 +38,8 @@ export async function guardarProducto(slug: string, p: ProductoEditado): Promise
     ...variantes.map((v, orden) => (v.nueva
       ? db.prepare('INSERT INTO variantes (nombre, precio, fotos, orden, existencias, id, producto) VALUES (?,?,?,?,?,?,?)').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, v.existencias, v.id, slug)
       : db.prepare('UPDATE variantes SET nombre=?, precio=?, fotos=?, orden=?, existencias = CASE WHEN ? THEN ? ELSE MAX(0, existencias + ? - ?) END WHERE id = ? AND producto = ?').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, +separar, v.existencias, v.existencias, v.existenciasAntes, v.id, slug))),
+    db.prepare('UPDATE productos SET preventa = ?, suavidad = ?, costo = ? WHERE slug = ?').bind(p.preventa, p.suavidad, p.costo, slug),
+    ...variantes.map((v) => db.prepare('UPDATE variantes SET precio_antes = ? WHERE id = ?').bind(v.precioAntes, v.id)),
   ]);
   return slug;
 }
@@ -46,6 +48,8 @@ export async function guardarProducto(slug: string, p: ProductoEditado): Promise
 export async function venderFuera(variante: string, cantidad: number): Promise<boolean> {
   // Solo se aplica una de las dos: el total compartido o la cuenta propia del color.
   const r = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO ventas_fuera (producto, cantidad, precio, creado)
+      SELECT p.slug, ?1, v.precio, ?3 FROM variantes v JOIN productos p ON p.slug = v.producto WHERE v.id = ?2 AND COALESCE(p.existencias_totales, v.existencias) >= ?1`).bind(cantidad, variante, new Date().toISOString()),
     env.DB.prepare('UPDATE productos SET existencias_totales = existencias_totales - ?1 WHERE slug = (SELECT producto FROM variantes WHERE id = ?2) AND existencias_totales >= ?1').bind(cantidad, variante),
     env.DB.prepare('UPDATE variantes SET existencias = existencias - ?1 WHERE id = ?2 AND existencias >= ?1 AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL').bind(cantidad, variante),
   ]);

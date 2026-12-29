@@ -21,9 +21,11 @@ export const nombreEntrega: Record<Entrega, string> = {
   forza: 'Forza Delivery',
 };
 
-/** Por Forza, la transferencia se hace antes de enviar. */
-export const nombrePago = (metodo: MetodoPago, entrega: Entrega | null): string =>
-  metodo === 'contra-entrega' ? 'Efectivo al recibir' : entrega === 'forza' ? 'Transferencia antes del envío' : 'Transferencia al recibir';
+/** Por Forza, o si recibe otra persona, la transferencia se hace antes de enviar. */
+export const pagaAntes = (entrega: Entrega | null, recibeOtra: boolean): boolean => entrega === 'forza' || recibeOtra;
+
+export const nombrePago = (metodo: MetodoPago, entrega: Entrega | null, recibeOtra = false): string =>
+  metodo === 'contra-entrega' ? 'Efectivo al recibir' : pagaAntes(entrega, recibeOtra) ? 'Transferencia antes del envío' : 'Transferencia al recibir';
 
 export const nombreEstado: Record<EstadoPedido, string> = {
   recibido: 'Pedido recibido',
@@ -36,7 +38,9 @@ export const nombreEstado: Record<EstadoPedido, string> = {
   devuelto: 'Devuelto',
 };
 
-export function aceptaContraEntrega(entrega: Entrega, total: number): boolean {
+/** Quien recibe un pedido ajeno no debe pagar ni ver el precio. */
+export function aceptaContraEntrega(entrega: Entrega, total: number, recibeOtra = false): boolean {
+  if (recibeOtra) return false;
   return entrega === 'mensajero' || total <= envios.maximoContraEntregaForza;
 }
 
@@ -86,10 +90,11 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
     }
     const final = Math.min(cantidad, maximo);
     if (final < cantidad) avisos.push(`De ${titulo} solo hay ${maximo} ${maximo === 1 ? 'disponible' : 'disponibles'}. Ajustamos la cantidad.`);
-    resultado.push({ id, nombre: a.nombre, variante: a.variante, imagen: a.imagen, precio: a.precio, cantidad: final });
+    resultado.push({ id, nombre: a.nombre, variante: a.variante, imagen: a.imagen, precio: a.precio, cantidad: final, ...(a.preventa ? { preventa: a.preventa } : {}) });
   }
   const subtotal = resultado.reduce((t, l) => t + (l.precio ?? 0) * l.cantidad, 0);
-  const envio = entrega ? envios.tarifas[entrega] : null;
+  const gratis = entrega ? envios.gratisDesde[entrega] : null;
+  const envio = gratis !== null && subtotal > gratis ? 0 : entrega ? envios.tarifas[entrega] : null;
   return { lineas: resultado, avisos, subtotal, envio, total: subtotal + (envio ?? 0), faltanPrecios: resultado.some((l) => l.precio === null) };
 }
 
@@ -103,7 +108,7 @@ export type Errores = Partial<Record<keyof DatosEntrega, string>>;
 
 export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errores: Errores } {
   const datos = Object.fromEntries(
-    Object.entries(crudo).map(([k, v]) => [k, String(v).trim().replace(/\s+/g, ' ')]),
+    Object.entries(crudo).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v).trim().replace(/\s+/g, ' ')]),
   ) as unknown as DatosEntrega;
   const errores: Errores = {};
 
@@ -124,5 +129,12 @@ export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errore
   if (datos.direccion.length < 8 || datos.direccion.length > 200) errores.direccion = 'Escriba la dirección completa: calle, avenida y número.';
   if (datos.referencias.length < 5 || datos.referencias.length > 200) errores.referencias = 'Agregue una referencia para ubicar la dirección.';
 
+  // Que el campo venga, aunque vacío, significa que lo recibe otra persona: nunca se ignora.
+  if (datos.recibe !== undefined || datos.telefonoRecibe !== undefined) {
+    if ((datos.recibe ?? '').length < 5 || (datos.recibe ?? '').length > 100 || !datos.recibe?.includes(' ')) errores.recibe = 'Escriba el nombre y apellido de quien recibe.';
+    const suyo = normalizarTelefono(datos.telefonoRecibe ?? '');
+    if (suyo) datos.telefonoRecibe = suyo;
+    else errores.telefonoRecibe = 'Escriba un número de Guatemala de 8 dígitos.';
+  }
   return { datos, errores };
 }

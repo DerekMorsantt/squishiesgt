@@ -351,3 +351,83 @@ test('sin movimiento: Zoe no saluda si el dispositivo pide menos animación', as
   await expect(page.locator('[data-nube]')).not.toHaveClass(/saludando/);
   await expect(page.getByText('Hola, soy Zoe')).toBeVisible();
 });
+
+test('la flecha invita a estirar a Zoe y se quita al hacerlo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('');
+  const pista = page.locator('[data-pista]');
+  await expect(pista).toBeVisible();
+  await expect(pista).toContainText('Apriéteme');
+  const r = (await page.locator('[data-nube]').boundingBox())!;
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height * 0.4);
+  await page.mouse.down();
+  await expect(pista).toHaveCSS('opacity', '0');
+  await page.mouse.up();
+});
+
+test('el carrito sugiere productos y avisa cuánto falta para el envío gratis', async ({ page }) => {
+  await page.goto('producto/barra-de-chocolate-squishy/');
+  await page.locator('[data-cantidad]').fill('8');
+  await page.locator('[data-cantidad]').blur();
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  const cajon = page.getByRole('dialog');
+  await expect(cajon.locator('[data-gratis-texto]')).toContainText('Con un producto más');
+  // Lo sugerido se agrega de uno en uno, sin usar la cantidad de la página.
+  await cajon.locator('[data-sugerencias] button').first().click();
+  await expect(cajon.locator('[data-lineas] > li')).toHaveCount(2);
+  await expect(cajon.locator('[data-lineas] > li').nth(1).locator('.min-w-6')).toHaveText('1');
+  await expect(cajon.locator('[data-gratis-texto]')).toHaveText('Su envío es gratis en el departamento de Guatemala.');
+  await cajon.getByRole('link', { name: 'Finalizar compra' }).click();
+  await page.getByLabel('Departamento').selectOption('Guatemala');
+  await expect(page.locator('[data-envio]')).toHaveText('Gratis');
+  await page.getByLabel('Departamento').selectOption('Petén');
+  await expect(page.locator('[data-envio]')).not.toHaveText('Gratis');
+});
+
+test('un pedido para otra persona se paga antes y lleva sus datos', async ({ page }) => {
+  await agregar(page, 'vaca-pinch-toy');
+  await page.getByRole('link', { name: 'Finalizar compra' }).click();
+  await llenar(page, 'Guatemala', 'Mixco');
+  await page.getByLabel('Lo recibe otra persona').check();
+  await expect(page.locator('input[value="contra-entrega"]')).toBeDisabled();
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await expect(page.locator('#error-recibe')).toBeVisible();
+  await page.getByLabel('Nombre de quien recibe').fill('Luis Pérez');
+  await page.getByLabel('Número de quien recibe').fill('4444 1234');
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await expect(page.getByText('Luis Pérez, 4444 1234')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
+  const texto = new URL(await page.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') ?? '').searchParams.get('text');
+  expect(texto).toContain('Recibe: Luis Pérez');
+  expect(texto).toContain('sin mostrar el precio');
+});
+
+test('los favoritos se guardan y el filtro de precio funciona', async ({ page }) => {
+  await page.goto('catalogo/');
+  await page.getByRole('button', { name: 'Hasta Q25' }).click();
+  await expect(page).toHaveURL(/hasta=25/);
+  await expect(page.locator('[data-slug="vaca-pinch-toy"]')).toBeHidden();
+  await page.getByRole('button', { name: 'Hasta Q75' }).click();
+  await expect(page.locator('[data-slug="vaca-pinch-toy"]')).toBeVisible();
+  const corazon = page.getByRole('button', { name: 'Guardar Vaca Pinch Toy en favoritos' });
+  await corazon.click();
+  await expect(corazon).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('favoritos/');
+  await expect(page.locator('[data-producto]:visible')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Guardar Vaca Pinch Toy en favoritos' }).click();
+  await expect(page.getByText('Todavía no tiene favoritos')).toBeVisible();
+});
+
+test('el test recomienda según las respuestas y la guía lleva al catálogo', async ({ page }) => {
+  await page.goto('test/');
+  await page.getByText('Esponjoso y liviano').click();
+  await page.getByText('Animales', { exact: true }).click();
+  await page.getByText('Hasta Q75').click();
+  await page.getByRole('button', { name: 'Ver mi resultado' }).click();
+  await expect(page.locator('[data-titulo-resultado]')).toContainText('con usted');
+  await expect(page.locator('[data-slug="vaca-pinch-toy"]')).toBeVisible();
+  await page.goto('guia/');
+  await page.getByRole('link', { name: 'Ver squishies de tipo NeeDoh' }).click();
+  await expect(page.locator('[data-tipo="needoh"]')).toHaveAttribute('aria-pressed', 'true');
+});

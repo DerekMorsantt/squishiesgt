@@ -1,9 +1,11 @@
+import { envios } from '@/data/tienda';
 import { cotizar, maximoDe } from '@/shared/reglas';
 import { precio, quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
-import type { LineaPedido } from '@/shared/tipos';
+import type { Articulo, LineaPedido } from '@/shared/tipos';
 import { agregar, catalogo, fijar, guardar, leer, quitar } from './carrito';
 import { $, h, listo } from './dom';
+import './favoritos';
 
 const cajon = $<HTMLDialogElement>('#carrito');
 const lista = $('[data-lineas]', cajon);
@@ -25,6 +27,7 @@ const fila = (l: LineaPedido, maximo: number, href: string) => {
         h('a', { href, class: 'font-titulo text-lg font-medium leading-tight hover:underline' }, titulo),
         h('strong', { class: 'font-titulo text-lg' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad))),
       h('p', { class: 'text-sm text-tinta' }, l.precio === null ? 'Precio por confirmar' : `${quetzales(l.precio)} cada uno`),
+      l.preventa ? h('p', { class: 'text-sm text-tinta' }, `Preventa, llega: ${l.preventa}`) : null,
       h('div', { class: 'mt-1 flex items-center justify-between' },
         h('div', { class: 'flex items-center rounded-full border-2 border-noche/20 bg-white' },
           boton('−', `Quitar una unidad de ${titulo}`, () => fijar(l.id, l.cantidad - 1), l.cantidad <= 1),
@@ -32,6 +35,37 @@ const fila = (l: LineaPedido, maximo: number, href: string) => {
           boton('+', `Agregar una unidad de ${titulo}`, () => fijar(l.id, l.cantidad + 1), l.cantidad >= maximo)),
         h('button', { type: 'button', class: 'min-h-11 px-2 text-sm font-semibold underline underline-offset-4 hover:text-alerta', 'aria-label': `Eliminar ${titulo}`, click: () => quitar(l.id) }, 'Eliminar'))));
 };
+
+const sugerencias = $('[data-sugerencias]', cajon);
+
+/** Hasta dos productos disponibles que se parecen a lo que ya lleva. */
+function sugerir(lineas: LineaPedido[], articulos: Map<string, Articulo>): void {
+  const suyos = lineas.flatMap((l) => articulos.get(l.id) ?? []);
+  const vistos = new Set(suyos.map((a) => a.slug));
+  const parecido = (a: Articulo) => suyos.reduce((t, s) => t + Number(s.categoria === a.categoria) + (a.tipos ?? []).filter((x) => s.tipos?.includes(x)).length, 0);
+  const lista = [...articulos.values()]
+    .filter((a) => a.existencias > 0 && a.precio !== null && !vistos.has(a.slug) && vistos.add(a.slug))
+    .sort((a, b) => parecido(b) - parecido(a)).slice(0, 2);
+  sugerencias.hidden = lineas.length === 0 || lista.length === 0;
+  $('ul', sugerencias).replaceChildren(...lista.map((a) => {
+    const titulo = [a.nombre, a.variante].filter(Boolean).join(', ');
+    return h('li', { class: 'flex items-center gap-3' },
+      h('img', { src: a.imagen, alt: '', width: 56, height: 56, class: 'size-14 rounded-xl object-cover' }),
+      h('div', { class: 'min-w-0 grow' }, h('a', { href: ruta(`/producto/${a.slug}/`), class: 'font-semibold leading-tight hover:underline' }, titulo), h('p', { class: 'text-sm text-tinta' }, precio(a.precio))),
+      h('button', { type: 'button', class: 'boton boton-claro min-h-11! px-4!', 'data-agregar': a.id, 'aria-label': `Agregar ${titulo} al carrito` }, 'Agregar'));
+  }));
+}
+
+function envioGratis(subtotal: number): void {
+  const desde = envios.gratisDesde.mensajero;
+  const caja = $('[data-gratis]', cajon);
+  caja.hidden = desde === null;
+  if (desde === null) return;
+  $('[data-gratis-texto]', caja).textContent = subtotal > desde ? 'Su envío es gratis en el departamento de Guatemala.'
+    : subtotal === desde ? 'Con un producto más, su envío es gratis en el departamento de Guatemala.'
+    : `Le faltan más de ${quetzales(desde - subtotal)} para el envío gratis en el departamento de Guatemala.`;
+  $('[data-gratis-barra]', caja).style.width = `${Math.min(100, (subtotal / desde) * 100)}%`;
+}
 
 async function pintar(): Promise<void> {
   const guardadas = leer();
@@ -56,6 +90,8 @@ async function pintar(): Promise<void> {
       return fila(l, maximoDe(a, c.lineas, articulos), ruta(`/producto/${a.slug}/`));
     }));
     if (foco) [...lista.querySelectorAll<HTMLElement>('[data-foco]')].find((b) => b.dataset.foco === foco)?.focus();
+    sugerir(c.lineas, articulos);
+    envioGratis(c.subtotal);
     $('[data-subtotal]', cajon).textContent = c.faltanPrecios ? precio(null) : quetzales(c.subtotal);
     pie.hidden = c.lineas.length === 0;
     vacio.hidden = c.lineas.length > 0;
@@ -85,7 +121,7 @@ document.addEventListener('click', (e) => {
     const a = articulos.get(id);
     const antes = leer().find((l) => l.id === id)?.cantidad ?? 0;
     const maximo = a ? maximoDe(a, leer(), articulos) : 0;
-    const pedidas = Number(document.querySelector<HTMLInputElement>('[data-cantidad]')?.value) || 1;
+    const pedidas = Number(el.closest('[data-compra]')?.querySelector<HTMLInputElement>('[data-cantidad]')?.value) || 1;
     const nuevas = Math.min(pedidas, maximo - antes);
     if (nuevas < 1) {
       abrir();

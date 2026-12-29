@@ -1,12 +1,14 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Opiniones from '@/components/Opiniones.astro';
+import Favorito from '@/components/Favorito.astro';
+import { nombreSuavidad } from '@/shared/suavidad';
 import Marca from '@/components/Marca.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { imagenes, miniatura } from '@/data/articulos';
 import { productosActivos } from '@fuente';
 import { abarca, porConfirmar, principales, tipos } from '@/data/catalogo';
-import { maximoPorArticulo, tienda } from '@/data/tienda';
+import { envios, maximoPorArticulo, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
@@ -53,9 +55,15 @@ const datos = {
       </div>
       <div class="md:pt-6">
         <h1 class="text-4xl sm:text-5xl">{p.nombre}</h1>
-        <p class="mt-3 font-titulo text-3xl font-semibold" data-precio>{mostrarPrecio(inicial.precio)}</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="font-titulo text-3xl font-semibold" data-precio>{mostrarPrecio(inicial.precio)}</p>
+          <p class="text-xl text-tinta" data-antes hidden={!inicial.precioAntes}><span class="sr-only">Antes </span><s>{inicial.precioAntes ? quetzales(inicial.precioAntes) : ''}</s></p>
+          <Favorito slug={p.slug} nombre={p.nombre} class="ml-auto border-2 border-lila-300 md:ml-3" />
+        </div>
+        {p.preventa && <p class="mt-3 rounded-2xl bg-lila-200 px-4 py-3 text-lg"><strong>Preventa.</strong> Llega aproximadamente: {p.preventa}. Lo enviamos cuando esté disponible.</p>}
         <p class="mt-4 max-w-prose text-lg">{p.descripcion}</p>
-        {p.tipos.length > 0 && <p class="mt-3"><span class="font-semibold">Tipo:</span> {tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre).join(', ')}</p>}
+        {p.tipos.length > 0 && <p class="mt-3"><span class="font-semibold">Tipo:</span> {tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre).join(', ')}. <a class="enlace" href={ruta('/guia/')}>Conozca los tipos</a></p>}
+        {p.suavidad && <p class="mt-1"><span class="font-semibold">Suavidad:</span> {nombreSuavidad(p.suavidad)}</p>}
         <p class="mt-1 text-tinta">{p.aviso}</p>
 
         {p.variantes.length > 1 && (
@@ -65,7 +73,7 @@ const datos = {
               {p.variantes.map((v) => (
                 <label class="rounded-2xl border-2 border-noche/20 bg-white p-2 text-center text-sm font-semibold has-checked:border-noche has-checked:bg-lila-100 has-focus-visible:outline-3 has-focus-visible:outline-morado">
                   <input type="radio" name="variante" value={v.id} checked={v.id === inicial.id} class="sr-only"
-                    data-precio={mostrarPrecio(v.precio)} data-existencias={v.existencias} data-texto={existencia(v)} data-avisame={avisame(v)} data-fotos={imagenes(v).join('|')} />
+                    data-precio={mostrarPrecio(v.precio)} data-antes={v.precioAntes ? quetzales(v.precioAntes) : ''} data-existencias={v.existencias} data-texto={existencia(v)} data-avisame={avisame(v)} data-fotos={imagenes(v).join('|')} />
                   <img src={ruta(miniatura(v.fotos[0]))} alt="" width="80" height="80" class:list={['size-20 rounded-xl object-cover', v.existencias < 1 && !pendiente && 'opacity-40']} />
                   <span class="mt-1 block">{v.nombre}</span>
                 </label>
@@ -87,7 +95,7 @@ const datos = {
         {!pendiente && <a href={avisame(inicial)} target="_blank" rel="noopener noreferrer" class="boton mt-3 min-h-14 text-xl" data-avisar hidden={inicial.existencias > 0}><Marca nombre="whatsapp" class="size-5" /> Avíseme cuando haya</a>}
         {inicial.precio === null && <a href={enlaceWhatsApp(consulta)} target="_blank" rel="noopener noreferrer" class={pendiente ? 'boton mt-3 min-h-14 gap-2 text-xl' : 'enlace mt-4 inline-flex min-h-11 items-center gap-2'}><Marca nombre="whatsapp" class="size-5" /> {pendiente ? 'Consultar por WhatsApp' : 'Consultar precio por WhatsApp'}</a>}
         <div class="mt-6 border-t-2 border-lila-200 pt-5 text-tinta">
-          <p>Mensajero en el departamento de Guatemala. Forza en los demás departamentos.</p>
+          <p>Mensajero en el departamento de Guatemala{envios.gratisDesde.mensajero !== null && `, gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero)}`}. Forza en los demás departamentos.</p>
           <p class="mt-1">Paga en efectivo al recibir, o por transferencia. <a href={ruta('/envios-y-pagos/')} class="enlace">Ver detalles</a></p>
         </div>
       </div>

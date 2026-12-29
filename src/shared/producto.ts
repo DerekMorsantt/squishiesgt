@@ -1,9 +1,10 @@
 /** Revisa lo que escribe el administrador antes de guardarlo. */
 import { principales, tipos } from '@/data/catalogo';
 
-export interface VarianteEditada { id: string; nombre: string; precio: number; existencias: number; existenciasAntes: number; fotos: string[] }
+export interface VarianteEditada { id: string; nombre: string; precio: number; precioAntes: number | null; existencias: number; existenciasAntes: number; fotos: string[] }
 export interface ProductoEditado {
   nombre: string; descripcion: string; categoria: string; tipos: string[]; edad: string; aviso: string; portada: string; video: string;
+  preventa: string; suavidad: number | null; costo: number | null;
   destacado: boolean; nuevo: boolean; activo: boolean;
   totales: number | null; totalesAntes: number | null;
   variantes: VarianteEditada[];
@@ -34,10 +35,12 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
     const titulo = color || 'el producto';
     if (crudas.length > 1 && !color) return mal('Escriba el nombre de cada color.');
     if (!entero(v.precio, 10_000_000) || v.precio < 1) return mal(`Escriba el precio de ${titulo}.`);
+    const antes = v.precioAntes ?? null;
+    if (antes !== null && (!entero(antes, 10_000_000) || antes <= v.precio)) return mal(`El precio anterior de ${titulo} debe ser mayor que el actual.`);
     if (!entero(v.existencias, 100_000)) return mal(`Escriba las unidades de ${titulo}.`);
     const fotos = Array.isArray(v.fotos) ? v.fotos.filter(fotoValida).slice(0, 8) : [];
     variantes.push({
-      id: typeof v.id === 'string' ? v.id : '', nombre: color, precio: v.precio, existencias: v.existencias,
+      id: typeof v.id === 'string' ? v.id : '', nombre: color, precio: v.precio, precioAntes: antes, existencias: v.existencias,
       existenciasAntes: entero(v.existenciasAntes, 100_000) ? v.existenciasAntes : 0, fotos: fotos.length ? fotos : [d.portada],
     });
   }
@@ -45,8 +48,12 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
   const compartidas = d.totales !== null && d.totales !== undefined;
   if (compartidas && !entero(d.totales, 100_000)) return mal('Escriba el total de unidades.');
 
+  if (d.costo !== null && d.costo !== undefined && !entero(d.costo, 10_000_000)) return mal('Escriba el costo en quetzales. Por ejemplo: 12.50.');
+
   return {
     producto: {
+      preventa: texto('preventa', 60), costo: entero(d.costo, 10_000_000) ? d.costo : null,
+      suavidad: entero(d.suavidad, 4) && d.suavidad >= 1 ? d.suavidad : null,
       nombre, descripcion, categoria: String(d.categoria), portada: d.portada, video: videoValido(d.video) ? d.video : '', edad: texto('edad', 20), aviso: texto('aviso', 300),
       tipos: Array.isArray(d.tipos) ? tipos.map((t) => t.slug).filter((t) => (d.tipos as unknown[]).includes(t)) : [],
       destacado: d.destacado === true, nuevo: d.nuevo === true, activo: d.activo === true,

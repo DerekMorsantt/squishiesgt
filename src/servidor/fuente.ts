@@ -4,9 +4,9 @@ import { ordenarVendidos } from '@/shared/vendidos';
 
 interface FilaProducto {
   slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;
-  portada: string; video: string; destacado: number; nuevo: number; activo: number; existencias_totales: number | null;
+  portada: string; video: string; destacado: number; nuevo: number; activo: number; preventa: string; suavidad: number | null; existencias_totales: number | null;
 }
-interface FilaVariante { id: string; producto: string; nombre: string; precio: number | null; existencias: number; fotos: string }
+interface FilaVariante { id: string; producto: string; nombre: string; precio: number | null; precio_antes: number | null; existencias: number; fotos: string }
 
 export async function todosLosProductos(): Promise<Producto[]> {
   const [p, v] = await env.DB.batch([
@@ -18,6 +18,7 @@ export async function todosLosProductos(): Promise<Producto[]> {
     const totales = f.existencias_totales;
     const variantes = (porProducto.get(f.slug) ?? []).map((x): Variante => ({
       id: x.id, nombre: x.nombre, precio: x.precio, existencias: totales ?? x.existencias, fotos: JSON.parse(x.fotos),
+      ...(x.precio_antes ? { precioAntes: x.precio_antes } : {}),
     }));
     const [primera, ...resto] = variantes;
     if (!primera) return [];
@@ -25,6 +26,7 @@ export async function todosLosProductos(): Promise<Producto[]> {
       slug: f.slug, nombre: f.nombre, descripcion: f.descripcion, categoria: f.categoria, tipos: JSON.parse(f.tipos),
       edad: f.edad, aviso: f.aviso, portada: f.portada, destacado: !!f.destacado, nuevo: !!f.nuevo, activo: !!f.activo,
       ...(totales === null ? {} : { existenciasTotales: totales }),
+      ...(f.preventa ? { preventa: f.preventa } : {}), ...(f.suavidad ? { suavidad: f.suavidad } : {}),
       ...(f.video ? { video: f.video } : {}),
       variantes: [primera, ...resto] as [Variante, ...Variante[]],
     }];

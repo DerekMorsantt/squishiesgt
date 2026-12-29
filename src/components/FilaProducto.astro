@@ -6,16 +6,16 @@ import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 interface Props { producto: Producto }
 const { producto: p } = Astro.props;
-const { agotado, pendiente, minimo, comprable, detalles, variosPrecios } = resumen(p);
+const { antes, agotado, pendiente, minimo, comprable, detalles, variosPrecios } = resumen(p);
 const enlace = ruta(`/producto/${p.slug}/`);
 ---
 <article class="group flex items-center gap-4 border-t-[1.5px] border-lila-300 py-5 sm:gap-6">
   <a href={enlace} class="w-[36%] shrink-0" tabindex="-1" aria-hidden="true"><img src={ruta(miniatura(p.portada))} alt="" width="480" height="480" class="squish aspect-square w-full object-cover" /></a>
   <div class="min-w-0 grow">
     <h3 class="text-2xl leading-tight"><a href={enlace} class="hover:underline">{p.nombre}</a></h3>
-    <p class="mt-1 text-tinta">{detalles}</p>
+    <p class="mt-1 text-tinta">{[p.preventa && 'Preventa', detalles].filter(Boolean).join(', ')}</p>
     <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-      <p class="font-titulo text-2xl font-semibold">{variosPrecios && <span class="text-base font-normal">Desde </span>}{minimo === null ? 'Precio por confirmar' : quetzales(minimo)}</p>
+      <p class="font-titulo text-2xl font-semibold">{variosPrecios && <span class="text-base font-normal">Desde </span>}{minimo === null ? 'Precio por confirmar' : quetzales(minimo)}{antes !== null && <s class="ml-2 text-lg font-normal text-tinta"><span class="sr-only">Antes </span>{quetzales(antes)}</s>}</p>
       {!agotado && !pendiente && p.variantes.length === 1
         ? <button type="button" class="boton boton-claro" data-agregar={comprable.id} data-espera disabled aria-label={`Agregar ${p.nombre} al carrito`}>Agregar</button>
         : <a href={enlace} class="boton boton-claro" aria-label={`${agotado || pendiente ? 'Ver' : 'Elegir color de'} ${p.nombre}`}>{agotado || pendiente ? 'Ver' : 'Elegir color'}</a>}

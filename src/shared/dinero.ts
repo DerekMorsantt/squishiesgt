@@ -7,5 +7,7 @@ export function quetzales(centavos: number): string {
   })}`;
 }
 
+export const textoEnvio = (centavos: number | null) => (centavos === 0 ? 'Gratis' : precio(centavos));
+
 /** null significa que la tienda todavía debe confirmar el monto. */
 export const precio = (centavos: number | null) => (centavos === null ? 'Por confirmar' : quetzales(centavos));

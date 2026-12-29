@@ -1,0 +1,6 @@
+---
+import Icono from './Icono.astro';
+interface Props { slug: string; nombre: string; class?: string }
+const { slug, nombre, class: clase } = Astro.props;
+---
+<button type="button" data-favorito={slug} data-espera disabled aria-pressed="false" aria-label={`Guardar ${nombre} en favoritos`} class:list={['favorito squish grid size-11 shrink-0 place-items-center rounded-full bg-white text-morado', clase]}><Icono nombre="corazon" /></button>

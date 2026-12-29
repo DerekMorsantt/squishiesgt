@@ -1,6 +1,6 @@
-import { precio } from '@/shared/dinero';
+import { precio, textoEnvio } from '@/shared/dinero';
 import { camino, esperaTransferencia } from '@/shared/estados';
-import { nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
+import { nombreEntrega, nombreEstado, nombrePago, pagaAntes } from '@/shared/reglas';
 import type { Pedido } from '@/shared/tipos';
 import { direccionCompleta, enlaceWhatsApp, mensajeComprobante, mensajePedido } from '@/shared/whatsapp';
 import { $, h } from './dom';
@@ -22,20 +22,22 @@ function pintar(p: Pedido): void {
   poner('referencia', p.referencia);
   poner('monto', precio(p.porConfirmar ? null : p.total));
   poner('subtotal', precio(p.lineas.some((l) => l.precio === null) ? null : p.subtotal));
-  poner('envio', precio(p.envio));
+  poner('envio', textoEnvio(p.envio));
   poner('entrega', nombreEntrega[p.entrega]);
   poner('direccion', direccionCompleta(p));
   $(`[data-${p.metodo}]`, raiz).hidden = p.metodo === 'transferencia' ? !esperaTransferencia(p) : !['recibido', 'preparando', 'enviado', 'en-transito'].includes(p.estado);
   $<HTMLAnchorElement>('[data-enviar-pedido]', raiz).href = enlaceWhatsApp(mensajePedido(p));
   $<HTMLAnchorElement>('[data-enviar-comprobante]', raiz).href = enlaceWhatsApp(mensajeComprobante(p));
-  for (const el of raiz.querySelectorAll<HTMLElement>('[data-solo]')) el.hidden = el.dataset.solo !== p.entrega;
-  poner('titulo-transferencia', nombrePago(p.metodo, p.entrega));
+  for (const el of raiz.querySelectorAll<HTMLElement>('[data-solo]')) el.hidden = el.dataset.solo !== (pagaAntes(p.entrega, !!p.datos.recibe) ? 'antes' : 'recibir');
+  poner('titulo-transferencia', nombrePago(p.metodo, p.entrega, !!p.datos.recibe));
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-por-confirmar]')) el.hidden = !p.porConfirmar;
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-confirmado]')) el.hidden = p.porConfirmar;
 
   const pasos = camino(p);
   if (!pasos.includes(p.estado)) pasos.splice(1, Infinity, p.estado); // cancelado o devuelto
-  $('[data-guia]', raiz).textContent = p.guia ? `Número de guía: ${p.guia}` : '';
+  $('[data-guia]', raiz).hidden = !p.guia;
+  poner('numero-guia', p.guia ?? '');
+  poner('recibe', p.datos.recibe ? `Recibe ${p.datos.recibe}. ` : '');
   const aqui = pasos.indexOf(p.estado);
   $('[data-pasos]', raiz).replaceChildren(...pasos.map((e, i) =>
     h('li', { class: 'flex items-center gap-3 py-1.5', ...(i === aqui ? { 'aria-current': 'step' } : {}) },
@@ -45,6 +47,6 @@ function pintar(p: Pedido): void {
   $('[data-lineas]', raiz).replaceChildren(...p.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },
       h('img', { src: l.imagen, alt: '', width: 64, height: 64, class: 'size-16 rounded-xl object-cover' }),
-      h('span', { class: 'grow' }, h('strong', { class: 'font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), ` × ${l.cantidad}`),
+      h('span', { class: 'grow' }, h('strong', { class: 'font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), ` × ${l.cantidad}`, l.preventa ? h('span', { class: 'block text-sm text-tinta' }, `Preventa, llega: ${l.preventa}`) : null),
       h('span', { class: 'font-semibold' }, precio(l.precio === null ? null : l.precio * l.cantidad)))));
 }

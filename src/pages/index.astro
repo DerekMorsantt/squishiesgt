@@ -12,7 +12,7 @@ import { ruta } from '@/shared/ruta';
 const vendidos = await masVendidos(4);
 const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
 const entregas = [
-  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
+  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}. Gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
   { titulo: 'Demás departamentos', texto: 'Envío por Forza Delivery. El costo varía según el destino.', icono: 'camion', color: 'bg-lavanda' },
   { titulo: 'Formas de pago', texto: 'En efectivo al recibir, o por transferencia. Con Forza, la transferencia es antes del envío.', icono: 'efectivo', color: 'bg-ciruela text-white' },
 ] as const;
@@ -25,9 +25,10 @@ const entregas = [
         <p class="mt-4 max-w-md text-lg text-lila-100 sm:text-xl">Elija su squishy y páguelo cuando lo reciba en su domicilio.</p>
         <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-7 text-xl">Ver los squishies</a>
       </div>
-      <div class="min-w-0 flex-[1_1_21rem] px-6 pt-9 sm:pt-4">
+      <div class="min-w-0 flex-[1_1_21rem] px-6 pt-24 sm:pt-16">
         <div class="relative mx-auto w-[84%] max-w-[27rem]">
           <p class="globo">Hola, soy <strong>Zoe</strong></p>
+          <p class="pista" data-pista hidden>Apriéteme<br />y estíreme<svg viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5c2 20 14 32 42 36M37 30l12 11-14 7" /></svg></p>
           <Personaje portada />
         </div>
       </div>

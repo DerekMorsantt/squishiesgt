@@ -1,7 +1,9 @@
 ---
 import Panel from './Panel.astro';
 import { principales, tipos } from '@/data/catalogo';
+import { env } from 'cloudflare:workers';
 import { todosLosProductos } from '@/servidor/fuente';
+import { suavidades } from '@/shared/suavidad';
 
 const slug = Astro.params.slug ?? '';
 const p = slug ? (await todosLosProductos()).find((x) => x.slug === slug) : undefined;
@@ -10,6 +12,7 @@ const inicial = {
   slug, portada: p?.portada ?? '', video: p?.video ?? '', totales: p?.existenciasTotales ?? null,
   variantes: p?.variantes ?? [{ id: '', nombre: '', precio: null, existencias: 0, fotos: [] }],
 };
+const costo = p ? (await env.DB.prepare('SELECT costo FROM productos WHERE slug = ?').bind(slug).first<{ costo: number | null }>())?.costo ?? null : null;
 const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
 ---
 <Panel titulo={p?.nombre ?? 'Producto nuevo'}>
@@ -62,6 +65,12 @@ const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
         {tipos.map((t) => <label class={casilla}><input type="checkbox" name="tipos" value={t.slug} checked={p?.tipos.includes(t.slug)} class="size-5 accent-morado" /> {t.nombre}</label>)}
       </div>
     </fieldset>
+
+    <section class="grid gap-4 sm:grid-cols-2">
+      <label class="block"><span class="font-semibold">Costo para usted, por unidad (opcional)</span><input class="campo" name="costo" inputmode="decimal" value={costo === null ? '' : costo / 100} /><span class="mt-1 block text-sm text-tinta">Es privado. Sirve para calcular la ganancia.</span></label>
+      <label class="block"><span class="font-semibold">Suavidad (opcional)</span><select class="campo" name="suavidad"><option value="">No mostrar</option>{suavidades.map((s, i) => <option value={i + 1} selected={p?.suavidad === i + 1}>{s}</option>)}</select></label>
+      <label class="block sm:col-span-2"><span class="font-semibold">Preventa: ¿cuándo llega? (opcional)</span><input class="campo" name="preventa" maxlength="60" placeholder="Segunda semana de febrero" value={p?.preventa} /><span class="mt-1 block text-sm text-tinta">Si lo llena, el producto se vende antes de llegar y se indica la fecha. Déjelo vacío cuando ya lo tenga.</span></label>
+    </section>
 
     <section class="grid gap-4 sm:grid-cols-[10rem_1fr]">
       <label class="block"><span class="font-semibold">Edad (opcional, no se muestra en la tienda)</span><input class="campo" name="edad" maxlength="20" placeholder="3+" value={p?.edad} /></label>

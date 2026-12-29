@@ -29,8 +29,8 @@ export const pedidoConClave = async (ref: string, clave: string | null) => {
   const p = await pedido(ref);
   return p && clave && p.claveUnica === clave ? p : null;
 };
-export const listaPedidos = async () =>
-  (await env.DB.prepare('SELECT * FROM pedidos ORDER BY creado DESC LIMIT 200').all<Fila>()).results.map(aPedido);
+export const listaPedidos = async (limite = 200) =>
+  (await env.DB.prepare('SELECT * FROM pedidos ORDER BY creado DESC LIMIT ?').bind(limite).all<Fila>()).results.map(aPedido);
 export const historialDe = async (ref: string) =>
   (await env.DB.prepare('SELECT fecha, cambio, quien FROM historial WHERE referencia = ? ORDER BY id DESC').bind(ref).all<{ fecha: string; cambio: string; quien: string }>()).results;
 
@@ -48,8 +48,8 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   const metodo = cuerpo.metodo;
   if (metodo !== 'contra-entrega' && metodo !== 'transferencia') return no('Seleccione cómo desea pagar.');
   const crudo = (cuerpo.datos && typeof cuerpo.datos === 'object' ? cuerpo.datos : {}) as Record<string, unknown>;
-  const campos = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const;
-  const { datos, errores } = validarDatos(Object.fromEntries(campos.map((c) => [c, typeof crudo[c] === 'string' ? crudo[c] : ''])) as unknown as DatosEntrega);
+  const campos = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias', 'recibe', 'telefonoRecibe'] as const;
+  const { datos, errores } = validarDatos(Object.fromEntries(campos.map((c) => [c, typeof crudo[c] === 'string' ? crudo[c] : c === 'recibe' || c === 'telefonoRecibe' ? undefined : ''])) as unknown as DatosEntrega);
   const entrega = entregaPara(datos.departamento, datos.municipio);
   if (Object.keys(errores).length || !entrega) return no('Revise sus datos de entrega.');
 
@@ -58,7 +58,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega);
   if (c.avisos.length || c.total !== cuerpo.totalVisto) return no('Cambió un precio o la disponibilidad. Revise su pedido otra vez.', 409);
   if (!c.lineas.length) return no('Su carrito está vacío.');
-  if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total)) return no('Este total solo se puede pagar por transferencia.');
+  if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total, !!datos.recibe)) return no('Este pedido solo se puede pagar por transferencia.');
 
   const referencia = nuevaReferencia();
   const estado: EstadoPedido = 'recibido';

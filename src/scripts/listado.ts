@@ -12,6 +12,8 @@ if (raiz) {
   const botonesTipo = [...raiz.querySelectorAll<HTMLButtonElement>('[data-tipo]')];
   let categoria = '';
   let tipo = '';
+  const botonesPrecio = [...raiz.querySelectorAll<HTMLButtonElement>('[data-hasta]')];
+  let hasta = '';
 
   const plano = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const num = (t: HTMLElement, clave: string) => Number(t.dataset[clave]);
@@ -25,6 +27,7 @@ if (raiz) {
         palabras.every((p) => texto.includes(p)) &&
         (!categoria || (t.dataset.categorias ?? '').split(' ').includes(categoria)) &&
         (!tipo || (t.dataset.tipos ?? '').split(' ').includes(tipo)) &&
+        (!hasta || (!!t.dataset.precio && num(t, 'precio') <= Number(hasta) * 100)) &&
         (!disponible.checked || t.dataset.disponible === 'true');
       t.hidden = !pasa;
       if (pasa) total++;
@@ -35,6 +38,7 @@ if (raiz) {
       (orden?.value ? Number(!a.dataset.precio) - Number(!b.dataset.precio) || signo * (num(a, 'precio') - num(b, 'precio')) : 0) || num(a, 'orden') - num(b, 'orden')));
     for (const f of fichas) f.setAttribute('aria-pressed', String(f.dataset.ficha === categoria));
     for (const b of botonesTipo) b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo));
+    for (const b of botonesPrecio) b.setAttribute('aria-pressed', String(b.dataset.hasta === hasta));
     conteo.textContent = total === 1 ? '1 producto' : `${total} productos`;
     vacio.hidden = total > 0;
 
@@ -42,6 +46,7 @@ if (raiz) {
     if (buscar.value.trim()) q.set('buscar', buscar.value.trim());
     if (categoria) q.set('categoria', categoria);
     if (tipo) q.set('tipo', tipo);
+    if (hasta) q.set('hasta', hasta);
     if (orden?.value) q.set('orden', orden.value);
     if (disponible.checked) q.set('disponible', '1');
     history.replaceState(null, '', q.size ? `?${q}` : location.pathname);
@@ -60,11 +65,15 @@ if (raiz) {
   const tipoPedido = inicial.get('tipo') ?? '';
   if (botonesTipo.some((b) => b.dataset.tipo === tipoPedido)) tipo = tipoPedido;
 
+  const hastaPedido = inicial.get('hasta') ?? '';
+  if (botonesPrecio.some((b) => b.dataset.hasta === hastaPedido)) hasta = hastaPedido;
+
   form.addEventListener('input', aplicar);
   form.addEventListener('submit', (e) => { e.preventDefault(); buscar.blur(); });
   for (const f of fichas) f.addEventListener('click', () => { categoria = f.dataset.ficha ?? ''; aplicar(); });
   for (const b of botonesTipo) b.addEventListener('click', () => { tipo = tipo === b.dataset.tipo ? '' : b.dataset.tipo ?? ''; aplicar(); });
-  raiz.querySelector('[data-limpiar]')?.addEventListener('click', () => { form.reset(); categoria = ''; tipo = ''; aplicar(); buscar.focus(); });
+  for (const b of botonesPrecio) b.addEventListener('click', () => { hasta = hasta === b.dataset.hasta ? '' : b.dataset.hasta ?? ''; aplicar(); });
+  raiz.querySelector('[data-limpiar]')?.addEventListener('click', () => { form.reset(); categoria = ''; tipo = ''; hasta = ''; aplicar(); buscar.focus(); });
   if (inicial.size) aplicar();
   if (inicial.has('buscar') && !buscar.value) buscar.focus();
 }

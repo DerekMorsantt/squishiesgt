@@ -6,6 +6,7 @@ import { quetzales } from '@/shared/dinero';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
 const moto = quetzales(envios.tarifas.mensajero ?? 0);
+const gratis = quetzales(envios.gratisDesde.mensajero ?? 0);
 const grupos = [
   { titulo: 'Compras', preguntas: [
     ['¿Cómo hago un pedido?', tienda.vistaPrevia ? 'Agregue sus squishies al carrito, escriba su dirección y elija cómo desea pagar. Al final, envíenos el pedido por WhatsApp con el botón que aparece en pantalla.' : 'Agregue sus squishies al carrito, escriba su dirección, elija cómo desea pagar y confirme.'],
@@ -14,9 +15,10 @@ const grupos = [
   ] },
   { titulo: 'Entrega y pago', preguntas: [
     ['¿Dónde entregan?', 'En todo el país. En el departamento de Guatemala entregamos en moto y en los demás departamentos enviamos por Forza Delivery.'],
-    ['¿Cuánto cuesta el envío?', `En el departamento de Guatemala cuesta ${moto}. En los demás varía según el destino y se lo confirmamos por WhatsApp antes de enviar.`],
+    ['¿Cuánto cuesta el envío?', `En el departamento de Guatemala cuesta ${moto} y es gratis si sus productos suman más de ${gratis}. En los demás varía según el destino y se lo confirmamos por WhatsApp antes de enviar.`],
     ['¿Cómo puedo pagar?', 'En efectivo al recibir o por transferencia bancaria. Con mensajero, la transferencia se hace al recibir. Con Forza, se hace antes del envío.'],
-    ['¿Cómo consulto mi pedido?', 'Escríbanos por WhatsApp con su número de referencia, que empieza con SQ.'],
+    ['¿Cómo consulto mi pedido?', 'Escríbanos por WhatsApp con su número de referencia, que empieza con SQ. Si su envío va por Forza, le daremos un número de guía para rastrearlo en su página.'],
+    ['¿Puedo enviarlo a otra persona?', 'Sí. Al comprar, marque «Lo recibe otra persona» y escriba sus datos. Enviamos el paquete sin mostrar el precio y el pago se hace por transferencia, antes del envío.'],
   ] },
   { titulo: 'Cambios y devoluciones', preguntas: [
     ['¿Qué hago si mi pedido llega dañado o equivocado?', 'Escríbanos por WhatsApp con su número de referencia y una foto del producto y su empaque. Revisaremos su caso y le indicaremos cómo resolverlo.'],

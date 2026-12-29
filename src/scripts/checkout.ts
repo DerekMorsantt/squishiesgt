@@ -1,7 +1,7 @@
 import { tienda } from '@/data/tienda';
 import { departamentos } from '@/data/guatemala';
-import { precio, quetzales } from '@/shared/dinero';
-import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombrePago, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
+import { precio, quetzales, textoEnvio } from '@/shared/dinero';
+import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombrePago, pagaAntes, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
 import { catalogo, guardar, leer } from './carrito';
@@ -20,8 +20,10 @@ const muni = $<HTMLSelectElement>('#municipio');
 const contraEntrega = $<HTMLInputElement>('input[value="contra-entrega"]', form);
 const transferencia = $<HTMLInputElement>('input[value="transferencia"]', form);
 
+const otra = $<HTMLInputElement>('[data-otra]', form);
+
 const BORRADOR = 'squishiesgt:datos';
-const claves = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const satisfies readonly (keyof DatosEntrega)[];
+const claves = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias', 'recibe', 'telefonoRecibe'] as const satisfies readonly (keyof DatosEntrega)[];
 const control = (k: string) => $<HTMLInputElement | HTMLSelectElement>(`#${k}`);
 
 let articulos: Map<string, Articulo>;
@@ -29,7 +31,7 @@ let actual: Cotizacion;
 let claveUnica = '';
 
 const avisar = (texto: string) => { avisos.textContent = texto; avisos.hidden = !texto; };
-const capturar = () => Object.fromEntries(claves.map((k) => [k, control(k).value])) as unknown as DatosEntrega;
+const capturar = () => Object.fromEntries(claves.map((k) => [k, otra.checked || !k.toLowerCase().includes('recibe') ? control(k).value : undefined])) as unknown as DatosEntrega;
 const metodo = () => new FormData(form).get('metodo') as MetodoPago;
 
 function municipios(): void {
@@ -62,17 +64,18 @@ function pintar(): void {
   $('[data-entrega]', raiz).hidden = !entrega;
   if (entrega) {
     $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
-    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${quetzales(actual.envio)}. Entrega en moto en su domicilio.` : 'El costo varía según el destino. Se lo confirmaremos por WhatsApp.';
+    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${textoEnvio(actual.envio)}. Entrega en moto en su domicilio.` : 'El costo varía según el destino. Se lo confirmaremos por WhatsApp.';
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
-  const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
+  $('[data-datos-otra]', raiz).hidden = !otra.checked;
+  const permitido = !otra.checked && (!entrega || aceptaContraEntrega(entrega, actual.total));
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
-  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total en efectivo cuando recibe el pedido.' : 'No disponible para este total. Puede pagar por transferencia.';
+  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total en efectivo cuando recibe el pedido.' : otra.checked ? 'No disponible cuando recibe otra persona.' : 'No disponible para este total. Puede pagar por transferencia.';
 
-  $('[data-titulo-transferencia]', raiz).textContent = nombrePago('transferencia', entrega);
-  $('[data-nota-transferencia]', raiz).textContent = entrega === 'forza'
-    ? `Le confirmamos el total, transfiere a ${tienda.cuenta.banco} y enviamos al verificar el pago.`
+  $('[data-titulo-transferencia]', raiz).textContent = nombrePago('transferencia', entrega, otra.checked);
+  $('[data-nota-transferencia]', raiz).textContent = pagaAntes(entrega, otra.checked)
+    ? `${entrega === 'forza' ? 'Le confirmamos el total, transfiere' : 'Transfiere'} a ${tienda.cuenta.banco} y enviamos al verificar el pago.`
     : `Transfiere a ${tienda.cuenta.banco} cuando recibe el pedido.`;
 
   $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
@@ -81,7 +84,7 @@ function pintar(): void {
       h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${l.precio === null ? 'precio por confirmar' : quetzales(l.precio)}`)),
       h('span', { class: 'font-semibold' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad)))));
   $('[data-subtotal]', raiz).textContent = precio(actual.faltanPrecios ? null : actual.subtotal);
-  $('[data-envio]', raiz).textContent = entrega ? precio(actual.envio) : 'Seleccione su departamento';
+  $('[data-envio]', raiz).textContent = entrega ? textoEnvio(actual.envio) : 'Seleccione su departamento';
   $('[data-total]', raiz).textContent = precio(actual.faltanPrecios || (entrega && actual.envio === null) ? null : actual.total);
 }
 
@@ -105,13 +108,14 @@ form.addEventListener('submit', (e) => {
   if (!entrega) return;
   claveUnica = crypto.randomUUID();
   const filas: [string, string][] = [
-    ['Recibe', datos.nombre],
+    [datos.recibe ? 'Compra' : 'Recibe', datos.nombre],
     ['Teléfono', `${datos.telefono.slice(0, 4)} ${datos.telefono.slice(4)}`],
     ...(datos.correo ? [['Correo', datos.correo] as [string, string]] : []),
+    ...(datos.recibe ? [['Recibe', `${datos.recibe}, ${datos.telefonoRecibe?.slice(0, 4)} ${datos.telefonoRecibe?.slice(4)}`] as [string, string]] : []),
     ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
     ['Referencias', datos.referencias],
     ['Envío', nombreEntrega[entrega]],
-    ['Pago', nombrePago(metodo(), entrega)],
+    ['Pago', nombrePago(metodo(), entrega, otra.checked)],
   ];
   $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
     h('div', { class: 'grid gap-x-4 py-3 sm:grid-cols-[9rem_1fr]' }, h('dt', { class: 'text-tinta' }, k), h('dd', { class: 'font-semibold break-words' }, v))));
@@ -141,14 +145,16 @@ confirmar.addEventListener('click', () => {
 form.addEventListener('input', () => { try { sessionStorage.setItem(BORRADOR, JSON.stringify(capturar())); } catch { /* sin almacenamiento */ } });
 depto.addEventListener('change', () => { municipios(); pintar(); });
 muni.addEventListener('change', pintar);
+otra.addEventListener('change', pintar);
 window.addEventListener('carrito', () => { if (!confirmar.disabled) { pintar(); if (!pasoRevision.hidden) mostrar('datos'); } });
 
 try {
   const previo = JSON.parse(sessionStorage.getItem(BORRADOR) ?? '{}') as Partial<DatosEntrega>;
   for (const k of claves) {
-    if (typeof previo[k] === 'string') control(k).value = previo[k];
+    if (typeof previo[k] === 'string') control(k).value = previo[k] ?? '';
     if (k === 'departamento') municipios();
   }
+  otra.checked = typeof previo.recibe === 'string';
 } catch { municipios(); }
 
 catalogo()

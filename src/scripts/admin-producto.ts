@@ -3,8 +3,8 @@ import { $, h, listo } from './dom';
 import { abrirFoto, reducir } from './foto';
 import { prepararVideo } from './video';
 
-interface Variante { id: string; nombre: string; precio: number | null; existencias: number; fotos: string[] }
-interface Editada { id: string; antes: number; fotos: string[]; caja: HTMLElement; nombre: HTMLInputElement; precio: HTMLInputElement; unidades: HTMLInputElement }
+interface Variante { id: string; nombre: string; precio: number | null; precioAntes?: number; existencias: number; fotos: string[] }
+interface Editada { id: string; antes: number; fotos: string[]; caja: HTMLElement; nombre: HTMLInputElement; precio: HTMLInputElement; oferta: HTMLInputElement; unidades: HTMLInputElement }
 
 const form = $<HTMLFormElement>('[data-producto]');
 const inicial = JSON.parse(form.dataset.producto ?? '{}') as { slug: string; portada: string; video: string; totales: number | null; variantes: Variante[] };
@@ -92,16 +92,17 @@ function agregar(v: Variante): void {
   };
   const nombre = campo('Color', v.nombre, { maxlength: '40' });
   const precio = campo('Precio en quetzales', v.precio === null ? '' : String(v.precio / 100), { inputmode: 'decimal' });
+  const oferta = campo('Precio anterior (si hay oferta)', v.precioAntes ? String(v.precioAntes / 100) : '', { inputmode: 'decimal' });
   const unidades = campo('Unidades', v.id ? String(v.existencias) : '', { inputmode: 'numeric' });
   nombre.caja.setAttribute('data-solo-varias', '');
   const fotos = h('div', { class: 'flex flex-wrap gap-2' });
   const archivo = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'sr-only' });
   const caja = h('div', { class: 'rounded-3xl border-2 border-noche/20 bg-white p-4' },
-    h('div', { class: 'grid gap-4 sm:grid-cols-3' }, nombre.caja, precio.caja, unidades.caja),
+    h('div', { class: 'grid items-end gap-4 sm:grid-cols-2' }, nombre.caja, precio.caja, oferta.caja, unidades.caja),
     h('div', { class: 'mt-4 flex flex-wrap items-center gap-3' }, fotos,
       h('label', { class: 'inline-flex min-h-11 items-center font-semibold underline underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-morado' }, 'Agregar más fotos', archivo),
       h('button', { type: 'button', class: 'ml-auto min-h-11 font-semibold text-alerta underline underline-offset-4', 'data-quitar': true, click: () => { editadas = editadas.filter((x) => x !== e); caja.remove(); ajustar(); } }, 'Quitar color')));
-  const e: Editada = { id: v.id, antes: v.existencias, fotos: [...v.fotos], caja, nombre: nombre.entrada, precio: precio.entrada, unidades: unidades.entrada };
+  const e: Editada = { id: v.id, antes: v.existencias, fotos: [...v.fotos], caja, nombre: nombre.entrada, precio: precio.entrada, oferta: oferta.entrada, unidades: unidades.entrada };
   const pintar = () => fotos.replaceChildren(...e.fotos.map((f) =>
     h('span', { class: 'relative' }, h('img', { src: mini(f), alt: '', class: 'size-18 rounded-xl object-cover' }),
       h('button', { type: 'button', class: 'absolute -right-2 -top-2 grid size-8 place-items-center rounded-full border-2 border-noche bg-white font-bold', 'aria-label': 'Quitar foto', click: () => { e.fotos = e.fotos.filter((x) => x !== f); pintar(); } }, '×'))));
@@ -129,11 +130,12 @@ form.addEventListener('submit', async (ev) => {
   const unidades = (t: string) => (/^\d+$/.test(t.trim()) ? Number(t) : null);
   const datos = {
     slug: inicial.slug, portada, video, nombre: d.get('nombre'), descripcion: d.get('descripcion'), categoria: d.get('categoria'),
-    tipos: d.getAll('tipos'), edad: d.get('edad'), aviso: d.get('aviso'),
+    tipos: d.getAll('tipos'), edad: d.get('edad'), aviso: d.get('aviso'), preventa: d.get('preventa'), suavidad: Number(d.get('suavidad')) || null,
+    costo: String(d.get('costo')).trim() ? aCentavos(String(d.get('costo'))) ?? -1 : null,
     activo: d.has('activo'), destacado: d.has('destacado'), nuevo: d.has('nuevo'),
     totales: compartidas.checked ? unidades(totales.value) ?? -1 : null, totalesAntes: inicial.totales,
     variantes: editadas.map((e) => ({
-      id: e.id, nombre: editadas.length > 1 ? e.nombre.value : '', precio: aCentavos(e.precio.value), fotos: e.fotos,
+      id: e.id, nombre: editadas.length > 1 ? e.nombre.value : '', precio: aCentavos(e.precio.value), precioAntes: e.oferta.value.trim() ? aCentavos(e.oferta.value) ?? -1 : null, fotos: e.fotos,
       existencias: compartidas.checked ? e.antes : unidades(e.unidades.value), existenciasAntes: e.antes,
     })),
   };
