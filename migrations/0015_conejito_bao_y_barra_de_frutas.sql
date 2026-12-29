@@ -16,3 +16,5 @@ INSERT INTO variantes (id, producto, nombre, precio, existencias, fotos, orden) 
 ('barra-de-frutas-sandia-turquesa', 'barra-de-frutas', 'Sandía turquesa', 2500, 3, '["productos/barra-frutas-sandia-turquesa.webp","productos/barra-frutas.webp"]', 1),
 ('barra-de-frutas-kiwi', 'barra-de-frutas', 'Kiwi', 2500, 3, '["productos/barra-frutas-kiwi.webp","productos/barra-frutas.webp"]', 2),
 ('barra-de-frutas-guayaba', 'barra-de-frutas', 'Guayaba', 2500, 3, '["productos/barra-frutas-guayaba.webp","productos/barra-frutas.webp"]', 3);
+
+UPDATE productos SET estilos = 1 WHERE slug = 'barra-de-frutas';

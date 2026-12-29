@@ -27,6 +27,8 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="variant
     if (existencias < 1) boton.removeAttribute('data-espera');
     if (!boton.hasAttribute('data-espera')) boton.disabled = existencias < 1;
     boton.textContent = existencias < 1 ? 'Agotado' : 'Agregar al carrito';
+    const informacion = document.querySelector<HTMLAnchorElement>('[data-mas-informacion]');
+    if (informacion) informacion.href = r.dataset.informacion ?? '';
     const avisar = document.querySelector<HTMLAnchorElement>('[data-avisar]');
     if (avisar) { avisar.href = r.dataset.avisame ?? ''; avisar.hidden = existencias > 0; }
     cantidad.max = String(Math.max(1, Math.min(existencias, 20)));

@@ -123,7 +123,7 @@ test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) =
 
 test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page }) => {
   await page.goto('catalogo/');
-  await expect(page.locator('[data-conteo]')).toHaveText('36 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('38 productos');
   await page.getByLabel('Buscar', { exact: true }).fill('ÓSO amarillo');
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByLabel('Buscar', { exact: true }).fill('');
@@ -170,7 +170,7 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await expect(page).toHaveURL(/tipo=jumbos/);
   await expect(page.locator('[data-producto]:visible')).toHaveCount(await page.locator('[data-tipos~="jumbos"]').count());
   await jumbos.click();
-  await expect(page.locator('[data-conteo]')).toHaveText('36 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('38 productos');
 });
 
 test('los productos nuevos se pueden comprar y no se muestra la edad', async ({ page }) => {
@@ -338,7 +338,7 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   const vendidos = page.locator('section', { has: page.getByRole('heading', { name: 'Los más vendidos' }) });
   await expect(vendidos.getByRole('article')).toHaveCount(4);
   // Solo lo recién llegado aparece como nuevo.
-  await expect(page.locator('main [data-producto] h3')).toHaveText(['Conejito Squishy', 'Bao Squishy', 'Barra de Frutas Squishy', 'Chocolate Oscuro Squishy', 'Rebanada de Sandía Squishy', 'Kit Kat Chunky Squishy', 'Snickers Squishy', 'Capibara Squishy']);
+  await expect(page.locator('main [data-producto] h3')).toHaveText(['Kit para Hacer Slime', 'Kit para Armar Pasteles', 'Conejito Squishy', 'Bao Squishy', 'Barra de Frutas Squishy', 'Chocolate Oscuro Squishy', 'Rebanada de Sandía Squishy', 'Kit Kat Chunky Squishy']);
   await expect(page.locator('header nav:visible a')).toHaveText(['Inicio', 'Catálogo', 'Envíos y pagos', 'Mis pedidos']);
   await vendidos.getByRole('button', { name: 'Agregar Vaca Pinch Toy al carrito' }).click();
   await expect(page.locator('[data-unidades]')).toHaveText('1');
@@ -348,7 +348,7 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   await clases.getByRole('button', { name: 'Objetos' }).click();
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Corazón Squishy', 'Caja Sorpresa']);
   await clases.getByRole('button', { name: 'Otros' }).click();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Set de Crema y Labios Kathy Kelly']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Kit para Hacer Slime', 'Kit para Armar Pasteles', 'Set de Crema y Labios Kathy Kelly']);
 });
 
 test('con conexión lenta no se pierde el primer toque en Agregar', async ({ page }) => {
@@ -368,6 +368,15 @@ test('con mensajero, la transferencia se hace al recibir', async ({ page }) => {
   await expect(page.getByText('Al recibir tu pedido, transfiere')).toBeVisible();
   await expect(page.locator('[data-enviar]')).toBeVisible();
   await expect(page.getByRole('heading', { name: '¿Cómo pago el envío?' })).toBeHidden();
+});
+
+test('cada producto lleva a WhatsApp para pedir más información', async ({ page }) => {
+  await page.goto('producto/set-kathy-kelly/');
+  const boton = page.getByRole('link', { name: 'Más información por WhatsApp' });
+  await page.getByText('Hello Kitty', { exact: true }).click();
+  await expect(boton).toHaveAttribute('href', /^https:\/\/wa\.me\/50254599422\?text=Hola.*Kathy%20Kelly%2C%20Hello%20Kitty.*set-kathy-kelly/);
+  await page.goto('producto/kit-pasteles/');
+  await expect(boton).toHaveAttribute('href', /Kit%20para%20Armar%20Pasteles/);
 });
 
 test('deja una opinión por WhatsApp sin crear cuenta', async ({ page, context }) => {

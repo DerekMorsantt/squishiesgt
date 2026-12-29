@@ -195,6 +195,22 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'kit-slime', nombre: 'Kit para Hacer Slime', categoria: 'otros', activo: true, tipos: [], destacado: false, nuevo: true,
+    portada: 'productos/kit-slime.webp', edad: '', aviso: `${noComestible} ${piezas}`,
+    descripcion: 'Haz tu propio slime y aprende cómo se hace. Incluye goma, activador, brillantina, paleta e instructivo, para que lo personalices a tu gusto.',
+    variantes: [
+      variante('kit-slime-verde', 'Verde', 25, 4, 'productos/kit-slime-verde.webp', 'productos/kit-slime.webp'),
+      variante('kit-slime-rosado', 'Rosado', 25, 4, 'productos/kit-slime-rosado.webp', 'productos/kit-slime.webp'),
+      variante('kit-slime-celeste', 'Celeste y morado', 25, 4, 'productos/kit-slime-celeste.webp', 'productos/kit-slime.webp'),
+    ],
+  },
+  {
+    slug: 'kit-pasteles', nombre: 'Kit para Armar Pasteles', categoria: 'otros', activo: true, tipos: [], destacado: false, nuevo: true,
+    portada: 'productos/kit-pasteles.webp', edad: '', aviso: `${noComestible} ${piezas}`,
+    descripcion: 'Arma tus propios pasteles de juguete con tu creatividad. Incluye slime, foamy moldeable, bandejas, una fresa y tres bolitas tipo chocolate para decorar.',
+    variantes: [variante('kit-pasteles', '', 25, 12, 'productos/kit-pasteles.webp', 'productos/kit-pasteles-piezas.webp')],
+  },
+  {
     slug: 'conejito-squishy', nombre: 'Conejito Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/conejito.webp', edad: '', aviso: '',
     descripcion: 'Conejito redondo relleno de brillos, con orejitas transparentes, para apretar y soltar.',
@@ -216,7 +232,7 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'barra-de-frutas', nombre: 'Barra de Frutas Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'barra-de-frutas', nombre: 'Barra de Frutas Squishy', categoria: 'comida', activo: true, estilos: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/barra-frutas.webp', edad: '', aviso: noComestible,
     descripcion: 'Barra translúcida con rodajas de fruta de juguete en su interior, para apretar y soltar.',
     variantes: [
@@ -309,10 +325,13 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'set-kathy-kelly', nombre: 'Set de Crema y Labios Kathy Kelly', categoria: 'otros', activo: true, tipos: [], destacado: false, nuevo: true,
+    slug: 'set-kathy-kelly', nombre: 'Set de Crema y Labios Kathy Kelly', categoria: 'otros', activo: true, estilos: true, tipos: [], destacado: false, nuevo: true,
     portada: 'productos/set-kathy-kelly.webp', edad: '', aviso: 'Solo para uso externo.',
-    descripcion: 'Crema de manos con aroma suave y dos mascarillas para labios, en caja con diseño de perritos.',
-    variantes: [variante('set-kathy-kelly', '', 25, 12, 'productos/set-kathy-kelly.webp')],
+    descripcion: 'Crema para manos con aroma y dos bálsamos para labios, en caja lista para regalar. Elige Snoopy o Hello Kitty.',
+    variantes: [
+      variante('set-kathy-kelly', 'Snoopy', 25, 12, 'productos/set-snoopy.webp', 'productos/set-kathy-kelly.webp'),
+      variante('set-kathy-kelly-hello-kitty', 'Hello Kitty', 25, 12, 'productos/set-hello-kitty.webp', 'productos/set-kathy-kelly.webp'),
+    ],
   },
   // Sin límite: el servidor no descuenta cajas. El número solo indica que hay; con 0 se deja de vender.
   {
