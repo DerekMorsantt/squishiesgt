@@ -164,3 +164,27 @@ test('el campo con error queda visible debajo del encabezado', async ({ page }) 
     document.querySelector('#nombre')!.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom,
   )).toBeGreaterThan(0);
 });
+
+test('el personaje no se recorta al tocarlo', async ({ page }) => {
+  await page.goto('');
+  for (const nombre of ['personaje.webp', 'personaje-asomado.webp']) {
+    const imagen = page.locator(`main img[src$="${nombre}"], body > div img[src$="${nombre}"]`).first();
+    await imagen.scrollIntoViewIfNeeded();
+    await imagen.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    const recorte = await imagen.evaluate((img) => {
+      const r = img.getBoundingClientRect();
+      let peor = Math.max(-r.left, r.right - document.documentElement.clientWidth);
+      for (let p = img.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (getComputedStyle(p).overflowX === 'visible') continue;
+        const c = p.getBoundingClientRect();
+        peor = Math.max(peor, c.left - r.left, r.right - c.right);
+      }
+      return { peor, ancho: r.width / (img as HTMLElement).offsetWidth };
+    });
+    await page.mouse.up();
+    expect(recorte.ancho).toBeGreaterThan(1.1);
+    expect(recorte.peor).toBeLessThanOrEqual(0);
+  }
+});

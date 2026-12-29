@@ -3,6 +3,6 @@
 import { ruta } from '@/shared/ruta';
 interface Props { class?: string }
 ---
-<div class:list={['overflow-hidden border-b-[3px] border-noche', Astro.props.class]}>
-  <img src={ruta('/brand/personaje-asomado.webp')} alt="" width="744" height="284" loading="lazy" class="squish block w-full" />
+<div class:list={['border-b-[3px] border-noche', Astro.props.class]}>
+  <img src={ruta('/brand/personaje-asomado.webp')} alt="" width="744" height="284" loading="lazy" class="squish block w-full origin-bottom" />
 </div>
