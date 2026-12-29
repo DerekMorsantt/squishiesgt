@@ -194,6 +194,25 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'cerdito-squishy', nombre: 'Cerdito Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/cerdito.webp', edad: '', aviso: '',
+    descripcion: 'Carita de cerdito con mejillas sonrojadas, suave para apretar y soltar.',
+    variantes: [
+      variante('cerdito-squishy-rosado', 'Rosado', 25, 6, 'productos/cerdito-rosado.webp', 'productos/cerdito.webp'),
+      variante('cerdito-squishy-blanco', 'Blanco', 25, 6, 'productos/cerdito-blanco.webp', 'productos/cerdito.webp'),
+    ],
+  },
+  {
+    slug: 'corazon-squishy', nombre: 'Corazón Squishy', categoria: 'objetos', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/corazon.webp', edad: '', aviso: '',
+    descripcion: 'Corazón transparente con diseño impreso al frente, para apretar y soltar.',
+    variantes: [
+      variante('corazon-squishy-turquesa', 'Turquesa', 25, 4, 'productos/corazon-turquesa.webp', 'productos/corazon.webp'),
+      variante('corazon-squishy-morado', 'Morado', 25, 4, 'productos/corazon-morado.webp', 'productos/corazon.webp'),
+      variante('corazon-squishy-rosado', 'Rosado', 25, 4, 'productos/corazon-rosado.webp', 'productos/corazon.webp'),
+    ],
+  },
+  {
     slug: 'osito-brillante', nombre: 'Osito Brillante Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/osito-brillante.webp', edad: '', aviso: '',
     descripcion: 'Osito transparente lleno de brillos de colores, para apretar y soltar.',

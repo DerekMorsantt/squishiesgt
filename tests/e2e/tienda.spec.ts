@@ -123,15 +123,15 @@ test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) =
 
 test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page }) => {
   await page.goto('catalogo/');
-  await expect(page.locator('[data-conteo]')).toHaveText('26 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('28 productos');
   await page.getByLabel('Buscar', { exact: true }).fill('ÓSO amarillo');
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByLabel('Buscar', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Objetos' }).click();
   await page.getByLabel('Solo disponibles').check();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Caja Sorpresa']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Corazón Squishy', 'Caja Sorpresa']);
   await page.reload();
-  await expect(page.locator('[data-conteo]')).toHaveText('3 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('4 productos');
 });
 
 test('cada color lleva su propia cuenta de unidades', async ({ page }) => {
@@ -170,7 +170,7 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await expect(page).toHaveURL(/tipo=jumbos/);
   await expect(page.locator('[data-producto]:visible')).toHaveCount(await page.locator('[data-tipos~="jumbos"]').count());
   await jumbos.click();
-  await expect(page.locator('[data-conteo]')).toHaveText('26 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('28 productos');
 });
 
 test('los productos nuevos se pueden comprar y no se muestra la edad', async ({ page }) => {
@@ -338,7 +338,7 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   const vendidos = page.locator('section', { has: page.getByRole('heading', { name: 'Los más vendidos' }) });
   await expect(vendidos.getByRole('article')).toHaveCount(4);
   // Solo lo recién llegado aparece como nuevo.
-  await expect(page.locator('main [data-producto] h3')).toHaveText(['Osito Brillante Squishy', 'Medusa Squishy', 'Gatito Squishy', 'Set de Crema y Labios Kathy Kelly']);
+  await expect(page.locator('main [data-producto] h3')).toHaveText(['Cerdito Squishy', 'Corazón Squishy', 'Osito Brillante Squishy', 'Medusa Squishy', 'Gatito Squishy', 'Set de Crema y Labios Kathy Kelly']);
   await expect(page.locator('header nav:visible a')).toHaveText(['Inicio', 'Catálogo', 'Envíos y pagos', 'Mis pedidos']);
   await vendidos.getByRole('button', { name: 'Agregar Vaca Pinch Toy al carrito' }).click();
   await expect(page.locator('[data-unidades]')).toHaveText('1');
@@ -346,7 +346,7 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   const clases = page.getByRole('group', { name: 'Clasificación' });
   await expect(clases.getByRole('button')).toHaveText(['Todos', 'Animales', 'Comida', 'Objetos', 'Otros']);
   await clases.getByRole('button', { name: 'Objetos' }).click();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Caja Sorpresa']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Corazón Squishy', 'Caja Sorpresa']);
   await clases.getByRole('button', { name: 'Otros' }).click();
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Set de Crema y Labios Kathy Kelly']);
 });
