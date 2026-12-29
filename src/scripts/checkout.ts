@@ -67,7 +67,7 @@ function pintar(): void {
   const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
-  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total cuando recibe el pedido.' : 'No disponible: Forza cobra hasta Q5,000 por envío.';
+  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total en efectivo cuando recibe el pedido.' : 'No disponible para este total. Puede pagar por transferencia al recibir.';
 
   $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },

@@ -43,7 +43,7 @@ export async function crear(s: Solicitud): Promise<Resultado> {
 
   const pedido: Pedido = {
     referencia: nuevaReferencia(), claveUnica: s.claveUnica, creado: new Date().toISOString(),
-    estado: s.metodo === 'transferencia' ? 'pago-pendiente' : 'recibido',
+    estado: 'recibido',
     entrega, metodo: s.metodo, datos, lineas: c.lineas, subtotal: c.subtotal, envio: c.envio, total: c.total,
     porConfirmar: c.faltanPrecios || c.envio === null,
   };

@@ -63,7 +63,7 @@ export type Entrega = 'mensajero' | 'forza';
 export type MetodoPago = 'contra-entrega' | 'transferencia';
 
 export type EstadoPedido =
-  | 'recibido' | 'pago-pendiente' | 'pago-confirmado' | 'preparando'
+  | 'recibido' | 'pago-confirmado' | 'preparando'
   | 'enviado' | 'en-transito' | 'entregado' | 'cancelado' | 'devuelto';
 
 export interface DatosEntrega {

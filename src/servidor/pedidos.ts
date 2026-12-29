@@ -61,7 +61,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total)) return no('Este total solo se puede pagar por transferencia.');
 
   const referencia = nuevaReferencia();
-  const estado: EstadoPedido = metodo === 'transferencia' ? 'pago-pendiente' : 'recibido';
+  const estado: EstadoPedido = 'recibido';
   const compartido = new Map(productos.flatMap((p) => (p.existenciasTotales === undefined ? [] : p.variantes.map((v) => [v.id, p.slug] as const))));
   const db = env.DB;
   try {
@@ -112,7 +112,7 @@ export async function guardarEnvio(ref: string, envio: unknown, guia: unknown, q
   if (!p) return no('No existe ese pedido.', 404);
   if (typeof envio !== 'number' || !Number.isInteger(envio) || envio < 0 || envio > 100_000) return no('Escriba un costo de envío entre Q0 y Q1,000.');
   const limpia = String(guia ?? '').trim().slice(0, 60);
-  const cerrado = !['recibido', 'pago-pendiente'].includes(p.estado) && envio !== p.envio && p.envio !== null;
+  const cerrado = p.estado !== 'recibido' && envio !== p.envio && p.envio !== null;
   if (cerrado) return no('El costo ya no se puede cambiar en este estado.', 409);
   await env.DB.batch([
     env.DB.prepare('UPDATE pedidos SET envio = ?, guia = ? WHERE referencia = ?').bind(envio, limpia, ref),

@@ -10,7 +10,7 @@ Tienda en línea de Squishgt, hecha con Astro, TypeScript y Tailwind CSS.
 - Carrito que se conserva al cerrar la página.
 - Compra sin crear cuenta, con revisión antes de confirmar.
 - Entrega según el departamento: mensajero en todo el departamento de Guatemala y Forza en los demás.
-- Pago contra entrega o por transferencia previa, con referencia y comprobante.
+- Pago al recibir, en efectivo o por transferencia, con referencia y comprobante.
 - Página de seguimiento del pedido.
 
 ## Qué falta

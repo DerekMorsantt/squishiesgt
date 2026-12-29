@@ -85,9 +85,9 @@ const redes = [
       <slot />
     </main>
     {enInicio ? null : privada ? <div class="mt-20" /> : <Personaje class="mx-auto mt-16 w-56 border-b-0! sm:w-64" />}
-    <footer class="bg-lila-100 pb-16">
+    <footer class="bg-berenjena pb-16 text-white">
       <div class="ancho grid gap-8 py-12 sm:grid-cols-[auto_1fr_1fr]">
-        <img src={ruta('/brand/logo-160.webp')} alt="Squishgt" width="160" height="160" loading="lazy" class="size-28" />
+        <img src={ruta('/brand/logo-480.webp')} alt="Squishgt" width="480" height="480" loading="lazy" class="size-32" />
         <nav aria-label="Pie de página">
           <ul class="space-y-1">
             {menu.map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
@@ -95,9 +95,9 @@ const redes = [
         </nav>
         <div>
           <p class="font-titulo text-xl font-semibold">Entregamos en toda Guatemala</p>
-          <p class="mt-2 max-w-sm text-tinta">Con mensajero en el departamento de Guatemala y con Forza en los demás departamentos.</p>
+          <p class="mt-2 max-w-sm text-lila-200">Con mensajero en el departamento de Guatemala y con Forza en los demás departamentos.</p>
           <ul class="mt-5 flex gap-3">
-            {redes.map((r) => <li><a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.nombre} class="squish grid size-13 place-items-center rounded-full bg-white text-morado"><Marca nombre={r.marca} class="size-7" /></a></li>)}
+            {redes.map((r) => <li><a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.nombre} class="squish grid size-13 place-items-center rounded-full bg-lavanda text-berenjena"><Marca nombre={r.marca} class="size-7" /></a></li>)}
           </ul>
         </div>
       </div>

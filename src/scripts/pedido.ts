@@ -1,4 +1,5 @@
 import { precio } from '@/shared/dinero';
+import { esperaTransferencia } from '@/shared/estados';
 import { nombreEntrega, nombreEstado } from '@/shared/reglas';
 import type { EstadoPedido, Pedido } from '@/shared/tipos';
 import { direccionCompleta, enlaceWhatsApp, mensajeComprobante, mensajePedido } from '@/shared/whatsapp';
@@ -24,14 +25,13 @@ function pintar(p: Pedido): void {
   poner('envio', precio(p.envio));
   poner('entrega', nombreEntrega[p.entrega]);
   poner('direccion', direccionCompleta(p));
-  $(`[data-${p.metodo}]`, raiz).hidden = !['recibido', 'pago-pendiente', 'preparando'].includes(p.estado) || (p.metodo === 'transferencia' && p.estado !== 'pago-pendiente');
+  $(`[data-${p.metodo}]`, raiz).hidden = p.metodo === 'transferencia' ? !esperaTransferencia(p) : !['recibido', 'preparando', 'enviado', 'en-transito'].includes(p.estado);
   $<HTMLAnchorElement>('[data-enviar-pedido]', raiz).href = enlaceWhatsApp(mensajePedido(p));
   $<HTMLAnchorElement>('[data-enviar-comprobante]', raiz).href = enlaceWhatsApp(mensajeComprobante(p));
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-por-confirmar]')) el.hidden = !p.porConfirmar;
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-confirmado]')) el.hidden = p.porConfirmar;
 
-  const inicio: EstadoPedido[] = p.metodo === 'transferencia' ? ['pago-pendiente', 'pago-confirmado'] : ['recibido'];
-  const camino: EstadoPedido[] = [...inicio, 'preparando', 'enviado', 'en-transito', 'entregado'];
+  const camino: EstadoPedido[] = ['recibido', 'preparando', 'enviado', 'en-transito', ...(p.metodo === 'transferencia' ? ['pago-confirmado' as const] : []), 'entregado'];
   if (!camino.includes(p.estado)) camino.splice(1, Infinity, p.estado); // cancelado o devuelto
   $('[data-guia]', raiz).textContent = p.guia ? `Número de guía: ${p.guia}` : '';
   const aqui = camino.indexOf(p.estado);

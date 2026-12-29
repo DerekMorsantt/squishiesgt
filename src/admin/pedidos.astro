@@ -1,4 +1,5 @@
 ---
+import { esperaTransferencia } from '@/shared/estados';
 import Panel from './Panel.astro';
 import { listaPedidos } from '@/servidor/pedidos';
 import { precio } from '@/shared/dinero';
@@ -32,7 +33,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone:
         </div>
         <div class="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
           <strong class="font-titulo text-xl">{precio(p.total)}{p.porConfirmar && <span class="text-sm font-normal"> + envío</span>}</strong>
-          <span class="rounded-full bg-lila-200 px-3 py-0.5 text-sm font-semibold">{p.comprobante && p.estado === 'pago-pendiente' ? 'Comprobante por verificar' : nombreEstado[p.estado]}</span>
+          <span class="rounded-full bg-lila-200 px-3 py-0.5 text-sm font-semibold">{p.comprobante && esperaTransferencia(p) ? 'Comprobante por verificar' : nombreEstado[p.estado]}</span>
         </div>
       </li>
     ))}

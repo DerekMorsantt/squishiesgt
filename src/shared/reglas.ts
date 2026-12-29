@@ -22,13 +22,12 @@ export const nombreEntrega: Record<Entrega, string> = {
 };
 
 export const nombreMetodo: Record<MetodoPago, string> = {
-  'contra-entrega': 'Pago contra entrega',
-  transferencia: 'Transferencia bancaria',
+  'contra-entrega': 'Efectivo al recibir',
+  transferencia: 'Transferencia al recibir',
 };
 
 export const nombreEstado: Record<EstadoPedido, string> = {
   recibido: 'Pedido recibido',
-  'pago-pendiente': 'Pago pendiente',
   'pago-confirmado': 'Pago confirmado',
   preparando: 'Preparando pedido',
   enviado: 'Enviado',

@@ -58,11 +58,11 @@ import { ruta } from '@/shared/ruta';
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
               <label class="opcion">
                 <input type="radio" name="metodo" value="contra-entrega" checked />
-                <span><strong class="block font-titulo text-lg font-medium">Al recibir</strong><span class="text-tinta" data-nota-entrega>Paga el total cuando recibe el pedido.</span></span>
+                <span><strong class="block font-titulo text-lg font-medium">Efectivo al recibir</strong><span class="text-tinta" data-nota-entrega>Paga el total en efectivo cuando recibe el pedido.</span></span>
               </label>
               <label class="opcion">
                 <input type="radio" name="metodo" value="transferencia" />
-                <span><strong class="block font-titulo text-lg font-medium">Transferencia bancaria</strong><span class="text-tinta">Transfiera previamente a {tienda.cuenta.banco}. Enviamos al verificar el pago.</span></span>
+                <span><strong class="block font-titulo text-lg font-medium">Transferencia al recibir</strong><span class="text-tinta">Transfiere a {tienda.cuenta.banco} cuando recibe el pedido.</span></span>
               </label>
             </div>
           </fieldset>

@@ -1,6 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro';
 import FilaProducto from '@/components/FilaProducto.astro';
+import Icono from '@/components/Icono.astro';
 import Personaje from '@/components/Personaje.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { masVendidos, productosActivos } from '@fuente';
@@ -11,10 +12,10 @@ import { ruta } from '@/shared/ruta';
 const vendidos = await masVendidos(4);
 const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
 const entregas = [
-  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.` },
-  { titulo: 'Demás departamentos', texto: 'Envío por Forza Delivery. El costo varía según el destino.' },
-  { titulo: 'Formas de pago', texto: 'Al recibir o por transferencia antes del envío.' },
-];
+  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
+  { titulo: 'Demás departamentos', texto: 'Envío por Forza Delivery. El costo varía según el destino.', icono: 'camion', color: 'bg-lavanda' },
+  { titulo: 'Formas de pago', texto: 'Al recibir su pedido, en efectivo o por transferencia.', icono: 'efectivo', color: 'bg-ciruela text-white' },
+] as const;
 ---
 <Base>
   <section class="ancho pt-2">
@@ -45,13 +46,13 @@ const entregas = [
     <a href={ruta('/catalogo/')} class="boton boton-claro mt-10">Ver todo el catálogo</a>
   </section>}
 
-  <section class="mt-16 bg-lila-100 pt-14">
+  <section class="mt-16 bg-lila-200 py-14">
     <div class="ancho">
       <h2 class="text-3xl sm:text-4xl">Entrega y pago</h2>
-      <div class="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-3">
-        {entregas.map((e) => <div><h3 class="text-xl font-medium">{e.titulo}</h3><p class="mt-1 text-lg text-tinta">{e.texto}</p></div>)}
+      <div class="mt-6 grid gap-4 md:grid-cols-3">
+        {entregas.map((e) => <div class:list={['rounded-[2rem] p-6 sm:p-7', e.color]}><Icono nombre={e.icono} class="size-9" /><h3 class="mt-3 text-xl font-medium">{e.titulo}</h3><p class="mt-1 text-lg">{e.texto}</p></div>)}
       </div>
-      <a href={ruta('/envios-y-pagos/')} class="enlace mt-5 inline-block py-2">Más sobre envíos y pagos</a>
+      <a href={ruta('/envios-y-pagos/')} class="enlace mt-5 inline-block py-2 text-ciruela">Más sobre envíos y pagos</a>
     </div>
   </section>
 </Base>

@@ -96,24 +96,29 @@ test.describe('pedidos', () => {
     expect((await request.post(`${ruta}comprobante/`, { headers: { ...headers, 'X-Clave': 'x' }, data: Buffer.from('%PDF-1.4') })).status()).toBe(404);
     expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('<script>') })).status()).toBe(400);
     expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4 prueba') })).status()).toBe(200);
-    expect((await (await request.get(ruta, { headers })).json()).pedido.estado).toBe('pago-pendiente');
+    expect((await (await request.get(ruta, { headers })).json()).pedido.estado).toBe('recibido');
 
     const admin = await comoAdmin();
     const archivo = await request.get(`admin/api/comprobantes/${pedido.referencia}/`, { headers: admin });
     expect(await archivo.text()).toBe('%PDF-1.4 prueba');
     const cambiar = (estado: string) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers: admin, data: { estado } });
     expect((await cambiar('entregado')).status()).toBe(409);
-    expect((await cambiar('pago-confirmado')).status()).toBe(200);
+    expect((await cambiar('pago-confirmado')).status()).toBe(409); // el pago es al recibir
+    for (const e of ['preparando', 'enviado']) expect((await cambiar(e)).status()).toBe(200);
+    expect((await cambiar('entregado')).status()).toBe(409); // falta verificar el depósito
+    for (const e of ['pago-confirmado', 'entregado']) expect((await cambiar(e)).status()).toBe(200);
+    expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4') })).status()).toBe(409);
   });
 
-  test('con Forza no se confirma el pago hasta indicar el envío', async ({ request }) => {
+  test('con Forza no se envía hasta indicar el costo', async ({ request }) => {
     const { pedido } = await (await pedir(request, { metodo: 'transferencia', totalVisto: 2500, datos: { ...datos, departamento: 'Sacatepéquez', municipio: 'Antigua Guatemala', zona: '' } })).json();
     const headers = await comoAdmin();
     const enviar = (data: unknown) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data });
-    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(409);
+    expect((await enviar({ estado: 'preparando' })).status()).toBe(200);
+    expect((await enviar({ estado: 'enviado' })).status()).toBe(409);
     expect((await enviar({ envio: -5 })).status()).toBe(400);
     expect((await enviar({ envio: 4000, guia: 'GT-1' })).status()).toBe(200);
-    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(200);
+    expect((await enviar({ estado: 'enviado' })).status()).toBe(200);
     const visto = (await (await request.get(`api/pedidos/${pedido.referencia}/`, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido;
     expect(visto).toMatchObject({ total: 6500, porConfirmar: false, guia: 'GT-1' });
   });

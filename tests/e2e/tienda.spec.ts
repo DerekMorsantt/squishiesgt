@@ -48,7 +48,7 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await page.getByRole('button', { name: 'Confirmar pedido' }).dblclick();
   await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveText('Pedido recibido');
-  await expect(page.getByRole('heading', { name: 'Pago al recibir' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Efectivo al recibir' })).toBeVisible();
   const enlace = new URL(await page.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') ?? '');
   expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
   const mensaje = enlace.searchParams.get('text');
@@ -81,10 +81,10 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
   await expect(page.locator('[data-envio]')).toHaveText('Por confirmar');
   await expect(page.locator('#zona')).toBeHidden();
-  await page.getByText('Transferencia bancaria').click();
+  await page.getByText('Transferencia al recibir').click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
-  await expect(page.getByRole('heading', { name: 'Realice su transferencia' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Transferencia al recibir' })).toBeVisible();
 
   await expect(page.locator('[data-transferencia]')).toContainText('Monetaria 7176943137');
   await expect(page.locator('[data-transferencia]')).toContainText('5459 9422');
@@ -92,7 +92,8 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   const enlace = new URL(await page.getByRole('link', { name: 'Enviar comprobante' }).getAttribute('href') ?? '');
   expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
   expect(enlace.searchParams.get('text')).toMatch(/^Hola, adjunto el comprobante de mi pedido SQ-\w+\.$/);
-  await expect(page.locator('[aria-current="step"]')).toHaveText('Pago pendiente');
+  await expect(page.locator('[aria-current="step"]')).toHaveText('Pedido recibido');
+  await expect(page.locator('[data-pasos] li')).toHaveText(['Pedido recibido', 'Preparando pedido', 'Enviado', 'En tránsito', 'Pago confirmado', 'Entregado']);
 });
 
 test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) => {
