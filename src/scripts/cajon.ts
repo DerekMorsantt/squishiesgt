@@ -1,4 +1,4 @@
-import { cotizar } from '@/shared/reglas';
+import { cotizar, maximoDe } from '@/shared/reglas';
 import { precio, quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import type { LineaPedido } from '@/shared/tipos';
@@ -15,7 +15,7 @@ const estado = $('#estado');
 const boton = (texto: string, etiqueta: string, clic: () => void, inactivo = false) =>
   h('button', { type: 'button', class: 'grid size-11 place-items-center rounded-full font-titulo text-xl hover:bg-lila-100 disabled:opacity-35', 'aria-label': etiqueta, 'data-foco': etiqueta, disabled: inactivo, click: clic }, texto);
 
-const fila = (l: LineaPedido, existencias: number, href: string) => {
+const fila = (l: LineaPedido, maximo: number, href: string) => {
   const titulo = [l.nombre, l.variante].filter(Boolean).join(', ');
   return h('li', { class: 'flex gap-3 border-b-2 border-lila-100 py-4' },
     h('a', { href, tabindex: '-1', 'aria-hidden': 'true', class: 'grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-lila-100' },
@@ -29,7 +29,7 @@ const fila = (l: LineaPedido, existencias: number, href: string) => {
         h('div', { class: 'flex items-center rounded-full border-2 border-noche/20 bg-white' },
           boton('−', `Quitar una unidad de ${titulo}`, () => fijar(l.id, l.cantidad - 1), l.cantidad <= 1),
           h('span', { class: 'min-w-6 text-center font-semibold' }, String(l.cantidad)),
-          boton('+', `Agregar una unidad de ${titulo}`, () => fijar(l.id, l.cantidad + 1), l.cantidad >= Math.min(existencias, 20))),
+          boton('+', `Agregar una unidad de ${titulo}`, () => fijar(l.id, l.cantidad + 1), l.cantidad >= maximo)),
         h('button', { type: 'button', class: 'min-h-11 px-2 text-sm font-semibold underline underline-offset-4 hover:text-alerta', 'aria-label': `Eliminar ${titulo}`, click: () => quitar(l.id) }, 'Eliminar'))));
 };
 
@@ -53,7 +53,7 @@ async function pintar(): Promise<void> {
     const foco = (document.activeElement as HTMLElement | null)?.dataset.foco;
     lista.replaceChildren(...c.lineas.map((l) => {
       const a = articulos.get(l.id)!;
-      return fila(l, a.existencias, ruta(`/producto/${a.slug}/`));
+      return fila(l, maximoDe(a, c.lineas, articulos), ruta(`/producto/${a.slug}/`));
     }));
     if (foco) [...lista.querySelectorAll<HTMLElement>('[data-foco]')].find((b) => b.dataset.foco === foco)?.focus();
     $('[data-subtotal]', cajon).textContent = c.faltanPrecios ? precio(null) : quetzales(c.subtotal);
@@ -84,7 +84,7 @@ document.addEventListener('click', (e) => {
   void catalogo().then((articulos) => {
     const a = articulos.get(id);
     const antes = leer().find((l) => l.id === id)?.cantidad ?? 0;
-    const maximo = Math.min(a?.existencias ?? 0, 20);
+    const maximo = a ? maximoDe(a, leer(), articulos) : 0;
     const pedidas = Number(document.querySelector<HTMLInputElement>('[data-cantidad]')?.value) || 1;
     const nuevas = Math.min(pedidas, maximo - antes);
     if (nuevas < 1) {

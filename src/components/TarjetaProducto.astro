@@ -1,7 +1,7 @@
 ---
 import type { Producto } from '@/shared/tipos';
 import { miniatura } from '@/data/articulos';
-import { abarca, principales } from '@/data/catalogo';
+import { abarca, principales, tipos } from '@/data/catalogo';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
@@ -12,12 +12,13 @@ const existencias = p.variantes.reduce((t, v) => t + v.existencias, 0);
 const precios = p.variantes.map((v) => v.precio).filter((x) => x !== null);
 const minimo = precios.length ? Math.min(...precios) : null;
 const superior = principales.find((c) => abarca(c.slug).includes(p.categoria));
-const texto = [p.nombre, p.descripcion, superior?.nombre, ...p.variantes.map((v) => v.nombre)].join(' ');
+const texto = [...tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre), p.nombre, p.descripcion, superior?.nombre, ...p.variantes.map((v) => v.nombre)].join(' ');
 ---
 <article
   class="group relative flex flex-col"
   data-producto
   data-categorias={[p.categoria, superior?.slug].join(' ')}
+  data-tipos={p.tipos.join(' ')}
   data-disponible={existencias > 0}
   data-precio={minimo ?? 0}
   data-orden={orden}

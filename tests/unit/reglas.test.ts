@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { departamentos } from '@/data/guatemala';
-import { categorias, productos } from '@/data/catalogo';
+import { categorias, productos, tipos } from '@/data/catalogo';
 import { quetzales } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarNit, normalizarTelefono, validarDatos } from '@/shared/reglas';
 import type { Articulo, DatosEntrega } from '@/shared/tipos';
@@ -51,6 +51,14 @@ describe('cotización', () => {
     expect(c.avisos).toHaveLength(3);
     expect(c.envio).toBeNull();
   });
+  it('comparte las existencias entre los colores de un producto', () => {
+    const color = (id: string): [string, Articulo] => [id, { id, slug: 'oso', nombre: 'Oso', variante: id, precio: 2500, existencias: 5, existenciasTotales: 5, imagen: '' }];
+    const osos = new Map([color('rosa'), color('celeste'), color('amarillo')]);
+    const c = cotizar([{ id: 'rosa', cantidad: 3 }, { id: 'celeste', cantidad: 4 }, { id: 'amarillo', cantidad: 1 }], osos, null);
+    expect(c.lineas.map((l) => l.cantidad)).toEqual([3, 2]);
+    expect(c.avisos).toHaveLength(2);
+    expect(c.subtotal).toBe(12500);
+  });
   it('ignora cantidades manipuladas y une repetidos', () => {
     expect(limpiarLineas([{ id: 'a', cantidad: -3 }, { id: 'a', cantidad: 1.5 }, { id: 'a', cantidad: NaN }])).toEqual([]);
     expect(limpiarLineas([{ id: 'a', cantidad: 1 }, { id: 'a', cantidad: 2 }])).toEqual([{ id: 'a', cantidad: 3 }]);
@@ -86,7 +94,8 @@ describe('datos del comprador', () => {
 });
 
 describe('catálogo', () => {
-  it('no repite identificadores y usa categorías existentes', () => {
+  it('no repite identificadores y usa categorías y tipos existentes', () => {
+    for (const x of productos.flatMap((p) => p.tipos)) expect(tipos.some((t) => t.slug === x)).toBe(true);
     const ids = productos.flatMap((p) => p.variantes.map((v) => v.id));
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(productos.map((p) => p.slug)).size).toBe(productos.length);

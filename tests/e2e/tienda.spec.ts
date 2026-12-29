@@ -36,7 +36,7 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await llenar(page, 'Guatemala', 'Guatemala');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
   await expect(page.locator('[data-envio]')).toHaveText('Q30');
-  await expect(page.locator('[data-total]')).toHaveText('Por confirmar');
+  await expect(page.locator('[data-total]')).toHaveText('Q80');
 
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.getByText('Seleccione su zona.')).toBeVisible();
@@ -53,7 +53,7 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
   const mensaje = enlace.searchParams.get('text');
   expect(mensaje).toContain('2 × Oso Gummy Bear, Celeste');
-  expect(mensaje).toContain('Total: por confirmar');
+  expect(mensaje).toContain('Total: Q80');
   expect(mensaje).toContain('zona 10');
   const total = await page.evaluate(() => JSON.parse(localStorage.getItem('squishiesgt:pedidos-prueba') ?? '[]').length);
   expect(total).toBe(1);
@@ -61,7 +61,7 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
 });
 
 test('departamento: Forza, transferencia y comprobante en revisión', async ({ page }) => {
-  await agregar(page, 'ternera-pinch-toy');
+  await agregar(page, 'vaca-pinch-toy');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
@@ -85,14 +85,14 @@ test('departamento: Forza, transferencia y comprobante en revisión', async ({ p
 test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) => {
   await page.goto('');
   await page.evaluate(() => localStorage.setItem('squishiesgt:carrito', JSON.stringify([
-    { id: 'ternera-pinch-toy', cantidad: 99, precio: 1 }, { id: 'inventado', cantidad: 1 }, null,
+    { id: 'vaca-pinch-toy', cantidad: 99, precio: 1 }, { id: 'inventado', cantidad: 1 }, null,
   ])));
   await page.reload();
   await page.getByRole('button', { name: 'Abrir carrito' }).click();
-  await expect(page.locator('[data-lineas]').first()).toContainText('20');
+  await expect(page.locator('[data-lineas]').first()).toContainText('Q150');
   await expect(page.locator('[data-avisos]')).toContainText('ya no está disponible');
-  await expect(page.locator('[data-subtotal]')).toHaveText('Por confirmar');
-  await page.getByRole('button', { name: 'Eliminar Ternera Pinch Toy' }).click();
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q150');
+  await page.getByRole('button', { name: 'Eliminar Vaca Pinch Toy' }).click();
   await expect(page.getByText('Su carrito está vacío')).toBeVisible();
 });
 
@@ -107,6 +107,32 @@ test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Cerezas Squishy', 'Barra de Chocolate Squishy']);
   await page.reload();
   await expect(page.locator('[data-conteo]')).toHaveText('2 productos');
+});
+
+test('los osos comparten 5 unidades entre los tres colores', async ({ page }) => {
+  await page.goto('producto/oso-gummy-bear/');
+  await page.getByLabel('Cantidad').fill('4');
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q100');
+  await page.getByRole('button', { name: 'Cerrar carrito' }).click();
+  await page.getByText('Celeste', { exact: true }).click();
+  await page.getByLabel('Cantidad').fill('4');
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q125');
+});
+
+test('filtra por tipo y ordena por precio', async ({ page }) => {
+  await page.goto('catalogo/');
+  await page.getByLabel('Ordenar por').selectOption('mayor');
+  await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Vaca Pinch Toy');
+  for (const t of ['Crunch', 'NeeDoh', 'Espuma', 'Cera', 'Vaselina', 'Jumbos']) await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible();
+  const jumbos = page.getByRole('button', { name: 'Jumbos' });
+  await jumbos.click();
+  await expect(jumbos).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/tipo=jumbos/);
+  await expect(page.locator('[data-producto]:visible')).toHaveCount(await page.locator('[data-tipos~="jumbos"]').count());
+  await jumbos.click();
+  await expect(page.locator('[data-conteo]')).toHaveText('4 productos');
 });
 
 test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ page }) => {
@@ -130,7 +156,7 @@ for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/oso-gummy-be
 }
 
 test('el campo con error queda visible debajo del encabezado', async ({ page }) => {
-  await agregar(page, 'ternera-pinch-toy');
+  await agregar(page, 'vaca-pinch-toy');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.locator('#nombre')).toBeFocused();

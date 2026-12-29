@@ -1,5 +1,6 @@
 ---
 import type { Categoria, Producto } from '@/shared/tipos';
+import { tipos } from '@/data/catalogo';
 import TarjetaProducto from './TarjetaProducto.astro';
 
 interface Props { productos: Producto[]; fichas: Categoria[] }
@@ -16,8 +17,14 @@ const conPrecio = productos.some((p) => p.variantes.some((v) => v.precio !== nul
       <button type="button" class="ficha" data-ficha="" aria-pressed="true">Todos</button>
       {fichas.map((c) => <button type="button" class="ficha" data-ficha={c.slug} aria-pressed="false">{c.nombre}</button>)}
     </div>}
+    <div>
+      <p class="font-semibold" id="titulo-tipo">Tipo</p>
+      <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="titulo-tipo">
+        {tipos.map((t) => <button type="button" class="ficha" data-tipo={t.slug} aria-pressed="false">{t.nombre}</button>)}
+      </div>
+    </div>
     <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
-      {conPrecio && <label class="grow basis-32 sm:grow-0">
+      {conPrecio && <label class="grow basis-32 sm:grow-0 sm:basis-56">
         <span class="text-sm font-semibold">Ordenar por</span>
         <select name="orden" class="campo"><option value="">Recomendados</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option></select>
       </label>}
@@ -31,7 +38,8 @@ const conPrecio = productos.some((p) => p.variantes.some((v) => v.precio !== nul
     {productos.map((p, i) => <TarjetaProducto producto={p} orden={i} urgente={i < 4} />)}
   </div>
   <div class="py-12 text-center" data-vacio hidden>
-    <p class="font-titulo text-2xl font-semibold">No encontramos squishies con esos filtros.</p>
+    <p class="font-titulo text-2xl font-semibold">No hay productos con esos filtros por ahora.</p>
+    <p class="mt-1 text-tinta">Puede consultarnos por WhatsApp si busca un tipo en especial.</p>
     <button type="button" class="boton boton-claro mt-4" data-limpiar>Quitar filtros</button>
   </div>
 </div>

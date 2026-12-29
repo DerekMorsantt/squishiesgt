@@ -25,6 +25,10 @@ export interface Producto {
   destacado: boolean;
   nuevo: boolean;
   activo: boolean;
+  /** Slugs de `tipos` en catalogo.ts, para filtrar. */
+  tipos: string[];
+  /** Unidades en total cuando los colores comparten las existencias. */
+  existenciasTotales?: number;
   variantes: [Variante, ...Variante[]];
 }
 
@@ -44,6 +48,8 @@ export interface Articulo {
   variante: string;
   precio: number | null;
   existencias: number;
+  /** Límite sumado entre todos los colores del mismo producto. */
+  existenciasTotales?: number;
   imagen: string;
 }
 

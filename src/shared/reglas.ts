@@ -64,6 +64,12 @@ export interface Cotizacion {
   faltanPrecios: boolean;
 }
 
+/** Unidades que admite un artículo, según lo que ya hay de sus otros colores. */
+export function maximoDe(a: Articulo, lineas: readonly Linea[], catalogo: ReadonlyMap<string, Articulo>): number {
+  const otros = lineas.reduce((t, l) => t + (l.id !== a.id && catalogo.get(l.id)?.slug === a.slug ? l.cantidad : 0), 0);
+  return Math.max(0, Math.min(maximoPorArticulo, a.existencias, (a.existenciasTotales ?? Infinity) - otros));
+}
+
 /** Calcula el pedido desde el catálogo. Nunca recibe precios del cliente. */
 export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, Articulo>, entrega: Entrega | null): Cotizacion {
   const avisos: string[] = [];
@@ -75,8 +81,13 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
       avisos.push(`${titulo} ya no está disponible y se retiró de su carrito.`);
       continue;
     }
-    const final = Math.min(cantidad, a.existencias);
-    if (final < cantidad) avisos.push(`De ${titulo} solo quedan ${a.existencias}. Ajustamos la cantidad.`);
+    const maximo = maximoDe(a, resultado, catalogo);
+    if (maximo < 1) {
+      avisos.push(`Ya no quedan más unidades de ${a.nombre}. Retiramos ${titulo}.`);
+      continue;
+    }
+    const final = Math.min(cantidad, maximo);
+    if (final < cantidad) avisos.push(`De ${titulo} solo hay ${maximo} ${maximo === 1 ? 'disponible' : 'disponibles'}. Ajustamos la cantidad.`);
     resultado.push({ id, nombre: a.nombre, variante: a.variante, imagen: a.imagen, precio: a.precio, cantidad: final });
   }
   const subtotal = resultado.reduce((t, l) => t + (l.precio ?? 0) * l.cantidad, 0);

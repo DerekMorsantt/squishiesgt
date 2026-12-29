@@ -2,7 +2,7 @@
 
 Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 
-**Estado: vista previa.** Los precios y las existencias están por confirmar. Cada pedido se guarda en el navegador del cliente y llega a la tienda solo cuando él lo envía por WhatsApp. GitHub Pages sirve para mostrar el avance, no para vender: su política no permite tiendas en línea. Las ventas reales empiezan con la fase de Cloudflare.
+**Estado: vista previa.** Cada pedido se guarda en el navegador del cliente y llega a la tienda solo cuando él lo envía por WhatsApp. GitHub Pages sirve para mostrar el avance, no para vender: su política no permite tiendas en línea. Las ventas reales empiezan con la fase de Cloudflare.
 
 ## Qué funciona
 
@@ -27,6 +27,7 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 | WhatsApp, redes, cuenta bancaria, tarifas de envío | `src/data/tienda.ts` |
 | Municipios que atiende el mensajero | `src/data/tienda.ts`, en `cubreMensajero` |
 | Productos, precios, existencias y categorías | `src/data/catalogo.ts` |
+| Filtros por tipo (Crunch, NeeDoh, Espuma…) | `src/data/catalogo.ts`, en `tipos` |
 | Reglas de compra y validaciones | `src/shared/reglas.ts` |
 | Colores y tipografía | `src/styles/global.css` |
 
