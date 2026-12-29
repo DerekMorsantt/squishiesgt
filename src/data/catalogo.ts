@@ -195,6 +195,38 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'conejito-squishy', nombre: 'Conejito Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/conejito.webp', edad: '', aviso: '',
+    descripcion: 'Conejito redondo relleno de brillos, con orejitas transparentes, para apretar y soltar.',
+    variantes: [
+      variante('conejito-squishy-morado', 'Morado', 25, 4, 'productos/conejito-morado.webp', 'productos/conejito.webp'),
+      variante('conejito-squishy-verde', 'Verde', 25, 4, 'productos/conejito-verde.webp', 'productos/conejito.webp'),
+      variante('conejito-squishy-amarillo', 'Amarillo', 25, 4, 'productos/conejito-amarillo.webp', 'productos/conejito.webp'),
+    ],
+  },
+  {
+    slug: 'bao-squishy', nombre: 'Bao Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/bao.webp', edad: '', aviso: noComestible,
+    descripcion: 'Panecito bao con carita sonriente, en colores lisos o relleno de brillos dorados o rojos.',
+    variantes: [
+      variante('bao-squishy-blanco', 'Blanco', 25, 3, 'productos/bao-blanco.webp', 'productos/bao.webp'),
+      variante('bao-squishy-amarillo', 'Amarillo', 25, 3, 'productos/bao-amarillo.webp', 'productos/bao.webp'),
+      variante('bao-squishy-dorado', 'Dorado brillante', 25, 3, 'productos/bao-dorado.webp', 'productos/bao.webp'),
+      variante('bao-squishy-rojo', 'Rojo brillante', 25, 3, 'productos/bao-rojo.webp', 'productos/bao.webp'),
+    ],
+  },
+  {
+    slug: 'barra-de-frutas', nombre: 'Barra de Frutas Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/barra-frutas.webp', edad: '', aviso: noComestible,
+    descripcion: 'Barra translúcida con rodajas de fruta de juguete en su interior, para apretar y soltar.',
+    variantes: [
+      variante('barra-de-frutas-sandia', 'Sandía', 25, 3, 'productos/barra-frutas-sandia.webp', 'productos/barra-frutas.webp'),
+      variante('barra-de-frutas-sandia-turquesa', 'Sandía turquesa', 25, 3, 'productos/barra-frutas-sandia-turquesa.webp', 'productos/barra-frutas.webp'),
+      variante('barra-de-frutas-kiwi', 'Kiwi', 25, 3, 'productos/barra-frutas-kiwi.webp', 'productos/barra-frutas.webp'),
+      variante('barra-de-frutas-guayaba', 'Guayaba', 25, 3, 'productos/barra-frutas-guayaba.webp', 'productos/barra-frutas.webp'),
+    ],
+  },
+  {
     slug: 'chocolate-oscuro-squishy', nombre: 'Chocolate Oscuro Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/chocolate-oscuro.webp', edad: '', aviso: noComestible,
     descripcion: 'Tableta de chocolate oscuro de ocho cuadros, para apretar y soltar. Es un juguete, no contiene chocolate.',
