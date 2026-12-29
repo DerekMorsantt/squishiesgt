@@ -188,8 +188,6 @@ export const productos: Producto[] = [
     portada: 'productos/nice-can.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Lata de refresco transparente y firme al apretar. Incluye caja.',
     variantes: [
-      variante('nice-can-naranja', 'Naranja', 25, 3, 'productos/nice-can-naranja.webp', 'productos/nice-can.webp'),
-      variante('nice-can-azul', 'Azul', 25, 3, 'productos/nice-can-azul.webp', 'productos/nice-can.webp'),
       variante('nice-can-roja', 'Roja', 25, 3, 'productos/nice-can-roja.webp', 'productos/nice-can.webp'),
       variante('nice-can-verde', 'Verde', 25, 3, 'productos/nice-can-verde.webp', 'productos/nice-can.webp'),
     ],
