@@ -1,8 +1,16 @@
 ---
-/** El personaje del logo, asomado sobre una línea. */
+/** El personaje del logo, asomado sobre una línea. Parpadea; con `portada` además se asoma y respira. */
 import { ruta } from '@/shared/ruta';
-interface Props { class?: string }
+interface Props { class?: string; portada?: boolean }
+const { portada = false } = Astro.props;
 ---
-<div class:list={['border-b-[3px] border-noche', Astro.props.class]}>
-  <img src={ruta('/brand/personaje-asomado.webp')} alt="" width="744" height="284" loading="lazy" class="squish block w-full origin-bottom" />
+<div class:list={[!portada && 'border-b-[3px] border-noche', Astro.props.class]} aria-hidden="true">
+  <div class:list={[portada && 'asoma']}>
+    <div class:list={[portada && 'respira']}>
+      <div class="squish relative origin-bottom">
+        <img src={ruta('/brand/personaje-asomado.webp')} alt="" width="744" height="284" loading={portada ? 'eager' : 'lazy'} fetchpriority={portada ? 'high' : undefined} class="block w-full" draggable="false" />
+        {['parpado-izq', 'parpado-der'].map((c) => <svg class:list={['parpado', c]} viewBox="0 0 140 188"><ellipse cx="70" cy="94" rx="69" ry="93" fill="#eec3fd" /><path d="M17 108Q70 160 123 108" fill="none" stroke="#070130" stroke-width="9" stroke-linecap="round" /></svg>)}
+      </div>
+    </div>
+  </div>
 </div>

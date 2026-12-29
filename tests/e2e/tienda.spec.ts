@@ -214,12 +214,12 @@ test('el campo con error queda visible debajo del encabezado', async ({ page }) 
 });
 
 test('el personaje no se recorta al tocarlo', async ({ page }) => {
-  await page.goto('');
-  for (const nombre of ['personaje.webp', 'personaje-asomado.webp']) {
-    const imagen = page.locator(`main img[src$="${nombre}"], body > div img[src$="${nombre}"]`).first();
+  for (const ruta of ['', 'catalogo/']) {
+    await page.goto(ruta);
+    const imagen = page.locator('main img[src$="personaje-asomado.webp"], body > div img[src$="personaje-asomado.webp"]').first();
     await imagen.scrollIntoViewIfNeeded();
     await expect.poll(() => page.evaluate(() => document.getAnimations().filter((x) => (x as CSSAnimation).animationName === 'asoma' && x.playState === 'running').length)).toBe(0);
-    await imagen.hover();
+    await imagen.hover({ force: true }); // respira siempre: nunca está del todo quieta
     await page.mouse.down();
     await page.waitForTimeout(250);
     const recorte = await imagen.evaluate((img) => {
@@ -236,4 +236,33 @@ test('el personaje no se recorta al tocarlo', async ({ page }) => {
     expect(recorte.ancho).toBeGreaterThan(1.1);
     expect(recorte.peor).toBeLessThanOrEqual(0);
   }
+});
+
+test('la nube parpadea en la portada y en las demás páginas', async ({ page }) => {
+  for (const ruta of ['', 'catalogo/']) {
+    await page.goto(ruta);
+    const cerrado = await page.locator('.parpado:visible').first().evaluate((el) => {
+      const a = el.getAnimations()[0]!;
+      a.pause();
+      a.currentTime = 1600 + 4800 * 0.018; // a mitad del primer parpadeo
+      return getComputedStyle(el).clipPath;
+    });
+    expect(cerrado).toBe('inset(0px 0px 10.2%)');
+  }
+});
+
+test('la portada muestra los más vendidos y los nuevos; las clasificaciones están en el catálogo', async ({ page }) => {
+  await page.goto('');
+  await expect(page.getByRole('heading', { level: 2 }).filter({ visible: true })).toHaveText(['Los más vendidos', 'Nuevos', 'Entrega y pago']);
+  const vendidos = page.locator('section', { has: page.getByRole('heading', { name: 'Los más vendidos' }) });
+  await expect(vendidos.getByRole('article')).toHaveCount(4);
+  await expect(page.locator('main [data-producto]')).toHaveCount(8);
+  await expect(page.locator('header nav:visible a')).toHaveText(['Inicio', 'Catálogo', 'Envíos y pagos']);
+  await vendidos.getByRole('button', { name: 'Agregar Vaca Pinch Toy al carrito' }).click();
+  await expect(page.locator('[data-unidades]')).toHaveText('1');
+  await page.goto('catalogo/');
+  const clases = page.getByRole('group', { name: 'Clasificación' });
+  await expect(clases.getByRole('button')).toHaveText(['Todos', 'Animales', 'Comida', 'Objetos']);
+  await clases.getByRole('button', { name: 'Objetos' }).click();
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy']);
 });

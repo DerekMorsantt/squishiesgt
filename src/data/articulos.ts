@@ -1,4 +1,5 @@
 import type { Articulo, Producto, Variante } from '@/shared/tipos';
+import { porConfirmar, tipos } from '@/data/catalogo';
 import { ruta } from '@/shared/ruta';
 
 export const imagenes = (v: Variante): string[] => v.fotos.map((f) => ruta(f));
@@ -12,3 +13,19 @@ export const aArticulos = (productos: Producto[]): Articulo[] => productos.flatM
     precio: v.precio, existencias: v.existencias, existenciasTotales: p.existenciasTotales, imagen: ruta(miniatura(v.fotos[0])),
   })),
 );
+
+/** Lo que las tarjetas muestran de un producto. */
+export function resumen(p: Producto) {
+  const precios = p.variantes.map((v) => v.precio).filter((x) => x !== null);
+  const existencias = p.variantes.reduce((t, v) => t + v.existencias, 0);
+  const pendiente = p.variantes.every(porConfirmar);
+  const nombresTipo = tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre);
+  return {
+    existencias, pendiente, nombresTipo,
+    agotado: existencias < 1 && !pendiente,
+    minimo: precios.length ? Math.min(...precios) : null,
+    variosPrecios: new Set(precios).size > 1,
+    comprable: p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0],
+    detalles: [...nombresTipo, p.edad && `edad ${p.edad}`, p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),
+  };
+}

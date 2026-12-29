@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { departamentos } from '@/data/guatemala';
 import { categorias, productos, tipos } from '@/data/catalogo';
+import { ordenarVendidos } from '@/shared/vendidos';
 import { quetzales } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarTelefono, validarDatos } from '@/shared/reglas';
 import type { Articulo, DatosEntrega } from '@/shared/tipos';
@@ -106,5 +107,15 @@ describe('catálogo', () => {
   it('muestra quetzales', () => {
     expect(quetzales(4500)).toBe('Q45');
     expect(quetzales(123450)).toBe('Q1,234.50');
+  });
+});
+
+describe('los más vendidos', () => {
+  const p = (slug: string, destacado: boolean, existencias = 1) => ({ ...productos[0]!, slug, destacado, variantes: [{ ...productos[0]!.variantes[0], existencias }] as (typeof productos)[0]['variantes'] });
+  it('ordena por ventas, completa con los elegidos y omite los agotados', () => {
+    const lista = [p('elegido', true), p('nada', false), p('poco', false), p('mucho', false), p('agotado', true, 0)];
+    const ventas = new Map([['poco', 1], ['mucho', 5], ['agotado', 9]]);
+    expect(ordenarVendidos(lista, ventas, 4).map((x) => x.slug)).toEqual(['mucho', 'poco', 'elegido']);
+    expect(ordenarVendidos(lista, ventas, 1).map((x) => x.slug)).toEqual(['mucho']);
   });
 });

@@ -88,7 +88,7 @@ export const productos: Producto[] = [
     variantes: [variante('mantequilla-squishy', '', null, 0, 'productos/mantequilla.webp')],
   },
   {
-    slug: 'colcha-squishy', nombre: 'Colcha Squishy', categoria: 'objetos', activo: true, tipos: ['espuma'], destacado: true, nuevo: true,
+    slug: 'colcha-squishy', nombre: 'Colcha Squishy', categoria: 'objetos', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
     portada: 'productos/colcha.webp', edad: '3+', aviso: '',
     descripcion: 'Colcha doblada y acolchada, muy suave al tacto. Incluye caja.',
     variantes: [
@@ -97,7 +97,7 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'marshmallow-crunchy', nombre: 'Marshmallow Crunchy', categoria: 'comida', activo: true, tipos: ['crunch'], destacado: true, nuevo: true,
+    slug: 'marshmallow-crunchy', nombre: 'Marshmallow Crunchy', categoria: 'comida', activo: true, tipos: ['crunch'], destacado: false, nuevo: true,
     portada: 'productos/marshmallow.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Malvavisco de rayas que cruje suavemente al apretarlo. Incluye caja.',
     variantes: [
@@ -123,7 +123,7 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'frappe-squishy', nombre: 'Frappé Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: true, nuevo: true,
+    slug: 'frappe-squishy', nombre: 'Frappé Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/frappe.webp', edad: '', aviso: noComestible,
     descripcion: 'Vaso de frappé transparente con pajilla, relleno de piezas de colores.',
     variantes: [
@@ -140,7 +140,7 @@ export const productos: Producto[] = [
     variantes: [variante('perrito-blanco', '', null, 0, 'productos/perrito-blanco.webp')],
   },
   {
-    slug: 'mango-squishy', nombre: 'Mango Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: true, nuevo: true,
+    slug: 'mango-squishy', nombre: 'Mango Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
     portada: 'productos/mango.webp', edad: '3+', aviso: noComestible,
     descripcion: 'Mango amarillo con hojas verdes, suave y con aroma. Incluye caja.',
     variantes: [variante('mango-squishy', '', null, 0, 'productos/mango.webp')],

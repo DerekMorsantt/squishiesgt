@@ -70,6 +70,13 @@ test.describe('pedidos', () => {
     expect((await articulo(request, 'cerezas-squishy'))!.existencias).toBe(1);
   });
 
+  test('la portada ordena los más vendidos según las ventas', async ({ request }) => {
+    expect((await pedir(request, { lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 4 }], totalVisto: 4 * 2500 + 3000 })).status()).toBe(201);
+    const html = await (await request.get('/')).text();
+    const vendidos = html.slice(html.indexOf('Los más vendidos'), html.indexOf('Nuevos</h2>'));
+    expect(vendidos.match(/producto\/([a-z-]+)\//)![1]).toBe('barra-de-chocolate-squishy');
+  });
+
   test('los colores comparten el total y cancelar lo devuelve una vez', async ({ request }) => {
     const r = await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }, { id: 'oso-gummy-bear-celeste', cantidad: 1 }], totalVisto: 7500 + 3000 });
     const { pedido } = await r.json();

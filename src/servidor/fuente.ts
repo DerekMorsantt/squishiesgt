@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import type { Producto, Variante } from '@/shared/tipos';
+import { ordenarVendidos } from '@/shared/vendidos';
 
 interface FilaProducto {
   slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;
@@ -30,3 +31,13 @@ export async function todosLosProductos(): Promise<Producto[]> {
 }
 
 export const productosActivos = async () => (await todosLosProductos()).filter((p) => p.activo);
+
+export async function masVendidos(limite: number): Promise<Producto[]> {
+  const [productos, ventas] = await Promise.all([
+    productosActivos(),
+    env.DB.prepare(`SELECT v.producto, SUM(json_extract(l.value, '$.cantidad')) AS unidades
+      FROM pedidos p, json_each(p.lineas) l JOIN variantes v ON v.id = json_extract(l.value, '$.id')
+      WHERE p.estado NOT IN ('cancelado', 'devuelto') GROUP BY v.producto`).all<{ producto: string; unidades: number }>(),
+  ]);
+  return ordenarVendidos(productos, new Map(ventas.results.map((x) => [x.producto, x.unidades])), limite);
+}

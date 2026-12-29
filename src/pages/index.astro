@@ -1,61 +1,57 @@
 ---
 import Base from '@/layouts/Base.astro';
-import Gota from '@/components/Gota.astro';
-import Icono from '@/components/Icono.astro';
-import Nubes from '@/components/Nubes.astro';
+import FilaProducto from '@/components/FilaProducto.astro';
+import Personaje from '@/components/Personaje.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
-import { productosActivos } from '@fuente';
+import { masVendidos, productosActivos } from '@fuente';
 import { envios } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
-const destacados = (await productosActivos()).filter((p) => p.destacado).slice(0, 8);
+const vendidos = await masVendidos(4);
+const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
+const entregas = [
+  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.` },
+  { titulo: 'Demás departamentos', texto: 'Envío por Forza Delivery. El costo varía según el destino.' },
+  { titulo: 'Formas de pago', texto: 'Al recibir o por transferencia antes del envío.' },
+];
 ---
 <Base>
-  <section class="cielo relative overflow-hidden pt-12 text-center text-white sm:pt-16">
-    <Gota color="sol" class="gota absolute left-[3%] top-16 hidden w-36 rotate-[24deg] lg:block" />
-    <Gota color="rosa" class="gota gota-2 absolute left-[-1%] top-60 hidden w-40 lg:block" />
-    <Gota color="cielo" class="gota gota-3 absolute right-[3%] top-16 hidden w-36 rotate-[156deg] lg:block" />
-    <Gota color="lima" class="gota gota-4 absolute right-[-1%] top-60 hidden w-40 rotate-180 lg:block" />
-    <div class="ancho relative">
-      <h1 class="mx-auto max-w-3xl text-5xl leading-[1.02] sm:text-7xl">Squishies suaves para cada momento</h1>
-      <p class="mx-auto mt-5 max-w-xl text-lg sm:text-xl">Figuras suaves que recuperan su forma. Realizamos entregas en toda Guatemala.</p>
-      <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-8 text-xl">Ver los squishies</a>
+  <section class="ancho pt-2">
+    <div class="flex flex-wrap items-end overflow-hidden rounded-[2.1rem] bg-morado text-white">
+      <div class="min-w-0 flex-[1_1_25rem] p-7 sm:p-12 lg:p-15">
+        <h1 class="text-[clamp(2.5rem,5.2vw,4.1rem)] font-medium leading-[1.06]">Apriete, suelte y vuelva a empezar</h1>
+        <p class="mt-4 max-w-md text-lg text-lila-100 sm:text-xl">Elija su squishy y páguelo cuando lo reciba en su domicilio.</p>
+        <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-7 text-xl">Ver los squishies</a>
+      </div>
+      <div class="min-w-0 flex-[1_1_21rem] px-6 pt-4">
+        <Personaje portada class="mx-auto w-[84%] max-w-[27rem]" />
+      </div>
     </div>
-    <button type="button" class="relative mx-auto mt-10 block w-[min(84%,36rem)]" tabindex="-1" aria-hidden="true">
-      <span class="asoma block"><span class="respira block"><span class="squish relative block">
-        <img src={ruta('/brand/personaje.webp')} alt="" width="1179" height="678" fetchpriority="high" class="w-full" draggable="false" />
-        {['parpado-izq', 'parpado-der'].map((c) => <svg class:list={['parpado', c]} viewBox="0 0 140 188"><ellipse cx="70" cy="94" rx="69" ry="93" fill="#eec3fd" /><path d="M17 108Q70 160 123 108" fill="none" stroke="#070130" stroke-width="9" stroke-linecap="round" /></svg>)}
-      </span></span></span>
-    </button>
-    <Nubes class="relative -mt-10 h-28 sm:-mt-20 sm:h-44" />
   </section>
 
-  <section class="ancho pt-8">
-    <div class="flex items-end justify-between gap-4">
-      <h2 class="text-3xl sm:text-4xl">Productos destacados</h2>
-      <a href={ruta('/catalogo/')} class="enlace shrink-0 py-2">Ver todos</a>
+  {vendidos.length > 0 && <section class="ancho pt-14">
+    <h2 class="text-3xl sm:text-4xl">Los más vendidos</h2>
+    <div class="mt-5 grid gap-x-12 md:grid-cols-2">
+      {vendidos.map((p) => <FilaProducto producto={p} />)}
     </div>
+  </section>}
+
+  {nuevos.length > 0 && <section class="ancho pt-12">
+    <h2 class="text-3xl sm:text-4xl">Nuevos</h2>
     <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
-      {destacados.map((p) => <TarjetaProducto producto={p} />)}
+      {nuevos.map((p) => <TarjetaProducto producto={p} insignia={false} />)}
     </div>
-  </section>
+    <a href={ruta('/catalogo/')} class="boton boton-claro mt-10">Ver todo el catálogo</a>
+  </section>}
 
-  <section class="ancho pt-20">
-    <h2 class="text-3xl sm:text-4xl">Formas de entrega</h2>
-    <div class="mt-6 grid overflow-hidden rounded-[2rem] border-[2.5px] border-noche md:grid-cols-2">
-      <div class="bg-white p-6 sm:p-8">
-        <Icono nombre="moto" class="size-10 text-morado" />
-        <h3 class="mt-3 text-2xl">Departamento de Guatemala</h3>
-        <p class="mt-2 text-lg text-tinta">Entrega en moto en su domicilio por {quetzales(envios.tarifas.mensajero ?? 0)}.</p>
+  <section class="mt-16 bg-lila-100 pt-14">
+    <div class="ancho">
+      <h2 class="text-3xl sm:text-4xl">Entrega y pago</h2>
+      <div class="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-3">
+        {entregas.map((e) => <div><h3 class="text-xl font-medium">{e.titulo}</h3><p class="mt-1 text-lg text-tinta">{e.texto}</p></div>)}
       </div>
-      <div class="border-t-[2.5px] border-noche bg-lila-100 p-6 sm:p-8 md:border-l-[2.5px] md:border-t-0">
-        <Icono nombre="camion" class="size-10 text-morado" />
-        <h3 class="mt-3 text-2xl">Demás departamentos</h3>
-        <p class="mt-2 text-lg text-tinta">Enviamos por Forza Delivery. El costo varía según el destino.</p>
-      </div>
-      <p class="border-t-[2.5px] border-noche bg-sol p-5 text-center font-titulo text-xl font-medium md:col-span-2">En ambos casos puede pagar al recibir o por transferencia antes del envío.</p>
+      <a href={ruta('/envios-y-pagos/')} class="enlace mt-5 inline-block py-2">Más sobre envíos y pagos</a>
     </div>
-    <a href={ruta('/envios-y-pagos/')} class="enlace mt-5 inline-block py-2">Más sobre envíos y pagos</a>
   </section>
 </Base>

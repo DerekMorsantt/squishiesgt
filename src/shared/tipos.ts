@@ -22,6 +22,7 @@ export interface Producto {
   /** Edad y advertencia impresas en el empaque. */
   edad: string;
   aviso: string;
+  /** Elegido por la administración para «Los más vendidos». */
   destacado: boolean;
   nuevo: boolean;
   activo: boolean;

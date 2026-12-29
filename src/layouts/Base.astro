@@ -7,7 +7,6 @@ import Carrito from '@/components/Carrito.astro';
 import Icono from '@/components/Icono.astro';
 import Marca from '@/components/Marca.astro';
 import Personaje from '@/components/Personaje.astro';
-import { principales } from '@/data/catalogo';
 import { tienda } from '@/data/tienda';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
@@ -21,7 +20,6 @@ const enInicio = Astro.url.pathname === inicio;
 const menu = [
   { texto: 'Inicio', href: inicio },
   { texto: 'Catálogo', href: ruta('/catalogo/') },
-  ...principales.map((c) => ({ texto: c.nombre, href: ruta(`/categoria/${c.slug}/`) })),
   { texto: 'Envíos y pagos', href: ruta('/envios-y-pagos/') },
 ];
 const redes = [
@@ -39,7 +37,7 @@ const redes = [
     <meta name="description" content={descripcion} />
     {(tienda.vistaPrevia || privada) && <meta name="robots" content="noindex, nofollow" />}
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta name="theme-color" content="#6214c0" />
+    <meta name="theme-color" content="#6f5a82" />
     <link rel="canonical" href={canonica} />
     <link rel="icon" href={ruta('/favicon.png')} type="image/png" />
     <link rel="apple-touch-icon" href={ruta('/apple-touch-icon.png')} />
@@ -55,22 +53,22 @@ const redes = [
   <body class="flex min-h-dvh flex-col">
     <a href="#contenido" class="sr-only z-50 rounded-full bg-noche px-4 py-2 text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Saltar al contenido</a>
     {tienda.vistaPrevia && (
-      <p class="bg-noche px-4 py-2 text-center text-sm font-medium text-white">Vista previa: la tienda está en preparación.</p>
+      <p class="bg-uva px-4 py-2 text-center text-sm font-medium text-white">Vista previa: la tienda está en preparación.</p>
     )}
-    <header class="sticky top-0 z-30 border-b-2 border-noche bg-white">
+    <header class="sticky top-0 z-30 border-b border-lila-200 bg-lila-50">
       <div class="ancho flex items-center gap-3 py-2">
         <a href={ruta('/')} class="flex items-center gap-2.5" aria-label="Squishgt, inicio">
           <img src={ruta('/brand/logo-160.webp')} alt="" width="160" height="160" class="squish size-13" />
           <span class="font-titulo text-2xl font-semibold">Squishgt</span>
         </a>
-        <nav class="ml-6 hidden gap-1 lg:flex" aria-label="Principal">
+        <nav class="ml-auto hidden gap-1 lg:flex" aria-label="Principal">
           {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
         </nav>
-        <div class="ml-auto flex items-center gap-1">
+        <div class="ml-auto flex items-center gap-1 lg:ml-2">
           <a href={ruta('/catalogo/?buscar')} class="grid size-11 place-items-center rounded-full hover:bg-lila-100" aria-label="Buscar productos"><Icono nombre="buscar" /></a>
-          <button type="button" class="relative grid size-11 place-items-center rounded-full hover:bg-lila-100" data-abrir-carrito aria-label="Abrir carrito">
-            <Icono nombre="carrito" />
-            <span class="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-noche bg-sol px-1 text-xs font-bold" data-unidades hidden></span>
+          <button type="button" class="relative flex h-11 items-center gap-2 rounded-full bg-morado px-3 font-titulo text-lg font-medium text-white hover:bg-uva sm:px-4" data-abrir-carrito aria-label="Abrir carrito">
+            <Icono nombre="carrito" /><span class="hidden sm:inline">Carrito</span>
+            <span class="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-sol px-1 font-sans text-xs font-bold text-noche" data-unidades hidden></span>
           </button>
         </div>
       </div>
@@ -81,13 +79,13 @@ const redes = [
     <main id="contenido" class="grow">
       {!enInicio && (
         <div class={`ancho pt-5 ${volver ? 'max-w-3xl' : ''}`}>
-          <a href={volver ?? ruta(Astro.url.pathname.startsWith(ruta('/producto/')) ? '/catalogo/' : '/')} data-regresar={!volver} class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-noche bg-white py-1.5 pl-3.5 pr-5 font-semibold hover:bg-lila-100"><Icono nombre="atras" class="size-5" /> Regresar</a>
+          <a href={volver ?? ruta(Astro.url.pathname.startsWith(ruta('/producto/')) ? '/catalogo/' : '/')} data-regresar={!volver} class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-morado bg-transparent py-1.5 pl-3.5 pr-5 font-semibold hover:bg-lila-100"><Icono nombre="atras" class="size-5" /> Regresar</a>
         </div>
       )}
       <slot />
     </main>
-    {privada ? <div class="mt-20" /> : <Personaje class="mx-auto mt-16 w-56 border-b-0! sm:w-64" />}
-    <footer class="bg-noche pb-16 text-white">
+    {enInicio ? null : privada ? <div class="mt-20" /> : <Personaje class="mx-auto mt-16 w-56 border-b-0! sm:w-64" />}
+    <footer class="bg-lila-100 pb-16">
       <div class="ancho grid gap-8 py-12 sm:grid-cols-[auto_1fr_1fr]">
         <img src={ruta('/brand/logo-160.webp')} alt="Squishgt" width="160" height="160" loading="lazy" class="size-28" />
         <nav aria-label="Pie de página">
@@ -97,7 +95,7 @@ const redes = [
         </nav>
         <div>
           <p class="font-titulo text-xl font-semibold">Entregamos en toda Guatemala</p>
-          <p class="mt-2 max-w-sm text-lila-200">Con mensajero en el departamento de Guatemala y con Forza en los demás departamentos.</p>
+          <p class="mt-2 max-w-sm text-tinta">Con mensajero en el departamento de Guatemala y con Forza en los demás departamentos.</p>
           <ul class="mt-5 flex gap-3">
             {redes.map((r) => <li><a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.nombre} class="squish grid size-13 place-items-center rounded-full bg-white text-morado"><Marca nombre={r.marca} class="size-7" /></a></li>)}
           </ul>
