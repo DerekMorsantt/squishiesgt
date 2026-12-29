@@ -370,6 +370,24 @@ test('con mensajero, la transferencia se hace al recibir', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '¿Cómo pago el envío?' })).toBeHidden();
 });
 
+test('en el teléfono, el botón para completar el pedido siempre está a la vista', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  for (const p of ['fresa-squishy', 'mango-squishy', 'kit-pasteles', 'pikachu-squishy']) {
+    await page.goto(`producto/${p}/`);
+    await page.locator('[data-agregar][data-abre]').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  }
+  await page.goto('checkout/');
+  const revisar = page.getByRole('button', { name: 'Revisar mi pedido' });
+  await expect(revisar).toBeInViewport({ ratio: 1 });
+  await page.locator('aside [data-total]').scrollIntoViewIfNeeded();
+  await expect(revisar).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('[data-checkout]')!.getBoundingClientRect().bottom + scrollY - innerHeight));
+  await expect(revisar).toBeInViewport({ ratio: 1 });
+  const [boton, resumen] = [await revisar.boundingBox(), await page.getByRole('complementary', { name: 'Tu pedido' }).boundingBox()];
+  expect(boton!.y).toBeGreaterThanOrEqual(resumen!.y + resumen!.height);
+});
+
 test('cada producto lleva a WhatsApp para pedir más información', async ({ page }) => {
   await page.goto('producto/set-kathy-kelly/');
   const boton = page.getByRole('link', { name: 'Más información por WhatsApp' });

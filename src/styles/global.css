@@ -51,6 +51,9 @@
   .boton-claro { @apply border-morado bg-transparent text-noche; }
   .boton-claro:hover { @apply bg-lila-100; }
 
+  /* El botón fijo de la compra no tapa el campo en el que se escribe. */
+  html:has([data-checkout]) { scroll-padding-bottom: 6rem; }
+
   .enlace { @apply font-semibold text-morado underline decoration-2 underline-offset-4 hover:text-uva; }
 
   /* Se aplasta al tocarlo y vuelve a su forma */

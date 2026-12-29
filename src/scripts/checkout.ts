@@ -119,6 +119,8 @@ function pintar(): void {
 function mostrar(paso: 'datos' | 'revision'): void {
   pasoDatos.hidden = paso !== 'datos';
   pasoRevision.hidden = paso !== 'revision';
+  $('[data-revisar]', raiz).hidden = paso !== 'datos';
+  confirmar.hidden = paso !== 'revision';
   titulo.textContent = paso === 'datos' ? 'Finalizar compra' : 'Revisa tu pedido';
   titulo.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });

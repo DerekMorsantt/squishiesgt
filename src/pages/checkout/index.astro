@@ -22,8 +22,8 @@ const rango = Array.from({ length: horas.hasta - horas.desde + 1 }, (_, i) => ho
       <a href={ruta('/catalogo/')} class="boton mt-5">Ver el catálogo</a>
     </div>
 
-    <div class="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_24rem]" data-contenido hidden>
-      <form novalidate data-formulario>
+    <div class="mt-8 flex flex-col gap-10 lg:grid lg:grid-cols-[1fr_24rem] lg:grid-rows-[auto_1fr] lg:items-start" data-contenido hidden>
+      <form id="datos-pedido" novalidate data-formulario>
         <div data-paso="datos" class="space-y-10">
           <section>
             <h2 class="text-2xl">Tus datos</h2>
@@ -87,7 +87,6 @@ const rango = Array.from({ length: horas.hasta - horas.desde + 1 }, (_, i) => ho
               <p data-nota-transferencia hidden></p>
             </div>
           </fieldset>
-          <button type="submit" class="boton min-h-14 w-full text-xl sm:w-auto sm:px-10">Revisar mi pedido</button>
         </div>
 
         <div data-paso="revision" hidden>
@@ -102,14 +101,11 @@ const rango = Array.from({ length: horas.hasta - horas.desde + 1 }, (_, i) => ho
           </section>
           {tienda.vistaPrevia && <p class="mt-5 rounded-2xl bg-sol/40 p-4 font-semibold" data-aviso-efectivo>Al confirmar, envíanos el detalle de tu pedido por WhatsApp para procesarlo.</p>}
           <div class="mt-6" data-robot></div>
-          <div class="flex flex-wrap gap-3">
-            <button type="button" class="boton min-h-14 grow text-xl sm:grow-0 sm:px-10" data-confirmar>Confirmar pedido</button>
-            <button type="button" class="boton boton-claro min-h-14" data-volver>Cambiar datos</button>
-          </div>
+          <button type="button" class="boton boton-claro" data-volver>Cambiar datos</button>
         </div>
       </form>
 
-      <aside class="rounded-[2rem] bg-lila-100 p-6 lg:sticky lg:top-24" aria-labelledby="titulo-resumen">
+      <aside class="rounded-[2rem] bg-lila-100 p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-labelledby="titulo-resumen">
         <div class="flex items-center justify-between">
           <h2 id="titulo-resumen" class="text-2xl">Tu pedido</h2>
           <button type="button" class="enlace min-h-11" data-abrir-carrito>Editar</button>
@@ -118,6 +114,12 @@ const rango = Array.from({ length: horas.hasta - horas.desde + 1 }, (_, i) => ho
         <dl class="mt-3 space-y-1.5 border-t-2 border-noche pt-4" aria-live="polite" data-cobro>
         </dl>
       </aside>
+
+      {/* En el teléfono queda siempre a la vista, junto al botón de WhatsApp. */}
+      <div class="sticky bottom-4 z-10 mr-[4.75rem] lg:static lg:mr-0">
+        <button type="submit" form="datos-pedido" class="boton min-h-15 w-full text-xl shadow-lg lg:w-auto lg:px-10 lg:shadow-none" data-revisar>Revisar mi pedido</button>
+        <button type="button" class="boton min-h-15 w-full text-xl shadow-lg lg:w-auto lg:px-10 lg:shadow-none" data-confirmar hidden>Confirmar pedido</button>
+      </div>
     </div>
   </div>
 </Base>
