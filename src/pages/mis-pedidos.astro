@@ -1,0 +1,20 @@
+---
+import Base from '@/layouts/Base.astro';
+import Personaje from '@/components/Personaje.astro';
+import { ruta } from '@/shared/ruta';
+---
+<Base titulo="Mis pedidos" privada volver={ruta('/')}>
+  <div class="ancho max-w-3xl pt-4" data-mis-pedidos>
+    <h1 class="text-4xl sm:text-5xl">Mis pedidos</h1>
+    <p class="mt-2 text-tinta">Aquí encuentras los pedidos que has hecho desde este dispositivo.</p>
+    <noscript><p class="mt-4 font-semibold">Activa JavaScript para ver tus pedidos.</p></noscript>
+    <p class="mt-6 font-semibold" role="alert" data-fallo hidden>No pudimos cargar tus pedidos. Revisa tu conexión y vuelve a intentarlo.</p>
+    <ul class="mt-6 space-y-4" data-lista></ul>
+    <div class="py-10 text-center" data-ninguno hidden>
+      <Personaje class="mx-auto w-60" />
+      <p class="mt-4 font-titulo text-2xl font-semibold">Todavía no tienes pedidos.</p>
+      <a href={ruta('/catalogo/')} class="boton mt-5">Ver los squishies</a>
+    </div>
+  </div>
+</Base>
+<script>import '@/scripts/mis-pedidos';</script>

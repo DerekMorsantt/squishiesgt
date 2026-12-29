@@ -1,9 +1,9 @@
-import { envios } from '@/data/tienda';
 import { precio, textoMonto } from '@/shared/dinero';
 import { camino, esperaTransferencia } from '@/shared/estados';
-import { desglose, nombreEntrega, nombreEstado, nombrePago, pagaAntes } from '@/shared/reglas';
+import { tiempoEntrega } from '@/shared/llegada';
+import { desglose, envioAparte, nombreEntrega, nombreEstado, nombrePago, pagaAntes } from '@/shared/reglas';
 import type { Pedido } from '@/shared/tipos';
-import { direccionCompleta, enlaceWhatsApp, mensajeComprobante, mensajePedido } from '@/shared/whatsapp';
+import { direccionCompleta, enlaceWhatsApp, mensajeComprobante, mensajePedido, mensajeTotal } from '@/shared/whatsapp';
 import { $, h } from './dom';
 import { buscar } from './pedidos';
 
@@ -25,14 +25,20 @@ function pintar(p: Pedido): void {
   const faltan = p.lineas.some((l) => l.precio === null);
   $('[data-cobro]', raiz).replaceChildren(...desglose(p).map((x) =>
     h('div', { class: `flex justify-between gap-4${x.clave === 'total' ? ' font-titulo text-2xl font-semibold' : ''}` },
-      h('dt', {}, x.texto), h('dd', { class: 'whitespace-nowrap', [`data-${x.clave}`]: true }, faltan && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.clave, x.monto)))));
-  poner('tiempo', ['entregado', 'cancelado', 'devuelto'].includes(p.estado) ? '' : envios.tiempos[p.entrega]);
+      h('dt', {}, x.texto), h('dd', { class: 'whitespace-nowrap', [`data-${x.clave}`]: true }, faltan && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.monto)))));
+  poner('tiempo', ['entregado', 'cancelado', 'devuelto'].includes(p.estado) ? '' : tiempoEntrega(p.entrega, new Date(p.creado)));
   poner('entrega', nombreEntrega[p.entrega]);
   poner('direccion', direccionCompleta(p));
   $(`[data-${p.metodo}]`, raiz).hidden = p.metodo === 'transferencia' ? !esperaTransferencia(p) : !['recibido', 'preparando', 'enviado', 'en-transito'].includes(p.estado);
   $<HTMLAnchorElement>('[data-enviar-pedido]', raiz).href = enlaceWhatsApp(mensajePedido(p));
   $<HTMLAnchorElement>('[data-enviar-comprobante]', raiz).href = enlaceWhatsApp(mensajeComprobante(p));
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-solo]')) el.hidden = el.dataset.solo !== (pagaAntes(p.entrega, !!p.datos.recibe) ? 'antes' : 'recibir');
+  const transfiere = esperaTransferencia(p);
+  const antes = pagaAntes(p.entrega, !!p.datos.recibe);
+  $('[data-enviar]', raiz).hidden = transfiere && antes; // el comprobante ya lleva el detalle
+  for (const el of raiz.querySelectorAll<HTMLElement>('[data-envio-aparte]')) el.hidden = !(envioAparte(p) && p.envio === null);
+  poner('monto-transferir', precio(faltan ? null : p.total));
+  $<HTMLAnchorElement>('[data-pedir-total]', raiz).href = enlaceWhatsApp(mensajeTotal(p));
   poner('titulo-transferencia', nombrePago(p.metodo, p.entrega, !!p.datos.recibe));
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-por-confirmar]')) el.hidden = !p.porConfirmar;
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-confirmado]')) el.hidden = p.porConfirmar;

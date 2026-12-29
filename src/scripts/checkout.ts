@@ -1,7 +1,8 @@
 import { envios, tienda } from '@/data/tienda';
 import { departamentos } from '@/data/guatemala';
-import { precio, quetzales, textoEnvio, textoMonto } from '@/shared/dinero';
+import { precio, quetzales, textoMonto } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, desglose, entregaPara, esCapital, nombreEntrega, nombrePago, pagaAntes, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
+import { tiempoEntrega } from '@/shared/llegada';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
 import { catalogo, guardar, leer } from './carrito';
@@ -36,7 +37,7 @@ const metodo = () => new FormData(form).get('metodo') as MetodoPago;
 
 function municipios(): void {
   const lista = departamentos[depto.value] ?? [];
-  muni.replaceChildren(h('option', { value: '' }, lista.length ? 'Seleccione una opción' : 'Primero seleccione el departamento'), ...lista.map((m) => h('option', { value: m }, m)));
+  muni.replaceChildren(h('option', { value: '' }, lista.length ? 'Selecciona una opción' : 'Primero selecciona el departamento'), ...lista.map((m) => h('option', { value: m }, m)));
 }
 
 function marcar(errores: Errores): void {
@@ -64,21 +65,27 @@ function pintar(): void {
   $('[data-entrega]', raiz).hidden = !entrega;
   if (entrega) {
     $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
-    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${textoEnvio(actual.envio)}. Entrega en moto en su domicilio. ${envios.tiempos.mensajero}` : `El costo varía según el destino. Se lo confirmaremos por WhatsApp. ${envios.tiempos.forza}`;
+    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${precio(actual.envio)}. Entrega en moto a domicilio. ${tiempoEntrega('mensajero', new Date())}` : `El costo depende del destino y te lo confirmamos por WhatsApp. ${tiempoEntrega('forza', new Date())}`;
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
   $('[data-datos-otra]', raiz).hidden = !otra.checked;
-  const permitido = !otra.checked && (!entrega || aceptaContraEntrega(entrega, actual.total));
+  const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
   const conRecargo = actual.recargo;
   actual = cotizar(leer(), articulos, entrega, metodo());
-  $('[data-nota-entrega]', raiz).textContent = permitido ? `Paga el total en efectivo cuando recibe el pedido.${conRecargo ? ` Con Forza se agrega el ${envios.recargoContraEntregaForza} % de su compra: ${quetzales(conRecargo)}.` : ''}` : otra.checked ? 'No disponible cuando recibe otra persona.' : 'No disponible para este total. Puede pagar por transferencia.';
+  $('[data-nota-entrega]', raiz).textContent = permitido ? `${otra.checked ? 'Quien recibe paga el total en efectivo.' : 'Pagas el total en efectivo cuando recibes el pedido.'}${conRecargo ? ` Con Forza se agrega el ${envios.recargoContraEntregaForza} % de su compra: ${quetzales(conRecargo)}.` : ''}` : 'No disponible para este total. Puedes pagar por transferencia.';
 
   $('[data-titulo-transferencia]', raiz).textContent = nombrePago('transferencia', entrega, otra.checked);
   $('[data-nota-transferencia]', raiz).textContent = pagaAntes(entrega, otra.checked)
-    ? `${entrega === 'forza' ? 'Le confirmamos el total, transfiere' : 'Transfiere'} a ${tienda.cuenta.banco} y enviamos al verificar el pago.`
-    : `Transfiere a ${tienda.cuenta.banco} cuando recibe el pedido.`;
+    ? `Transfieres a ${tienda.cuenta.banco}, nos envías el comprobante y preparamos tu pedido al verificar el pago.`
+    : `Transfieres a ${tienda.cuenta.banco} cuando recibes el pedido.`;
+  const transfiere = metodo() === 'transferencia';
+  $('[data-aviso-transferencia]', raiz).hidden = !transfiere;
+  $('[data-aviso-antes]', raiz).hidden = !pagaAntes(entrega, otra.checked);
+  $('[data-aviso-recibir]', raiz).hidden = pagaAntes(entrega, otra.checked);
+  const efectivo = raiz.querySelector<HTMLElement>('[data-aviso-efectivo]');
+  if (efectivo) efectivo.hidden = transfiere && pagaAntes(entrega, otra.checked);
 
   $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },
@@ -87,7 +94,7 @@ function pintar(): void {
       h('span', { class: 'font-semibold' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad)))));
   for (const lista of raiz.querySelectorAll('[data-cobro]')) {
     lista.replaceChildren(...desglose(actual).map((x) => {
-      const texto = x.clave === 'envio' && !entrega ? 'Seleccione su departamento' : actual.faltanPrecios && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.clave, x.monto);
+      const texto = x.clave === 'envio' && !entrega ? 'Selecciona tu departamento' : actual.faltanPrecios && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.monto);
       return h('div', { class: `flex justify-between gap-4${x.clave === 'total' ? ' pt-1 font-titulo text-2xl font-semibold' : ''}` },
         h('dt', {}, x.texto), h('dd', { class: x.clave === 'envio' ? 'text-right' : 'whitespace-nowrap', [`data-${x.clave}`]: true }, texto));
     }));
@@ -97,7 +104,7 @@ function pintar(): void {
 function mostrar(paso: 'datos' | 'revision'): void {
   pasoDatos.hidden = paso !== 'datos';
   pasoRevision.hidden = paso !== 'revision';
-  titulo.textContent = paso === 'datos' ? 'Finalizar compra' : 'Revise su pedido';
+  titulo.textContent = paso === 'datos' ? 'Finalizar compra' : 'Revisa tu pedido';
   titulo.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
@@ -120,7 +127,7 @@ form.addEventListener('submit', (e) => {
     ...(datos.recibe ? [['Recibe', `${datos.recibe}, ${datos.telefonoRecibe?.slice(0, 4)} ${datos.telefonoRecibe?.slice(4)}`] as [string, string]] : []),
     ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
     ['Referencias', datos.referencias],
-    ['Entrega', `${nombreEntrega[entrega]}. ${envios.tiempos[entrega]}${actual.lineas.some((l) => l.preventa) ? ' Los productos en preventa se envían cuando estén disponibles.' : ''}`],
+    ['Entrega', `${nombreEntrega[entrega]}. ${tiempoEntrega(entrega, new Date())}${actual.lineas.some((l) => l.preventa) ? ' Los productos en preventa se envían cuando estén disponibles.' : ''}`],
     ['Pago', nombrePago(metodo(), entrega, otra.checked)],
   ];
   $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
@@ -144,7 +151,7 @@ confirmar.addEventListener('click', () => {
         mostrar('datos');
       }
     })
-    .catch(() => { avisar('No pudimos crear el pedido. Revise su conexión e intente de nuevo.'); confirmar.disabled = false; });
+    .catch(() => { avisar('No pudimos crear el pedido. Revisa tu conexión e intenta de nuevo.'); confirmar.disabled = false; });
 });
 
 // Los datos sobreviven a una recarga, pero se borran al cerrar la pestaña.
@@ -167,4 +174,4 @@ try {
 
 catalogo()
   .then((c) => { articulos = c; pintar(); })
-  .catch(() => avisar('No pudimos cargar su pedido. Revise su conexión y recargue la página.'));
+  .catch(() => avisar('No pudimos cargar tu pedido. Revisa tu conexión y recarga la página.'));

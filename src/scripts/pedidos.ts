@@ -16,30 +16,54 @@ function todos(): Pedido[] {
     return Array.isArray(p) ? (p as Pedido[]).map((x) => ({ ...x, descuento: x.descuento ?? 0, recargo: x.recargo ?? 0 })) : [];
   } catch { return []; }
 }
-const escribir = (lista: Pedido[]) => localStorage.setItem(CLAVE, JSON.stringify(lista.slice(0, 20)));
+const escribir = (lista: Pedido[]) => localStorage.setItem(CLAVE, JSON.stringify(lista.slice(0, 50)));
 
 export interface Solicitud { claveUnica: string; lineas: Linea[]; datos: DatosEntrega; metodo: MetodoPago; totalVisto: number }
 export type Resultado = { ok: true; pedido: Pedido } | { ok: false; mensaje: string };
 
 const conServidor = import.meta.env.PUBLIC_SERVIDOR === '1';
-const mensajeDe = async (r: Response) => ((await r.json().catch(() => ({}))) as { mensaje?: string }).mensaje ?? 'No pudimos completar la solicitud. Intente de nuevo.';
+const mensajeDe = async (r: Response) => ((await r.json().catch(() => ({}))) as { mensaje?: string }).mensaje ?? 'No pudimos completar la solicitud. Intenta de nuevo.';
+
+/** Con servidor, este dispositivo guarda solo la referencia y la clave de cada pedido. */
+const LLAVES = 'squishiesgt:mis-pedidos';
+interface Llave { ref: string; clave: string }
+function llaves(): Llave[] {
+  try {
+    const l: unknown = JSON.parse(localStorage.getItem(LLAVES) ?? '[]');
+    return Array.isArray(l) ? l.filter((x): x is Llave => typeof x?.ref === 'string' && typeof x?.clave === 'string') : [];
+  } catch { return []; }
+}
+function recordar(p: Pedido): void {
+  const lista = [{ ref: p.referencia, clave: p.claveUnica }, ...llaves().filter((l) => l.ref !== p.referencia)];
+  try { localStorage.setItem(LLAVES, JSON.stringify(lista.slice(0, 50))); } catch { /* el pedido ya quedó registrado */ }
+}
+
+/** Pedidos hechos en este dispositivo, del más reciente al más antiguo. */
+export async function misPedidos(): Promise<Pedido[]> {
+  if (!conServidor) return todos();
+  return (await Promise.all(llaves().map((l) => buscar(l.ref, l.clave)))).filter((p) => p !== undefined);
+}
+export const muestraEstado = conServidor;
 
 export async function crear(s: Solicitud): Promise<Resultado> {
   if (conServidor) {
     const r = await fetch(ruta('/api/pedidos/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
-    return r.ok ? { ok: true, pedido: ((await r.json()) as { pedido: Pedido }).pedido } : { ok: false, mensaje: await mensajeDe(r) };
+    if (!r.ok) return { ok: false, mensaje: await mensajeDe(r) };
+    const { pedido } = (await r.json()) as { pedido: Pedido };
+    recordar(pedido);
+    return { ok: true, pedido };
   }
   const previo = todos().find((p) => p.claveUnica === s.claveUnica);
   if (previo) return { ok: true, pedido: previo };
 
   const { datos, errores } = validarDatos(s.datos);
   const entrega: Entrega | null = entregaPara(datos.departamento, datos.municipio);
-  if (Object.keys(errores).length || !entrega) return { ok: false, mensaje: 'Revise sus datos de entrega.' };
+  if (Object.keys(errores).length || !entrega) return { ok: false, mensaje: 'Revisa tus datos de entrega.' };
 
   const c = cotizar(s.lineas, await catalogo(), entrega, s.metodo);
-  if (!c.lineas.length) return { ok: false, mensaje: 'Su carrito está vacío.' };
-  if (c.avisos.length || c.total !== s.totalVisto) return { ok: false, mensaje: 'Cambió un precio o la disponibilidad. Revise su pedido otra vez.' };
-  if (s.metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total, !!datos.recibe)) return { ok: false, mensaje: 'Este pedido solo se puede pagar por transferencia.' };
+  if (!c.lineas.length) return { ok: false, mensaje: 'Tu carrito está vacío.' };
+  if (c.avisos.length || c.total !== s.totalVisto) return { ok: false, mensaje: 'Cambió un precio o la disponibilidad. Revisa tu pedido otra vez.' };
+  if (s.metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total)) return { ok: false, mensaje: 'Este pedido solo se puede pagar por transferencia.' };
 
   const pedido: Pedido = {
     referencia: nuevaReferencia(), claveUnica: s.claveUnica, creado: new Date().toISOString(),
@@ -47,7 +71,7 @@ export async function crear(s: Solicitud): Promise<Resultado> {
     entrega, metodo: s.metodo, datos, lineas: c.lineas, subtotal: c.subtotal, descuento: c.descuento, recargo: c.recargo, envio: c.envio, total: c.total,
     porConfirmar: c.faltanPrecios || c.envio === null,
   };
-  try { escribir([pedido, ...todos()]); } catch { return { ok: false, mensaje: 'Su navegador no permite guardar el pedido de prueba.' }; }
+  try { escribir([pedido, ...todos()]); } catch { return { ok: false, mensaje: 'Tu navegador no permite guardar el pedido de prueba.' }; }
   return { ok: true, pedido };
 }
 

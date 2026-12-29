@@ -16,7 +16,7 @@ const { mensaje = 'Hola, deseo información sobre los squishies.' } = Astro.prop
       <button type="button" class="grid size-11 place-items-center rounded-full hover:bg-white/15" data-cerrar-chat aria-label="Cerrar"><Icono nombre="cerrar" /></button>
     </div>
     <div class="p-4">
-      <label for="mensaje-chat" class="font-semibold">Su mensaje (puede modificarlo)</label>
+      <label for="mensaje-chat" class="font-semibold">Tu mensaje (puedes modificarlo)</label>
       <textarea id="mensaje-chat" rows="3" maxlength="500" class="campo resize-none bg-lila-100">{mensaje}</textarea>
       <a href={enlaceWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer" class="boton mt-4 w-full" data-enviar-chat><Marca nombre="whatsapp" class="size-5" /> Abrir WhatsApp</a>
     </div>

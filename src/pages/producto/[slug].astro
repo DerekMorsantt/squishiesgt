@@ -8,7 +8,7 @@ import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { imagenes, miniatura } from '@/data/articulos';
 import { productosActivos } from '@fuente';
 import { abarca, cajaSorpresa, porConfirmar, principales, tipos } from '@/data/catalogo';
-import { descuento, envios, maximoPorArticulo, tienda } from '@/data/tienda';
+import { descuento, maximoPorArticulo, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
@@ -26,9 +26,9 @@ const parecidos = activos.filter((x) => x.slug !== p.slug)
   .sort((a, b) => Number(familia.includes(b.categoria)) - Number(familia.includes(a.categoria))).slice(0, 4);
 const mostrarPrecio = (n: number | null) => (n === null ? 'Precio por confirmar' : quetzales(n));
 const consulta = `Hola, deseo información sobre el producto ${p.nombre}.`;
-const avisame = (v: Variante) => enlaceWhatsApp(`Hola, por favor avíseme cuando vuelva a haber ${[p.nombre, v.nombre].filter(Boolean).join(', ')}.`);
+const avisame = (v: Variante) => enlaceWhatsApp(`Hola, por favor avísame cuando vuelva a haber ${[p.nombre, v.nombre].filter(Boolean).join(', ')}.`);
 const pendiente = p.variantes.every(porConfirmar);
-const existencia = ({ existencias: n }: Variante) => (pendiente ? 'Consulte el precio y la disponibilidad por WhatsApp.' : n < 1 ? 'Agotado' : n <= 3 ? (n === 1 ? 'Queda 1' : `Quedan ${n}`) : 'Disponible');
+const existencia = ({ existencias: n }: Variante) => (pendiente ? 'Consulta el precio y la disponibilidad por WhatsApp.' : n < 1 ? 'Agotado' : n <= 3 ? (n === 1 ? 'Queda 1' : `Quedan ${n}`) : 'Disponible');
 const datos = {
   '@context': 'https://schema.org', '@type': 'Product', name: p.nombre, description: p.descripcion,
   image: imagenes(inicial).map((i) => new URL(i, Astro.site).href), brand: { '@type': 'Brand', name: tienda.nombre },
@@ -62,13 +62,13 @@ const datos = {
         </div>
         {p.preventa && <p class="mt-3 rounded-2xl bg-lila-200 px-4 py-3 text-lg"><strong>Preventa.</strong> Llega aproximadamente: {p.preventa}. Lo enviamos cuando esté disponible.</p>}
         <p class="mt-4 max-w-prose text-lg">{p.descripcion}</p>
-        {p.tipos.length > 0 && <p class="mt-3"><span class="font-semibold">Tipo:</span> {tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre).join(', ')}. <a class="enlace" href={ruta('/guia/')}>Conozca los tipos</a></p>}
+        {p.tipos.length > 0 && <p class="mt-3"><span class="font-semibold">Tipo:</span> {tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre).join(', ')}. <a class="enlace" href={ruta('/guia/')}>Conoce los tipos</a></p>}
         {p.suavidad && <p class="mt-1"><span class="font-semibold">Suavidad:</span> {nombreSuavidad(p.suavidad)}</p>}
         <p class="mt-1 text-tinta">{p.aviso}</p>
 
         {p.variantes.length > 1 && (<>
           {p.slug === cajaSorpresa && <div class="mt-6 max-w-md">
-            <label for="monto" class="font-semibold">Mueva la barra para elegir el monto</label>
+            <label for="monto" class="font-semibold">Mueve la barra para elegir el monto</label>
             <input id="monto" type="range" min="0" max={p.variantes.length - 1} step="1" value={p.variantes.indexOf(inicial)} class="barra mt-3" data-monto />
             <div class="flex justify-between font-titulo text-lg font-medium" aria-hidden="true">{p.variantes.map((v) => <span class="w-12 text-center">{v.nombre}</span>)}</div>
           </div>}
@@ -97,17 +97,17 @@ const datos = {
             {inicial.existencias < 1 ? 'Agotado' : 'Agregar al carrito'}
           </button>
         </div>
-        {!pendiente && <a href={avisame(inicial)} target="_blank" rel="noopener noreferrer" class="boton mt-3 min-h-14 text-xl" data-avisar hidden={inicial.existencias > 0}><Marca nombre="whatsapp" class="size-5" /> Avíseme cuando haya</a>}
+        {!pendiente && <a href={avisame(inicial)} target="_blank" rel="noopener noreferrer" class="boton mt-3 min-h-14 text-xl" data-avisar hidden={inicial.existencias > 0}><Marca nombre="whatsapp" class="size-5" /> Avísame cuando haya</a>}
         {inicial.precio === null && <a href={enlaceWhatsApp(consulta)} target="_blank" rel="noopener noreferrer" class={pendiente ? 'boton mt-3 min-h-14 gap-2 text-xl' : 'enlace mt-4 inline-flex min-h-11 items-center gap-2'}><Marca nombre="whatsapp" class="size-5" /> {pendiente ? 'Consultar por WhatsApp' : 'Consultar precio por WhatsApp'}</a>}
         <div class="mt-6 border-t-2 border-lila-200 pt-5 text-tinta">
-          <p>Mensajero en el departamento de Guatemala{envios.gratisDesde.mensajero !== null && `, gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero)}`}. Forza en los demás departamentos.</p>
+          <p>Mensajero en el departamento de Guatemala y Forza en los demás departamentos.</p>
           <p class="mt-1">{descuento.porcentaje} % de descuento al llevar {descuento.desde} squishies o más, iguales o distintos.</p>
-          <p class="mt-1">Paga en efectivo al recibir, o por transferencia. <a href={ruta('/envios-y-pagos/')} class="enlace">Ver detalles</a></p>
+          <p class="mt-1">Pagas en efectivo al recibir, o por transferencia. <a href={ruta('/envios-y-pagos/')} class="enlace">Ver detalles</a></p>
         </div>
       </div>
     </div>
     <Opiniones producto={p} />
-    <h2 class="mt-20 text-3xl">También le puede interesar</h2>
+    <h2 class="mt-20 text-3xl">También te puede interesar</h2>
     <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
       {parecidos.map((x) => <TarjetaProducto producto={x} />)}
     </div>

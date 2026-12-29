@@ -39,7 +39,7 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await expect(page.locator('aside [data-total]')).toHaveText('Q80');
 
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
-  await expect(page.getByText('Seleccione su zona.')).toBeVisible();
+  await expect(page.getByText('Selecciona tu zona.')).toBeVisible();
   await expect(page.locator('#zona')).toBeFocused();
   await page.locator('#zona').selectOption('10');
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
@@ -81,20 +81,26 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
   await expect(page.locator('aside [data-envio]')).toHaveText('Por confirmar');
   await expect(page.locator('#zona')).toBeHidden();
-  await expect(page.locator('[data-nota-transferencia]')).toContainText('enviamos al verificar el pago');
+  await expect(page.locator('[data-nota-transferencia]')).toContainText('preparamos tu pedido al verificar el pago');
   await page.getByText('Transferencia antes del envío').click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  const aviso = page.locator('[data-aviso-transferencia]');
+  await expect(aviso).toContainText('enviarnos el comprobante de pago');
+  await expect(aviso).toContainText('Monetaria 7176943137');
+  await expect(page.locator('[data-aviso-efectivo]')).toBeHidden();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
   await expect(page.getByRole('heading', { name: 'Transferencia antes del envío' })).toBeVisible();
-
-  await expect(page.getByText('Enviamos su pedido al verificar el pago.')).toBeVisible();
-  await expect(page.getByText('Cuando reciba su pedido, transfiera')).toBeHidden();
+  await expect(page.locator('[data-monto-transferir]')).toHaveText('Q75');
+  await expect(page.getByText('Al recibir tu pedido, transfiere')).toBeHidden();
+  await expect(page.getByText('El comprobante es obligatorio.')).toBeVisible();
+  await expect(page.locator('[data-enviar]')).toBeHidden();
+  await expect(page.getByRole('heading', { name: '¿Cómo pago el envío?' })).toBeVisible();
+  expect(new URL(await page.getByRole('link', { name: 'Solicitar total con envío' }).getAttribute('href') ?? '').searchParams.get('text')).toContain('deseo conocer el total con envío de mi pedido SQ-');
   await expect(page.locator('[data-transferencia]')).toContainText('Monetaria 7176943137');
-  await expect(page.locator('[data-transferencia]')).toContainText('5459 9422');
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
   const enlace = new URL(await page.getByRole('link', { name: 'Enviar comprobante' }).getAttribute('href') ?? '');
   expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
-  expect(enlace.searchParams.get('text')).toMatch(/^Hola, adjunto el comprobante de mi pedido SQ-\w+\.$/);
+  expect(enlace.searchParams.get('text')).toMatch(/^Hola, adjunto el comprobante de pago de mi pedido SQ-\w+\.\n\n• 1 × Vaca Pinch Toy/);
   await expect(page.locator('[aria-current="step"]')).toHaveText('Pedido recibido');
   await expect(page.locator('[data-pasos] li')).toHaveText(['Pedido recibido', 'Pago confirmado', 'Preparando pedido', 'Enviado', 'En tránsito', 'Entregado']);
 });
@@ -110,7 +116,7 @@ test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) =
   await expect(page.locator('[data-avisos]')).toContainText('ya no está disponible');
   await expect(page.locator('[data-subtotal]')).toHaveText('Q150');
   await page.getByRole('button', { name: 'Eliminar Vaca Pinch Toy' }).click();
-  await expect(page.getByText('Su carrito está vacío')).toBeVisible();
+  await expect(page.getByText('Tu carrito está vacío')).toBeVisible();
 });
 
 test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page }) => {
@@ -190,7 +196,7 @@ test('menú con Inicio y botón Regresar', async ({ page }) => {
 test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ page }) => {
   await page.goto('producto/cerezas-squishy/');
   await page.getByRole('link', { name: 'Escribir por WhatsApp' }).click();
-  const texto = page.getByLabel('Su mensaje');
+  const texto = page.getByLabel('Tu mensaje');
   await expect(texto).toHaveValue(/Cerezas Squishy/);
   await texto.fill('Hola & gracias');
   await expect(page.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute('href', 'https://wa.me/50254599422?text=Hola%20%26%20gracias');
@@ -198,7 +204,7 @@ test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ p
   await expect(texto).toBeHidden();
 });
 
-for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/oso-gummy-bear/', 'envios-y-pagos/', 'preguntas/', 'checkout/', 'pedido/?ref=nada']) {
+for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/oso-gummy-bear/', 'envios-y-pagos/', 'preguntas/', 'checkout/', 'pedido/?ref=nada', 'mis-pedidos/', 'guia/', 'test/']) {
   test(`cabe en pantalla: /${ruta}`, async ({ page }) => {
     await page.goto(ruta);
     await expect(page.locator('h1:visible, [data-vacio]:visible').first()).toBeVisible();
@@ -257,11 +263,11 @@ test('la nube parpadea en la portada y en las demás páginas', async ({ page })
 
 test('la portada muestra los más vendidos y los nuevos; las clasificaciones están en el catálogo', async ({ page }) => {
   await page.goto('');
-  await expect(page.getByRole('heading', { level: 2 }).filter({ visible: true })).toHaveText(['Los más vendidos', 'Nuevos', 'Caja sorpresa', 'Entrega y pago']);
+  await expect(page.getByRole('heading', { level: 2 }).filter({ visible: true })).toHaveText(['¿Aún no sabes qué squishy elegir?', 'Los más vendidos', 'Nuevos', 'Cada squishy se siente distinto', 'Caja sorpresa', 'Entrega y pago']);
   const vendidos = page.locator('section', { has: page.getByRole('heading', { name: 'Los más vendidos' }) });
   await expect(vendidos.getByRole('article')).toHaveCount(4);
   await expect(page.locator('main [data-producto]')).toHaveCount(8);
-  await expect(page.locator('header nav:visible a')).toHaveText(['Inicio', 'Catálogo', 'Envíos y pagos']);
+  await expect(page.locator('header nav:visible a')).toHaveText(['Inicio', 'Catálogo', 'Envíos y pagos', 'Mis pedidos']);
   await vendidos.getByRole('button', { name: 'Agregar Vaca Pinch Toy al carrito' }).click();
   await expect(page.locator('[data-unidades]')).toHaveText('1');
   await page.goto('catalogo/');
@@ -285,8 +291,9 @@ test('con mensajero, la transferencia se hace al recibir', async ({ page }) => {
   await page.getByText('Transferencia al recibir').click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
-  await expect(page.getByText('Cuando reciba su pedido, transfiera')).toBeVisible();
-  await expect(page.getByText('Enviamos su pedido al verificar el pago.')).toBeHidden();
+  await expect(page.getByText('Al recibir tu pedido, transfiere')).toBeVisible();
+  await expect(page.locator('[data-enviar]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cómo pago el envío?' })).toBeHidden();
 });
 
 test('deja una opinión por WhatsApp sin crear cuenta', async ({ page, context }) => {
@@ -294,10 +301,10 @@ test('deja una opinión por WhatsApp sin crear cuenta', async ({ page, context }
   await page.goto('producto/vaca-pinch-toy/');
   const enviar = page.getByRole('button', { name: 'Enviar por WhatsApp' });
   await enviar.click();
-  await expect(page.locator('[data-error-opinion]')).toHaveText('Seleccione de una a cinco estrellas.');
+  await expect(page.locator('[data-error-opinion]')).toHaveText('Selecciona de una a cinco estrellas.');
   await page.locator('label[for="estrella-4"]').click();
-  await page.getByLabel('Su nombre').fill('Ana');
-  await page.getByLabel('Su comentario').fill('Muy suave.');
+  await page.getByLabel('Tu nombre').fill('Ana');
+  await page.getByLabel('Tu comentario').fill('Muy suave.');
   const [chat] = await Promise.all([context.waitForEvent('page'), enviar.click()]);
   await chat.waitForURL(/wa\.me/);
   expect(new URL(chat.url()).searchParams.get('text')).toBe('Hola, esta es mi opinión sobre Vaca Pinch Toy.\n\n4 de 5 estrellas\nMuy suave.\n\nAna');
@@ -357,7 +364,7 @@ test('la flecha invita a estirar a Zoe y se quita al hacerlo', async ({ page }) 
   await page.goto('');
   const pista = page.locator('[data-pista]');
   await expect(pista).toBeVisible();
-  await expect(pista).toContainText('Apriéteme');
+  await expect(pista).toContainText('Apriétame');
   const r = (await page.locator('[data-nube]').boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height * 0.4);
   await page.mouse.down();
@@ -365,31 +372,71 @@ test('la flecha invita a estirar a Zoe y se quita al hacerlo', async ({ page }) 
   await page.mouse.up();
 });
 
-test('el carrito sugiere productos y avisa cuánto falta para el envío gratis', async ({ page }) => {
+test('el carrito sugiere productos y el envío nunca es gratis', async ({ page }) => {
   await page.goto('producto/barra-de-chocolate-squishy/');
-  await page.locator('[data-cantidad]').fill('8');
+  await page.locator('[data-cantidad]').fill('9');
   await page.locator('[data-cantidad]').blur();
   await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
   const cajon = page.getByRole('dialog');
-  await expect(cajon.locator('[data-gratis-texto]')).toContainText('Con un producto más');
   // Lo sugerido se agrega de uno en uno, sin usar la cantidad de la página.
   await cajon.locator('[data-sugerencias] button').first().click();
   await expect(cajon.locator('[data-lineas] > li')).toHaveCount(2);
   await expect(cajon.locator('[data-lineas] > li').nth(1).locator('.min-w-6')).toHaveText('1');
-  await expect(cajon.locator('[data-gratis-texto]')).toHaveText('Su envío es gratis en el departamento de Guatemala.');
   await cajon.getByRole('link', { name: 'Finalizar compra' }).click();
   await page.getByLabel('Departamento').selectOption('Guatemala');
-  await expect(page.locator('aside [data-envio]')).toHaveText('Gratis');
-  await page.getByLabel('Departamento').selectOption('Petén');
-  await expect(page.locator('aside [data-envio]')).not.toHaveText('Gratis');
+  await expect(page.locator('aside [data-envio]')).toHaveText('Q30');
+  for (const r of ['', 'envios-y-pagos/', 'preguntas/', 'producto/fresa-squishy/']) {
+    await page.goto(r);
+    expect(await page.locator('body').textContent()).not.toMatch(/gratis/i);
+  }
 });
 
-test('un pedido para otra persona se paga antes y lleva sus datos', async ({ page }) => {
+test('la tienda trata de tú', async ({ page }) => {
+  for (const r of ['', 'catalogo/', 'producto/fresa-squishy/', 'producto/caja-sorpresa/', 'checkout/', 'pedido/?ref=nada', 'mis-pedidos/', 'envios-y-pagos/', 'preguntas/', 'guia/', 'test/', 'favoritos/']) {
+    await page.goto(r);
+    expect(await page.locator('body').textContent(), r).not.toMatch(/\b(usted|elija|seleccione|escriba|revise|envíenos|escríbanos|avíseme|responda|apriete|desea pagar|le recomendamos|su carrito|su pedido)\b/i);
+  }
+});
+
+test('el tiempo de Forza cambia según el día', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-07T18:00:00Z')); // jueves
+  await page.goto('');
+  await expect(page.locator('[data-tiempo-forza]')).toHaveText('Entrega estimada: lunes o martes.');
+  await page.clock.setFixedTime(new Date('2027-01-05T18:00:00Z')); // martes
+  await page.goto('envios-y-pagos/');
+  await expect(page.locator('[data-tiempo-forza]')).toHaveText('Tiempo estimado de entrega: 2 días.');
+});
+
+test('Mis pedidos guarda los anteriores', async ({ page }) => {
+  await page.goto('mis-pedidos/');
+  // El menú completo se ve sin deslizarlo, también en teléfonos angostos.
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const r = (await page.locator('header nav:visible a').last().boundingBox())!;
+    expect(r.x + r.width).toBeLessThanOrEqual(width);
+  }
+  await expect(page.getByText('Todavía no tienes pedidos.')).toBeVisible();
+  await agregar(page, 'vaca-pinch-toy');
+  await page.getByRole('link', { name: 'Finalizar compra' }).click();
+  await llenar(page, 'Guatemala', 'Mixco');
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.locator('[data-referencia]').first()).toHaveText(/^SQ-/);
+  const codigo = await page.locator('[data-referencia]').first().textContent();
+  await page.locator('main').getByRole('link', { name: 'Mis pedidos' }).click();
+  await expect(page.getByRole('heading', { name: codigo! })).toBeVisible();
+  await expect(page.locator('[data-lista]')).toContainText('1 producto. Total: Q105');
+  await page.getByRole('link', { name: `Ver el pedido ${codigo}` }).click();
+  await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
+});
+
+test('un pedido para otra persona lleva sus datos y admite efectivo', async ({ page }) => {
   await agregar(page, 'vaca-pinch-toy');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Guatemala', 'Mixco');
   await page.getByLabel('Lo recibe otra persona').check();
-  await expect(page.locator('input[value="contra-entrega"]')).toBeDisabled();
+  await expect(page.locator('input[value="contra-entrega"]')).toBeEnabled();
+  await expect(page.locator('[data-nota-entrega]')).toContainText('Quien recibe paga');
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.locator('#error-recibe')).toBeVisible();
   await page.getByLabel('Nombre de quien recibe').fill('Luis Pérez');
@@ -400,7 +447,8 @@ test('un pedido para otra persona se paga antes y lleva sus datos', async ({ pag
   await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
   const texto = new URL(await page.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') ?? '').searchParams.get('text');
   expect(texto).toContain('Recibe: Luis Pérez');
-  expect(texto).toContain('sin mostrar el precio');
+  expect(texto).toContain('Pago: Efectivo al recibir');
+  expect(texto).not.toContain('sin mostrar el precio');
 });
 
 test('los favoritos se guardan y el filtro de precio funciona', async ({ page }) => {
@@ -416,7 +464,7 @@ test('los favoritos se guardan y el filtro de precio funciona', async ({ page })
   await page.goto('favoritos/');
   await expect(page.locator('[data-producto]:visible')).toHaveCount(1);
   await page.getByRole('button', { name: 'Guardar Vaca Pinch Toy en favoritos' }).click();
-  await expect(page.getByText('Todavía no tiene favoritos')).toBeVisible();
+  await expect(page.getByText('Todavía no tienes favoritos')).toBeVisible();
 });
 
 test('el test recomienda según las respuestas y la guía lleva al catálogo', async ({ page }) => {
@@ -425,7 +473,7 @@ test('el test recomienda según las respuestas y la guía lleva al catálogo', a
   await page.getByText('Animales', { exact: true }).click();
   await page.getByText('Hasta Q75').click();
   await page.getByRole('button', { name: 'Ver mi resultado' }).click();
-  await expect(page.locator('[data-titulo-resultado]')).toContainText('con usted');
+  await expect(page.locator('[data-titulo-resultado]')).toContainText('contigo');
   await expect(page.locator('[data-slug="vaca-pinch-toy"]')).toBeVisible();
   await page.goto('guia/');
   await page.getByRole('link', { name: 'Ver squishies de tipo NeeDoh' }).click();
@@ -434,7 +482,7 @@ test('el test recomienda según las respuestas y la guía lleva al catálogo', a
 
 test('la caja sorpresa cambia de precio al mover la barra', async ({ page, hasTouch }) => {
   await page.goto('');
-  await page.getByRole('link', { name: 'Elegir mi caja' }).click();
+  await page.getByRole('link', { name: 'Quiero mi caja' }).click();
   const barra = page.getByRole('slider');
   const precio = page.locator('p[data-precio]');
   await expect(precio).toHaveText('Q50');
@@ -470,13 +518,13 @@ test('5 % desde 4 squishies y 4 % por Forza contra entrega, detallados antes de 
   await page.locator('[data-cantidad]').blur();
   await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
   const cajon = page.getByRole('dialog');
-  await expect(cajon.locator('[data-promocion]')).toContainText('Agregue 1 squishy más');
+  await expect(cajon.locator('[data-promocion]')).toContainText('Agrega 1 squishy más');
   await cajon.getByRole('button', { name: /Agregar una unidad/ }).click();
   await expect(cajon.locator('[data-monto-descuento]')).toHaveText('−Q5');
   await expect(cajon.locator('[data-subtotal]')).toHaveText('Q95');
   await cajon.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
-  await expect(page.locator('[data-entrega-detalle]')).toContainText('jueves o viernes, llega el lunes o martes');
+  await expect(page.locator('[data-entrega-detalle]')).toContainText(/2 días|lunes o martes/);
   await expect(page.locator('[data-nota-entrega]')).toContainText('4 % de su compra: Q3.80');
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   const cobro = page.locator('[data-paso="revision"] [data-cobro]');

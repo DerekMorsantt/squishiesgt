@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { cambiosPermitidos, camino } from '@/shared/estados';
 import { aCsv } from '@/shared/exportar';
-import { aceptaContraEntrega, cotizar } from '@/shared/reglas';
+import { cotizar } from '@/shared/reglas';
 import type { Articulo, Pedido } from '@/shared/tipos';
 import { resumirVentas } from '@/shared/ventas';
-import { llegadaForza } from '@/shared/llegada';
+import { llegadaForza, tiempoEntrega } from '@/shared/llegada';
 import { mensajeEstado } from '@/shared/whatsapp';
 
 const catalogo = new Map<string, Articulo>([['a', { id: 'a', slug: 'a', nombre: 'A', variante: '', precio: 5000, existencias: 9, imagen: '' }]]);
@@ -14,18 +14,17 @@ const pedido: Pedido = {
   lineas: [{ id: 'a', nombre: 'A', variante: '', imagen: '', precio: 5000, cantidad: 1 }], subtotal: 5000, descuento: 0, recargo: 0, envio: 4000, total: 9000, porConfirmar: false,
 };
 
-describe('envío gratis', () => {
-  it('es para compras mayores a Q200, solo con mensajero', () => {
+describe('envío', () => {
+  it('cuesta lo mismo sin importar el monto de la compra', () => {
     const con = (n: number, e: 'mensajero' | 'forza') => cotizar([{ id: 'a', cantidad: n }], catalogo, e).envio;
-    expect(con(4, 'mensajero')).toBe(3000); // Q200 exactos
-    expect(con(5, 'mensajero')).toBe(0);
-    expect(con(5, 'forza')).toBeNull();
+    expect([con(1, 'mensajero'), con(9, 'mensajero')]).toEqual([3000, 3000]);
+    expect(con(9, 'forza')).toBeNull();
   });
 });
 
 describe('pedido para otra persona', () => {
-  it('se paga antes de enviarlo', () => {
-    expect(aceptaContraEntrega('mensajero', 100, true)).toBe(false);
+  it('con transferencia se paga antes; con efectivo, al recibir', () => {
+    expect(cambiosPermitidos({ ...pedido, metodo: 'contra-entrega', datos: { ...pedido.datos, recibe: 'Luis Pérez' } })).toContain('preparando');
     const p = { ...pedido, entrega: 'mensajero' as const, datos: { ...pedido.datos, recibe: 'Luis Pérez' } };
     expect(cambiosPermitidos(p)).toEqual(['pago-confirmado', 'cancelado']);
     expect(camino(p)[1]).toBe('pago-confirmado');
@@ -63,6 +62,12 @@ describe('descuento, recargo y tiempos', () => {
     expect(q(4, 'forza', 'contra-entrega')).toMatchObject({ recargo: 760, total: 19_760 });
     expect(q(4, 'forza', 'transferencia').recargo).toBe(0);
     expect(q(4, 'mensajero', 'contra-entrega').recargo).toBe(0);
+  });
+  it('dice lunes o martes solo si el pedido se hace jueves o viernes', () => {
+    const forza = (d: string) => tiempoEntrega('forza', new Date(d));
+    for (const d of ['2027-01-07T18:00:00Z', '2027-01-08T18:00:00Z', '2027-01-09T03:00:00Z']) expect(forza(d)).toBe('Entrega estimada: lunes o martes.');
+    for (const d of ['2027-01-07T03:00:00Z', '2027-01-06T18:00:00Z', '2027-01-09T18:00:00Z', '2027-01-10T18:00:00Z']) expect(forza(d)).toBe('Tiempo estimado de entrega: 2 días.');
+    expect(tiempoEntrega('mensajero', new Date('2027-01-07T18:00:00Z'))).toContain('de 1 a 2 días');
   });
   it('calcula cuándo llega Forza', () => {
     const el = (d: string) => llegadaForza(new Date(`${d}T18:00:00Z`));

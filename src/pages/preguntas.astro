@@ -1,32 +1,34 @@
 ---
 import Base from '@/layouts/Base.astro';
+import TiempoForza from '@/components/TiempoForza.astro';
 import Marca from '@/components/Marca.astro';
 import { descuento, envios, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
 const moto = quetzales(envios.tarifas.mensajero ?? 0);
-const gratis = quetzales(envios.gratisDesde.mensajero ?? 0);
-const grupos = [
+const grupos: { titulo: string; preguntas: { p: string; r: string; forza?: boolean }[] }[] = [
   { titulo: 'Compras', preguntas: [
-    ['¿Cómo hago un pedido?', tienda.vistaPrevia ? 'Agregue sus squishies al carrito, escriba su dirección y elija cómo desea pagar. Al final, envíenos el pedido por WhatsApp con el botón que aparece en pantalla.' : 'Agregue sus squishies al carrito, escriba su dirección, elija cómo desea pagar y confirme.'],
-    ['¿Hay descuento por llevar varios?', `Sí. Con ${descuento.desde} squishies o más, iguales o distintos, obtiene ${descuento.porcentaje} % de descuento en el total de sus productos.`],
-    ['¿Qué es la caja sorpresa?', 'Usted elige el monto con una barra, de Q50 a Q200, y nosotros escogemos los squishies.'],
-    ['¿Necesito crear una cuenta?', 'No. Puede comprar sin registrarse.'],
-    ['¿Qué hago si un producto está agotado?', 'En la página del producto, use el botón «Avíseme cuando haya». Le escribiremos por WhatsApp cuando vuelva.'],
+    { p: '¿Cómo hago un pedido?', r: tienda.vistaPrevia ? 'Agrega tus squishies al carrito, escribe tu dirección y elige cómo deseas pagar. Al final, envíanos el pedido por WhatsApp con el botón que aparece en pantalla.' : 'Agrega tus squishies al carrito, escribe tu dirección, elige cómo deseas pagar y confirma.' },
+    { p: '¿Hay descuento por llevar varios?', r: `Sí. Con ${descuento.desde} squishies o más, iguales o distintos, obtienes ${descuento.porcentaje} % de descuento en el total de tus productos.` },
+    { p: '¿Qué es la caja sorpresa?', r: 'Una caja llena de squishies secretos. Mueve la barra para elegir el monto, de Q50 a Q200, y descubre qué te tocó cuando la abras.' },
+    { p: '¿Necesito crear una cuenta?', r: 'No. Puedes comprar sin registrarte.' },
+    { p: '¿Qué hago si un producto está agotado?', r: 'En la página del producto, usa el botón «Avísame cuando haya». Te escribiremos por WhatsApp cuando vuelva.' },
   ] },
   { titulo: 'Entrega y pago', preguntas: [
-    ['¿Dónde entregan?', 'En todo el país. En el departamento de Guatemala entregamos en moto y en los demás departamentos enviamos por Forza Delivery.'],
-    ['¿Cuánto cuesta el envío?', `En el departamento de Guatemala cuesta ${moto} y es gratis si sus productos suman más de ${gratis}. En los demás varía según el destino y se lo confirmamos por WhatsApp antes de enviar.`],
-    ['¿Cuánto tarda la entrega?', `En el departamento de Guatemala: ${envios.tiempos.mensajero.toLowerCase()} En los demás departamentos: ${envios.tiempos.forza.toLowerCase().replace('. si', '. Si')}`],
-    ['¿Cómo puedo pagar?', 'En efectivo al recibir o por transferencia bancaria. Con mensajero, la transferencia se hace al recibir. Con Forza, se hace antes del envío.'],
-    ['¿Hay algún recargo?', `Solo si paga en efectivo al recibir con Forza: se agrega el ${envios.recargoContraEntregaForza} % del total de su compra. Verá el monto antes de confirmar. Por transferencia no hay recargo.`],
-    ['¿Cómo consulto mi pedido?', 'Escríbanos por WhatsApp con su número de referencia, que empieza con SQ. Si su envío va por Forza, le daremos un número de guía para rastrearlo en su página.'],
-    ['¿Puedo enviarlo a otra persona?', 'Sí. Al comprar, marque «Lo recibe otra persona» y escriba sus datos. Enviamos el paquete sin mostrar el precio y el pago se hace por transferencia, antes del envío.'],
+    { p: '¿Dónde entregan?', r: 'En todo el país. En el departamento de Guatemala entregamos en moto y en los demás departamentos enviamos por Forza Delivery.' },
+    { p: '¿Cuánto cuesta el envío?', r: `En el departamento de Guatemala cuesta ${moto}. En los demás depende del destino y te lo confirmamos por WhatsApp.` },
+    { p: '¿Cuánto tarda la entrega?', r: 'En el departamento de Guatemala, de 1 a 2 días. En los demás departamentos enviamos por Forza.', forza: true },
+    { p: '¿Cómo puedo pagar?', r: 'En efectivo al recibir o por transferencia bancaria. Con mensajero, la transferencia se hace al recibir. Con Forza, se hace antes del envío.' },
+    { p: '¿Es obligatorio enviar el comprobante?', r: 'Sí. Si pagas por transferencia, envíanos por WhatsApp el código de tu pedido y el comprobante de pago.' },
+    { p: '¿Cómo pago el envío por Forza?', r: 'Si pagas por transferencia, puedes pagar el envío cuando llegue tu paquete o transferirlo. Si prefieres un solo pago, pídenos el total con envío antes de transferir.' },
+    { p: '¿Hay algún recargo?', r: `Solo si eliges pago contra entrega con Forza: se agrega el ${envios.recargoContraEntregaForza} % sobre el total de tu compra. Verás el monto antes de confirmar. Con transferencia no hay recargo.` },
+    { p: '¿Cómo consulto mi pedido?', r: 'En «Mis pedidos» encuentras los que has hecho desde tu dispositivo. También puedes escribirnos por WhatsApp con tu código, que empieza con SQ. Si tu envío va por Forza, te daremos un número de guía para rastrearlo en su página.' },
+    { p: '¿Puedo enviarlo a otra persona?', r: 'Sí. Al comprar, marca «Lo recibe otra persona» y escribe sus datos. Si pagas por transferencia, enviamos el paquete sin mostrar el precio. Si eliges efectivo, paga quien recibe.' },
   ] },
   { titulo: 'Cambios y devoluciones', preguntas: [
-    ['¿Qué hago si mi pedido llega dañado o equivocado?', 'Escríbanos por WhatsApp con su número de referencia y una foto del producto y su empaque. Revisaremos su caso y le indicaremos cómo resolverlo.'],
-    ['¿Puedo cambiar o cancelar mi pedido?', 'Escríbanos lo antes posible. Si todavía no lo hemos enviado, podemos cambiarlo o cancelarlo.'],
+    { p: '¿Qué hago si mi pedido llega dañado o equivocado?', r: 'Escríbenos por WhatsApp con el código de tu pedido y una foto del producto y su empaque. Revisaremos tu caso y te indicaremos cómo resolverlo.' },
+    { p: '¿Puedo cambiar o cancelar mi pedido?', r: 'Escríbenos lo antes posible. Si todavía no lo hemos enviado, podemos cambiarlo o cancelarlo.' },
   ] },
 ];
 ---
@@ -37,7 +39,7 @@ const grupos = [
       <section class="mt-10 max-w-3xl">
         <h2 class="text-2xl">{g.titulo}</h2>
         <div class="mt-3 divide-y-2 divide-lila-200 border-y-2 border-lila-200">
-          {g.preguntas.map(([pregunta, respuesta]) => <details class="group"><summary class="flex min-h-14 items-center justify-between gap-4 py-3 text-lg font-semibold marker:content-none">{pregunta}<span class="font-titulo text-2xl text-orquidea transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary><p class="max-w-prose pb-5 text-lg text-tinta">{respuesta}</p></details>)}
+          {g.preguntas.map(({ p, r, forza }) => <details class="group"><summary class="flex min-h-14 items-center justify-between gap-4 py-3 text-lg font-semibold marker:content-none">{p}<span class="font-titulo text-2xl text-orquidea transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary><p class="max-w-prose pb-5 text-lg text-tinta">{r}{forza && <> <TiempoForza /></>}</p></details>)}
         </div>
       </section>
     ))}

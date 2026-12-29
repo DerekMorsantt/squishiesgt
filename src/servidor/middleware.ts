@@ -26,8 +26,8 @@ export const onRequest = defineMiddleware(async (contexto, seguir) => {
     // El detalle queda en el registro privado; al visitante no se le muestra.
     console.error('Error en', routePattern, e);
     original = url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin/api/')
-      ? falla('Tuvimos un problema. Intente de nuevo en un momento.', 500)
-      : new Response('Tuvimos un problema. Intente de nuevo en un momento.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      ? falla('Tuvimos un problema. Intenta de nuevo en un momento.', 500)
+      : new Response('Tuvimos un problema. Intenta de nuevo en un momento.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   const r = new Response(original.body, original);
   r.headers.set('X-Content-Type-Options', 'nosniff');

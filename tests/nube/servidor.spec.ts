@@ -125,24 +125,25 @@ test.describe('pedidos', () => {
     expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4') })).status()).toBe(409);
   });
 
-  test('con Forza no se prepara hasta indicar el costo y verificar el pago', async ({ request }) => {
+  test('con Forza no se prepara sin pago, y el envío puede pagarse al recibir', async ({ request }) => {
     const { pedido } = await (await pedir(request, { metodo: 'transferencia', totalVisto: 2500, datos: { ...datos, departamento: 'Sacatepéquez', municipio: 'Antigua Guatemala', zona: '' } })).json();
     const headers = await comoAdmin();
     const enviar = (data: unknown) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data });
     expect((await enviar({ estado: 'preparando' })).status()).toBe(409); // primero se paga
-    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(409); // y antes, el total
+    expect((await enviar({ envio: null, guia: 'GT-0' })).status()).toBe(200); // el cliente paga el envío a Forza
+    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(200);
     expect((await enviar({ envio: -5 })).status()).toBe(400);
     expect((await enviar({ envio: 4000, guia: 'GT-1' })).status()).toBe(200);
-    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(200);
+    expect((await enviar({ envio: null })).status()).toBe(400); // un costo ya registrado no se borra
     expect((await enviar({ estado: 'preparando' })).status()).toBe(200);
     const visto = (await (await request.get(`api/pedidos/${pedido.referencia}/`, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido;
     expect(visto).toMatchObject({ total: 6500, porConfirmar: false, guia: 'GT-1' });
   });
 
-  test('un pedido para otra persona exige sus datos y pago previo', async ({ request }) => {
+  test('un pedido para otra persona exige sus datos y admite efectivo o pago previo', async ({ request }) => {
     const otra = { ...datos, recibe: 'Luis Pérez', telefonoRecibe: '4444 1234' };
     expect((await pedir(request, { datos: { ...datos, recibe: '', telefonoRecibe: '' }, metodo: 'transferencia' })).status()).toBe(400);
-    expect((await pedir(request, { datos: otra })).status()).toBe(400); // efectivo mostraría el precio
+    expect((await pedir(request, { datos: otra, lineas: [{ id: 'queso-squishy', cantidad: 1 }] })).status()).toBe(201);
     const { pedido } = await (await pedir(request, { datos: otra, metodo: 'transferencia' })).json();
     expect(pedido.datos).toMatchObject({ recibe: 'Luis Pérez', telefonoRecibe: '44441234' });
     const headers = await comoAdmin();
@@ -258,9 +259,14 @@ test.describe('panel en el celular', () => {
     await cliente.getByRole('button', { name: /revisar/i }).click();
     await cliente.getByRole('button', { name: /confirmar/i }).click();
     await expect(cliente).toHaveURL(/\/pedido\/\?ref=SQ-/);
-    await expect(cliente.getByRole('heading', { name: 'Recibimos su pedido' })).toBeVisible();
+    await expect(cliente.getByRole('heading', { name: 'Recibimos tu pedido' })).toBeVisible();
     await expect(cliente.getByText('vista previa', { exact: false })).toHaveCount(0);
     const referencia = new URL(cliente.url()).searchParams.get('ref')!;
+    await cliente.goto('/mis-pedidos/');
+    await expect(cliente.getByRole('heading', { name: referencia })).toBeVisible();
+    await expect(cliente.getByRole('listitem').filter({ hasText: referencia })).toContainText('Pedido recibido');
+    expect(await cliente.evaluate(() => JSON.stringify(localStorage))).not.toContain('5a avenida');
+    await cliente.getByRole('link', { name: `Ver el pedido ${referencia}` }).click();
 
     await page.goto('admin/');
     await page.getByRole('link', { name: referencia }).click();
@@ -294,8 +300,8 @@ test.describe('panel en el celular', () => {
     const cliente = await contexto.newPage();
     await cliente.goto('/producto/cerezas-squishy/');
     await cliente.locator('label[for="estrella-5"]').click();
-    await cliente.getByLabel('Su nombre').fill('Lucía');
-    await cliente.getByLabel('Su comentario').fill('<b>Muy suaves</b>');
+    await cliente.getByLabel('Tu nombre').fill('Lucía');
+    await cliente.getByLabel('Tu comentario').fill('<b>Muy suaves</b>');
     await cliente.getByLabel('Foto (opcional)').setInputFiles('public/brand/personaje.webp');
     await cliente.getByRole('button', { name: 'Enviar comentario' }).click();
     await expect(cliente.getByText('Lo publicaremos después de revisarlo.')).toBeVisible();
@@ -339,11 +345,11 @@ test.describe('panel en el celular', () => {
     expect([parte.status(), await parte.text(), parte.headers()['content-range']]).toEqual([206, 'ftyp', `bytes 4-7/${contenido.length}`]);
     expect((await request.get(video, { headers: { Range: 'bytes=999-' } })).status()).toBe(416);
     expect(await (await request.get(video)).text()).toContain('+00.0000-000.0000/');
-    const avisar = page.getByRole('link', { name: 'Avíseme cuando haya' });
+    const avisar = page.getByRole('link', { name: 'Avísame cuando haya' });
     await expect(avisar).toBeVisible();
-    expect(new URL((await avisar.getAttribute('href'))!).searchParams.get('text')).toBe('Hola, por favor avíseme cuando vuelva a haber Mango Squishy.');
+    expect(new URL((await avisar.getAttribute('href'))!).searchParams.get('text')).toBe('Hola, por favor avísame cuando vuelva a haber Mango Squishy.');
     await page.goto('producto/vaca-pinch-toy/');
-    await expect(page.getByRole('link', { name: 'Avíseme cuando haya' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Avísame cuando haya' })).toBeHidden();
   });
 
   test('una venta hecha mientras se edita no se pierde', async ({ request }) => {
@@ -410,11 +416,11 @@ test.describe('panel en el celular', () => {
     expect(enCatalogo).toMatchObject({ precio: 23_000, preventa: '15 de febrero' });
     expect(enCatalogo).not.toHaveProperty('costo');
 
-    // Más de Q200 con mensajero: el envío es gratis, y cobrarlo no coincide con el servidor.
+    // El envío se cobra siempre: un total sin él no coincide con el servidor.
     const lineas = [{ id: 'fresa-squishy', cantidad: 1 }];
-    expect((await pedir(request, { lineas, totalVisto: 23_000 + 3000 })).status()).toBe(409);
-    const { pedido } = await (await pedir(request, { lineas, totalVisto: 23_000 })).json();
-    expect(pedido).toMatchObject({ envio: 0, total: 23_000 });
+    expect((await pedir(request, { lineas, totalVisto: 23_000 })).status()).toBe(409);
+    const { pedido } = await (await pedir(request, { lineas, totalVisto: 26_000 })).json();
+    expect(pedido).toMatchObject({ envio: 3000, total: 26_000 });
     expect(pedido.lineas[0].preventa).toBe('15 de febrero');
 
     await page.goto('admin/ventas/');

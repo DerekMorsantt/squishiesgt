@@ -3,7 +3,7 @@ ALTER TABLE pedidos ADD COLUMN descuento INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE pedidos ADD COLUMN recargo INTEGER NOT NULL DEFAULT 0;
 
 INSERT INTO productos (slug, nombre, descripcion, categoria, tipos, edad, aviso, portada, destacado, nuevo, existencias_totales) VALUES
-('caja-sorpresa', 'Caja Sorpresa', 'Usted elige cuánto gastar y nosotros escogemos los squishies. El contenido es una sorpresa.', 'objetos', '[]', '', 'Puede contener piezas pequeñas. No apto para menores de 3 años.', 'productos/caja-sorpresa.webp', 0, 0, 1000);
+('caja-sorpresa', 'Caja Sorpresa', 'Una caja con squishies secretos. Tú eliges el monto y descubres qué te tocó cuando la abras.', 'objetos', '[]', '', 'Puede contener piezas pequeñas. No apto para menores de 3 años.', 'productos/caja-sorpresa.webp', 0, 0, 1000);
 
 INSERT INTO variantes (id, producto, nombre, precio, existencias, fotos, orden) VALUES
 ('caja-sorpresa-50', 'caja-sorpresa', 'Q50', 5000, 1000, '["productos/caja-sorpresa.webp"]', 0),

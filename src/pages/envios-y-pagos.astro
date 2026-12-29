@@ -1,5 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro';
+import TiempoForza from '@/components/TiempoForza.astro';
+import { tiempoEntrega } from '@/shared/llegada';
 import Icono from '@/components/Icono.astro';
 import { descuento, envios, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
@@ -14,15 +16,14 @@ import { ruta } from '@/shared/ruta';
         <h2 class="mt-3 text-2xl">Departamento de Guatemala</h2>
         <p class="mt-2 text-lg">Entrega en moto en la capital y en todos los municipios del departamento.</p>
         <p class="mt-4 font-titulo text-2xl font-semibold">{envios.tarifas.mensajero !== null && quetzales(envios.tarifas.mensajero)}</p>
-        {envios.gratisDesde.mensajero !== null && <p class="mt-1 text-lg">Gratis en compras de más de {quetzales(envios.gratisDesde.mensajero)}.</p>}
-        <p class="mt-1 text-lg">{envios.tiempos.mensajero}</p>
+        <p class="mt-1 text-lg">{tiempoEntrega('mensajero', new Date())}</p>
       </div>
       <div class="rounded-[2rem] bg-lavanda p-6 sm:p-8">
         <Icono nombre="camion" class="size-10 text-ciruela" />
         <h2 class="mt-3 text-2xl">Demás departamentos</h2>
-        <p class="mt-2 text-lg">Enviamos por Forza Delivery. Le confirmamos el costo por WhatsApp antes de enviar.</p>
-        <p class="mt-4 font-titulo text-2xl font-semibold">Varía según el destino</p>
-        <p class="mt-1 text-lg">{envios.tiempos.forza}</p>
+        <p class="mt-2 text-lg">Realizamos tu envío de forma segura por Forza Delivery. Te confirmamos el costo por WhatsApp.</p>
+        <p class="mt-4 font-titulo text-2xl font-semibold">Según el destino</p>
+        <p class="mt-1 text-lg"><TiempoForza /></p>
       </div>
     </section>
 
@@ -30,20 +31,20 @@ import { ruta } from '@/shared/ruta';
     <div class="mt-6 grid gap-10 md:grid-cols-2">
       <div>
         <h3 class="flex items-center gap-3 text-2xl"><Icono nombre="efectivo" class="size-8 text-morado" /> En efectivo al recibir</h3>
-        <p class="mt-3 max-w-prose text-lg">Paga el total cuando el mensajero o Forza le entrega el paquete.</p>
-        <p class="mt-3 max-w-prose text-lg"><strong>Con Forza</strong> se agrega el {envios.recargoContraEntregaForza} % del total de su compra. Verá el monto antes de confirmar el pedido. Si paga por transferencia, no hay recargo.</p>
+        <p class="mt-3 max-w-prose text-lg">Pagas el total cuando el mensajero o Forza te entrega el paquete.</p>
+        <p class="mt-3 max-w-prose text-lg"><strong>Con Forza</strong> se agrega el {envios.recargoContraEntregaForza} % de recargo sobre el total de tu compra. Verás el monto antes de confirmar. Con transferencia no hay recargo.</p>
       </div>
       <div>
         <h3 class="flex items-center gap-3 text-2xl"><Icono nombre="banco" class="size-8 text-morado" /> Por transferencia</h3>
         <ol class="mt-3 max-w-prose list-decimal space-y-2 pl-5 text-lg">
-          <li>Al confirmar su pedido verá los datos de la cuenta en {tienda.cuenta.banco}.</li>
-          <li><strong>Con mensajero:</strong> transfiera el monto exacto cuando reciba su pedido.<br /><strong>Con Forza:</strong> transfiera antes del envío, cuando le confirmemos el total.</li>
-          <li>Envíenos el comprobante por WhatsApp y lo verificamos en el banco.</li>
+          <li>Al confirmar tu pedido verás los datos de la cuenta en {tienda.cuenta.banco}.</li>
+          <li><strong>Con mensajero:</strong> transfiere el monto exacto cuando recibas tu pedido.<br /><strong>Con Forza:</strong> transfiere antes del envío. El costo del envío puedes pagarlo al recibir el paquete o incluirlo en la misma transferencia.</li>
+          <li>Envíanos el código de tu pedido y el comprobante de pago por WhatsApp. El comprobante es obligatorio.</li>
         </ol>
       </div>
     </div>
     <h2 class="mt-14 text-3xl">Descuento</h2>
-    <p class="mt-3 max-w-prose text-lg">Al llevar {descuento.desde} squishies o más, iguales o distintos, obtiene {descuento.porcentaje} % de descuento en el total de sus productos.</p>
+    <p class="mt-3 max-w-prose text-lg">Al llevar {descuento.desde} squishies o más, iguales o distintos, obtienes {descuento.porcentaje} % de descuento en el total de tus productos.</p>
     <div class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3"><a href={ruta('/catalogo/')} class="boton">Ver los squishies</a><a href={ruta('/preguntas/')} class="enlace py-2">Preguntas frecuentes</a></div>
   </div>
 </Base>

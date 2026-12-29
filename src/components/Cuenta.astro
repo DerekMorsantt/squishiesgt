@@ -1,0 +1,8 @@
+---
+/** Datos de la cuenta que recibe las transferencias. Va dentro de una lista <dl>. */
+import { tienda } from '@/data/tienda';
+const { banco, tipo, numero, titular } = tienda.cuenta;
+---
+<dt class="text-tinta">Banco</dt><dd class="font-semibold">{banco}</dd>
+<dt class="text-tinta">Cuenta</dt><dd class="font-semibold">{tipo} {numero}</dd>
+<dt class="text-tinta">A nombre de</dt><dd class="font-semibold">{titular}</dd>

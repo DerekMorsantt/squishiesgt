@@ -112,7 +112,7 @@
 .zoe-brazo, .zoe-cuerpo, .zoe-mano { position: absolute; max-width: none; height: auto; visibility: hidden; }
 .zoe-cuerpo { inset: 0; width: 100%; }
 .zoe-mano { left: -0.81%; top: 72.89%; width: 23.12%; }
-.zoe-brazo { left: -16.13%; top: 0; width: 34.95%; transform-origin: 72% 88%; }
+.zoe-brazo { left: -15%; top: 15%; width: 34.95%; transform-origin: 72% 88%; }
 .saludando [data-zoe] { opacity: 0; }
 .saludando :is(.zoe-brazo, .zoe-cuerpo, .zoe-mano) { visibility: visible; }
 .saludando .zoe-brazo { animation: brazo 3s both; }
@@ -147,6 +147,7 @@
 .barra::-moz-range-track { height: 0.9rem; border-radius: 99px; background: var(--color-lila-300); }
 .barra::-webkit-slider-thumb { appearance: none; width: 2.5rem; height: 2.5rem; margin-top: -0.8rem; border: 4px solid white; border-radius: 99px; background: var(--color-orquidea); box-shadow: 0 2px 8px rgb(51 41 74 / 0.35); }
 .barra::-moz-range-thumb { width: 2rem; height: 2rem; border: 4px solid white; border-radius: 99px; background: var(--color-orquidea); box-shadow: 0 2px 8px rgb(51 41 74 / 0.35); }
+.flota:nth-child(2) { translate: 0 -14%; }
 .globo::after { content: ''; position: absolute; left: 24%; top: calc(100% - 1px); border: solid transparent; border-width: 0.6rem 0.75rem 0 0; border-top-color: var(--color-lavanda); }
 .lienzo-nube { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
@@ -156,6 +157,9 @@
   .pista { animation: globo 0.45s 3.9s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
   .pista svg { animation: senala 1.3s 4.4s ease-in-out 6; }
   .respira { animation: respira 3.6s 1.25s ease-in-out infinite; }
+  .flota { animation: flota 3.4s ease-in-out infinite; }
+  .flota:nth-child(2) { animation-delay: -1.1s; }
+  .flota:nth-child(3) { animation-delay: -2.2s; }
   .parpado { animation: parpadeo 4.8s 1.6s infinite; }
 }
 @keyframes asoma {
@@ -166,6 +170,7 @@
   100% { transform: none; }
 }
 @keyframes globo { from { opacity: 0; transform: translateY(35%) scale(0.7); } }
+@keyframes flota { 50% { transform: translateY(-9%) rotate(4deg); } }
 @keyframes senala { 50% { transform: translate(0.4rem, 0.35rem); } }
 @keyframes respira { 50% { transform: scale(1.022, 0.965); } }
 @keyframes parpadeo {

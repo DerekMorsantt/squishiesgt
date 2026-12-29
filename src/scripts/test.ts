@@ -21,7 +21,7 @@ form.addEventListener('submit', (e) => {
   const elegidos = (exactos.length ? exactos : puestos).slice(0, 3).map((p) => p.t);
   for (const t of tarjetas) t.hidden = !elegidos.includes(t);
   rejilla.append(...elegidos);
-  $('[data-titulo-resultado]').textContent = exactos.length ? (elegidos.length === 1 ? 'Este va con usted' : 'Estos van con usted')
+  $('[data-titulo-resultado]').textContent = exactos.length ? (elegidos.length === 1 ? 'Este va contigo' : 'Estos van contigo')
     : elegidos.length ? 'Estos son los más parecidos' : 'No tenemos squishies en ese precio por ahora';
   resultado.hidden = false;
   resultado.focus({ preventScroll: true });

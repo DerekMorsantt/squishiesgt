@@ -4,7 +4,7 @@ import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { productosActivos } from '@fuente';
 import { ruta } from '@/shared/ruta';
 ---
-<Base titulo="Favoritos" descripcion="Los squishies que guardó en este dispositivo.">
+<Base titulo="Favoritos" descripcion="Los squishies que guardaste en este dispositivo.">
   <div class="ancho pt-4" data-favoritos>
     <h1 class="text-4xl sm:text-5xl">Favoritos</h1>
     <h2 class="sr-only">Productos guardados</h2>
@@ -13,7 +13,7 @@ import { ruta } from '@/shared/ruta';
       {(await productosActivos()).map((p) => <TarjetaProducto producto={p} oculta />)}
     </div>
     <div class="py-10" data-sin-favoritos hidden>
-      <p class="text-xl">Todavía no tiene favoritos. Toque el corazón de un squishy para guardarlo.</p>
+      <p class="text-xl">Todavía no tienes favoritos. Toca el corazón de un squishy para guardarlo.</p>
       <a href={ruta('/catalogo/')} class="boton mt-5">Ver el catálogo</a>
     </div>
   </div>

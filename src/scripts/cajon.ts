@@ -1,4 +1,4 @@
-import { descuento, envios } from '@/data/tienda';
+import { descuento } from '@/data/tienda';
 import { cotizar, maximoDe } from '@/shared/reglas';
 import { precio, quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
@@ -56,17 +56,6 @@ function sugerir(lineas: LineaPedido[], articulos: Map<string, Articulo>): void 
   }));
 }
 
-function envioGratis(subtotal: number): void {
-  const desde = envios.gratisDesde.mensajero;
-  const caja = $('[data-gratis]', cajon);
-  caja.hidden = desde === null;
-  if (desde === null) return;
-  $('[data-gratis-texto]', caja).textContent = subtotal > desde ? 'Su envío es gratis en el departamento de Guatemala.'
-    : subtotal === desde ? 'Con un producto más, su envío es gratis en el departamento de Guatemala.'
-    : `Le faltan más de ${quetzales(desde - subtotal)} para el envío gratis en el departamento de Guatemala.`;
-  $('[data-gratis-barra]', caja).style.width = `${Math.min(100, (subtotal / desde) * 100)}%`;
-}
-
 async function pintar(): Promise<void> {
   const guardadas = leer();
   const unidades = guardadas.reduce((t, l) => t + l.cantidad, 0);
@@ -91,18 +80,17 @@ async function pintar(): Promise<void> {
     }));
     if (foco) [...lista.querySelectorAll<HTMLElement>('[data-foco]')].find((b) => b.dataset.foco === foco)?.focus();
     sugerir(c.lineas, articulos);
-    envioGratis(c.subtotal);
     $('[data-subtotal]', cajon).textContent = c.faltanPrecios ? precio(null) : quetzales(c.subtotal - c.descuento);
     $('[data-subtotal-texto]', cajon).textContent = c.descuento ? 'Total sin envío' : 'Subtotal';
     $('[data-con-descuento]', cajon).hidden = !c.descuento;
     $('[data-antes-descuento]', cajon).textContent = quetzales(c.subtotal);
     $('[data-monto-descuento]', cajon).textContent = `−${quetzales(c.descuento)}`;
     const faltan = descuento.desde - c.lineas.reduce((t, l) => t + l.cantidad, 0);
-    $('[data-promocion]', cajon).textContent = faltan > 0 ? `Agregue ${faltan} ${faltan === 1 ? 'squishy' : 'squishies'} más y obtenga ${descuento.porcentaje} % de descuento en su compra.` : `Ya tiene ${descuento.porcentaje} % de descuento en su compra.`;
+    $('[data-promocion]', cajon).textContent = faltan > 0 ? `Agrega ${faltan} ${faltan === 1 ? 'squishy' : 'squishies'} más y obtén ${descuento.porcentaje} % de descuento en tu compra.` : `Ya tienes ${descuento.porcentaje} % de descuento en tu compra.`;
     pie.hidden = c.lineas.length === 0;
     vacio.hidden = c.lineas.length > 0;
   } catch {
-    avisos.textContent = 'No pudimos cargar el carrito. Revise su conexión y vuelva a abrirlo.';
+    avisos.textContent = 'No pudimos cargar el carrito. Revisa tu conexión y vuelve a abrirlo.';
     avisos.hidden = false;
   }
 }
@@ -131,7 +119,7 @@ document.addEventListener('click', (e) => {
     const nuevas = Math.min(pedidas, maximo - antes);
     if (nuevas < 1) {
       abrir();
-      avisos.textContent = 'Ya tiene en el carrito todas las unidades disponibles.';
+      avisos.textContent = 'Ya tienes en el carrito todas las unidades disponibles.';
       avisos.hidden = false;
       return;
     }
@@ -142,7 +130,7 @@ document.addEventListener('click', (e) => {
       c.classList.remove('rebote');
       requestAnimationFrame(() => c.classList.add('rebote'));
     }
-  }).catch(() => { estado.textContent = 'No pudimos agregarlo. Revise su conexión.'; });
+  }).catch(() => { estado.textContent = 'No pudimos agregarlo. Revisa tu conexión.'; });
 });
 
 // Con el catálogo ya pedido, agregar es inmediato aunque el cliente cambie de página enseguida.

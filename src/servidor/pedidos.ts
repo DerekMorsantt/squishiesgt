@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { aArticulos } from '@/data/articulos';
 import { cajaSorpresa } from '@/data/catalogo';
 import { cambiosPermitidos } from '@/shared/estados';
-import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, nombreEstado, validarDatos } from '@/shared/reglas';
+import { aceptaContraEntrega, cotizar, entregaPara, envioAparte, limpiarLineas, nombreEstado, validarDatos } from '@/shared/reglas';
 import { nuevaReferencia } from '@/shared/referencia';
 import type { DatosEntrega, EstadoPedido, Linea, LineaPedido, MetodoPago, Pedido } from '@/shared/tipos';
 import { productosActivos } from './fuente';
@@ -47,19 +47,19 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   if (previo) return { ok: true, pedido: aPedido(previo) };
 
   const metodo = cuerpo.metodo;
-  if (metodo !== 'contra-entrega' && metodo !== 'transferencia') return no('Seleccione cómo desea pagar.');
+  if (metodo !== 'contra-entrega' && metodo !== 'transferencia') return no('Selecciona cómo deseas pagar.');
   const crudo = (cuerpo.datos && typeof cuerpo.datos === 'object' ? cuerpo.datos : {}) as Record<string, unknown>;
   const campos = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias', 'recibe', 'telefonoRecibe'] as const;
   const { datos, errores } = validarDatos(Object.fromEntries(campos.map((c) => [c, typeof crudo[c] === 'string' ? crudo[c] : c === 'recibe' || c === 'telefonoRecibe' ? undefined : ''])) as unknown as DatosEntrega);
   const entrega = entregaPara(datos.departamento, datos.municipio);
-  if (Object.keys(errores).length || !entrega) return no('Revise sus datos de entrega.');
+  if (Object.keys(errores).length || !entrega) return no('Revisa tus datos de entrega.');
 
   const pedidas = (Array.isArray(cuerpo.lineas) ? cuerpo.lineas : []).slice(0, 50).filter((l) => l && typeof l === 'object') as Linea[];
   const productos = await productosActivos();
   const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega, metodo);
-  if (c.avisos.length || c.total !== cuerpo.totalVisto) return no('Cambió un precio o la disponibilidad. Revise su pedido otra vez.', 409);
-  if (!c.lineas.length) return no('Su carrito está vacío.');
-  if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total, !!datos.recibe)) return no('Este pedido solo se puede pagar por transferencia.');
+  if (c.avisos.length || c.total !== cuerpo.totalVisto) return no('Cambió un precio o la disponibilidad. Revisa tu pedido otra vez.', 409);
+  if (!c.lineas.length) return no('Tu carrito está vacío.');
+  if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total)) return no('Este pedido solo se puede pagar por transferencia.');
 
   const referencia = nuevaReferencia();
   const estado: EstadoPedido = 'recibido';
@@ -79,7 +79,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   } catch (e) {
     const gemelo = await repetido(); // doble clic: el otro envío ya lo guardó
     if (gemelo) return { ok: true, pedido: aPedido(gemelo) };
-    if (String(e).includes('CHECK')) return no('Se agotó un producto de su pedido. Revíselo otra vez.', 409);
+    if (String(e).includes('CHECK')) return no('Se agotó un producto de tu pedido. Revísalo otra vez.', 409);
     throw e;
   }
   const guardado = await pedido(referencia);
@@ -91,7 +91,7 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
   if (!p) return no('No existe ese pedido.', 404);
   const destino = cambiosPermitidos(p).find((e) => e === nuevo);
   if (!destino) return no('Ese cambio de estado no está permitido.', 409);
-  if (p.porConfirmar && ['pago-confirmado', 'enviado'].includes(destino)) return no('Primero indique el costo del envío.', 409);
+  if (p.porConfirmar && !envioAparte(p) && ['pago-confirmado', 'enviado'].includes(destino)) return no('Primero indique el costo del envío.', 409);
 
   const db = env.DB;
   const vigente = 'EXISTS (SELECT 1 FROM pedidos WHERE referencia = ? AND estado = ?)';
@@ -111,13 +111,14 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
 export async function guardarEnvio(ref: string, envio: unknown, guia: unknown, quien: string): Promise<Resultado> {
   const p = await pedido(ref);
   if (!p) return no('No existe ese pedido.', 404);
-  if (typeof envio !== 'number' || !Number.isInteger(envio) || envio < 0 || envio > 100_000) return no('Escriba un costo de envío entre Q0 y Q1,000.');
+  const sinCosto = envio === null && p.envio === null && envioAparte(p);
+  if (!sinCosto && (typeof envio !== 'number' || !Number.isInteger(envio) || envio < 0 || envio > 100_000)) return no('Escriba un costo de envío entre Q0 y Q1,000.');
   const limpia = String(guia ?? '').trim().slice(0, 60);
   const cerrado = p.estado !== 'recibido' && envio !== p.envio && p.envio !== null;
   if (cerrado) return no('El costo ya no se puede cambiar en este estado.', 409);
   await env.DB.batch([
     env.DB.prepare('UPDATE pedidos SET envio = ?, guia = ? WHERE referencia = ?').bind(envio, limpia, ref),
-    env.DB.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(ref, `Envío Q${(envio / 100).toFixed(2)}${limpia ? `, guía ${limpia}` : ''}`, quien),
+    env.DB.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(ref, `${sinCosto ? 'Envío por pagar al recibir' : `Envío Q${(Number(envio) / 100).toFixed(2)}`}${limpia ? `, guía ${limpia}` : ''}`, quien),
   ]);
   return { ok: true, pedido: (await pedido(ref))! };
 }

@@ -23,6 +23,7 @@ const menu = [
   { texto: 'Inicio', href: inicio },
   { texto: 'Catálogo', href: ruta('/catalogo/') },
   { texto: 'Envíos y pagos', href: ruta('/envios-y-pagos/') },
+  { texto: 'Mis pedidos', href: ruta('/mis-pedidos/') },
 ];
 const redes = [
   { nombre: 'Instagram', marca: 'instagram', url: tienda.instagram },
@@ -76,8 +77,8 @@ const redes = [
           </button>
         </div>
       </div>
-      <nav class="sin-barra flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Principal">
-        {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
+      <nav class="sin-barra flex justify-between overflow-x-auto px-2 pb-2 text-[0.95rem] sm:justify-start sm:gap-1 sm:px-3 sm:text-base lg:hidden" aria-label="Principal">
+        {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
       </nav>
     </header>
     <main id="contenido" class="grow">
@@ -94,7 +95,7 @@ const redes = [
         <img src={ruta('/brand/logo-280.webp')} alt="Squishgt" width="280" height="280" loading="lazy" class="size-32" />
         <nav aria-label="Pie de página">
           <ul class="space-y-1">
-            {[...menu, { texto: '¿Qué squishy va con usted?', href: ruta('/test/') }, { texto: 'Guía y cuidados', href: ruta('/guia/') }, { texto: 'Favoritos', href: ruta('/favoritos/') }, { texto: 'Preguntas frecuentes', href: ruta('/preguntas/') }].map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
+            {[...menu, { texto: '¿Qué squishy va contigo?', href: ruta('/test/') }, { texto: 'Guía y cuidados', href: ruta('/guia/') }, { texto: 'Favoritos', href: ruta('/favoritos/') }, { texto: 'Preguntas frecuentes', href: ruta('/preguntas/') }].map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
           </ul>
         </nav>
         <div>

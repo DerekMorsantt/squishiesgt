@@ -1,6 +1,7 @@
 ---
 import Personaje from '@/components/Personaje.astro';
 import Base from '@/layouts/Base.astro';
+import Cuenta from '@/components/Cuenta.astro';
 import Campo from '@/components/Campo.astro';
 import Icono from '@/components/Icono.astro';
 import { departamentos, zonasCapital } from '@/data/guatemala';
@@ -10,12 +11,12 @@ import { ruta } from '@/shared/ruta';
 <Base titulo="Finalizar compra" privada>
   <div class="ancho pt-4" data-checkout>
     <h1 class="text-4xl sm:text-5xl" tabindex="-1" data-titulo>Finalizar compra</h1>
-    <noscript><p class="mt-4 font-semibold">Active JavaScript para completar su compra.</p></noscript>
+    <noscript><p class="mt-4 font-semibold">Activa JavaScript para completar tu compra.</p></noscript>
     <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold" role="status" data-avisos hidden></p>
 
     <div class="py-10 text-center" data-vacio hidden>
       <Personaje class="mx-auto w-60" />
-      <p class="mt-4 font-titulo text-2xl font-semibold">Su carrito está vacío.</p>
+      <p class="mt-4 font-titulo text-2xl font-semibold">Tu carrito está vacío.</p>
       <a href={ruta('/catalogo/')} class="boton mt-5">Ver el catálogo</a>
     </div>
 
@@ -23,7 +24,7 @@ import { ruta } from '@/shared/ruta';
       <form novalidate data-formulario>
         <div data-paso="datos" class="space-y-10">
           <section>
-            <h2 class="text-2xl">Sus datos</h2>
+            <h2 class="text-2xl">Tus datos</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
               <Campo nombre="nombre" etiqueta="Nombre completo" autocomplete="name" maxlength={100} class="sm:col-span-2" />
               <Campo nombre="telefono" etiqueta="Teléfono" type="tel" autocomplete="tel" maxlength={20} nota="Lo utilizaremos para coordinar la entrega." />
@@ -37,16 +38,16 @@ import { ruta } from '@/shared/ruta';
             <div class="mt-2 grid gap-4 rounded-3xl bg-lila-100 p-5 sm:grid-cols-2" data-datos-otra hidden>
               <Campo nombre="recibe" etiqueta="Nombre de quien recibe" maxlength={100} />
               <Campo nombre="telefonoRecibe" etiqueta="Número de quien recibe" type="tel" maxlength={20} />
-              <p class="text-tinta sm:col-span-2">Enviamos el paquete sin mostrar el precio. El pago se hace por transferencia, antes del envío.</p>
+              <p class="text-tinta sm:col-span-2">Si pagas por transferencia, enviamos el paquete sin mostrar el precio. Si eliges efectivo, paga quien recibe.</p>
             </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
               <Campo nombre="departamento" etiqueta="Departamento">
-                <option value="">Seleccione una opción</option>
+                <option value="">Selecciona una opción</option>
                 {Object.keys(departamentos).map((d) => <option>{d}</option>)}
               </Campo>
-              <Campo nombre="municipio" etiqueta="Municipio"><option value="">Primero seleccione el departamento</option></Campo>
+              <Campo nombre="municipio" etiqueta="Municipio"><option value="">Primero selecciona el departamento</option></Campo>
               <Campo nombre="zona" etiqueta="Zona" oculto>
-                <option value="">Seleccione su zona</option>
+                <option value="">Selecciona tu zona</option>
                 {zonasCapital.map((z) => <option value={z}>Zona {z}</option>)}
               </Campo>
               <Campo nombre="direccion" etiqueta="Dirección completa" autocomplete="street-address" maxlength={200} placeholder="5a avenida 10-20, colonia, casa 3" class="sm:col-span-2" />
@@ -60,15 +61,15 @@ import { ruta } from '@/shared/ruta';
           </section>
 
           <fieldset>
-            <legend class="font-titulo text-2xl font-semibold">¿Cómo desea pagar?</legend>
+            <legend class="font-titulo text-2xl font-semibold">¿Cómo deseas pagar?</legend>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
               <label class="opcion">
                 <input type="radio" name="metodo" value="contra-entrega" checked />
-                <span><strong class="block font-titulo text-lg font-medium">Efectivo al recibir</strong><span class="text-tinta" data-nota-entrega>Paga el total en efectivo cuando recibe el pedido.</span></span>
+                <span><strong class="block font-titulo text-lg font-medium">Efectivo al recibir</strong><span class="text-tinta" data-nota-entrega>Pagas el total en efectivo cuando recibes el pedido.</span></span>
               </label>
               <label class="opcion">
                 <input type="radio" name="metodo" value="transferencia" />
-                <span><strong class="block font-titulo text-lg font-medium" data-titulo-transferencia>Transferencia al recibir</strong><span class="text-tinta" data-nota-transferencia>Transfiere a {tienda.cuenta.banco} cuando recibe el pedido.</span></span>
+                <span><strong class="block font-titulo text-lg font-medium" data-titulo-transferencia>Transferencia al recibir</strong><span class="text-tinta" data-nota-transferencia>Transfieres a {tienda.cuenta.banco} cuando recibes el pedido.</span></span>
               </label>
             </div>
           </fieldset>
@@ -77,9 +78,15 @@ import { ruta } from '@/shared/ruta';
 
         <div data-paso="revision" hidden>
           <dl class="divide-y-2 divide-lila-200 rounded-[2rem] border-2 border-lila-300 bg-white px-6" data-resumen-datos></dl>
-          <h2 class="mt-8 text-2xl">Lo que pagará</h2>
+          <h2 class="mt-8 text-2xl">Lo que pagarás</h2>
           <dl class="mt-3 space-y-1.5 rounded-[2rem] bg-lila-100 p-6" data-cobro></dl>
-          {tienda.vistaPrevia && <p class="mt-5 rounded-2xl bg-sol/40 p-4 font-semibold">Al confirmar, podrá enviarnos el pedido por WhatsApp. Hasta entonces no lo recibiremos.</p>}
+          <section class="mt-5 rounded-[2rem] bg-sol/40 p-6" data-aviso-transferencia hidden>
+            <h2 class="text-2xl">Comprobante de pago</h2>
+            <p class="mt-1 text-lg" data-aviso-antes>Para procesar tu pedido, deberás transferir a nuestra cuenta y enviarnos el comprobante de pago por WhatsApp.</p>
+            <p class="mt-1 text-lg" data-aviso-recibir>Al recibir tu pedido, deberás transferir a nuestra cuenta y enviarnos el comprobante de pago por WhatsApp.</p>
+            <dl class="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]"><Cuenta /></dl>
+          </section>
+          {tienda.vistaPrevia && <p class="mt-5 rounded-2xl bg-sol/40 p-4 font-semibold" data-aviso-efectivo>Al confirmar, envíanos el detalle de tu pedido por WhatsApp para procesarlo.</p>}
           <div class="mt-6 flex flex-wrap gap-3">
             <button type="button" class="boton min-h-14 grow text-xl sm:grow-0 sm:px-10" data-confirmar>Confirmar pedido</button>
             <button type="button" class="boton boton-claro min-h-14" data-volver>Cambiar datos</button>
@@ -89,7 +96,7 @@ import { ruta } from '@/shared/ruta';
 
       <aside class="rounded-[2rem] bg-lila-100 p-6 lg:sticky lg:top-24" aria-labelledby="titulo-resumen">
         <div class="flex items-center justify-between">
-          <h2 id="titulo-resumen" class="text-2xl">Su pedido</h2>
+          <h2 id="titulo-resumen" class="text-2xl">Tu pedido</h2>
           <button type="button" class="enlace min-h-11" data-abrir-carrito>Editar</button>
         </div>
         <ul class="mt-2 divide-y-2 divide-lila-200" data-resumen></ul>

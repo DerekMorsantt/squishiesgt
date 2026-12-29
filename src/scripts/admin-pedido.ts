@@ -19,8 +19,9 @@ const form = $<HTMLFormElement>('[data-envio]');
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const d = new FormData(form);
-  const envio = aCentavos(String(d.get('envio')));
-  if (envio === null) { mostrarError('Escriba el costo del envío en quetzales. Por ejemplo: 35.'); return; }
+  const escrito = String(d.get('envio')).trim();
+  const envio = aCentavos(escrito);
+  if (envio === null && (escrito || !form.hasAttribute('data-opcional'))) { mostrarError('Escriba el costo del envío en quetzales. Por ejemplo: 35.'); return; }
   if (await enviar('POST', url, { envio, guia: d.get('guia') ?? '' })) location.reload();
 });
 listo();

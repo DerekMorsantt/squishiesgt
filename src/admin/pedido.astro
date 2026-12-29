@@ -4,7 +4,7 @@ import { historialDe, pedido } from '@/servidor/pedidos';
 import { precio, textoMonto } from '@/shared/dinero';
 import { cajaSorpresa } from '@/data/catalogo';
 import { cambiosPermitidos } from '@/shared/estados';
-import { desglose, nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
+import { desglose, envioAparte, nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
 import { direccionCompleta, mensajeEstado } from '@/shared/whatsapp';
 
 const p = await pedido(Astro.params.ref ?? '');
@@ -44,7 +44,7 @@ const datos = [
           ))}
         </ul>
         <dl class="space-y-1 border-t-2 border-noche pt-3">
-          {desglose(p).map((x) => <div class:list={['flex justify-between gap-4', x.clave === 'total' && 'font-titulo text-2xl font-semibold']}><dt>{x.texto}</dt><dd class="whitespace-nowrap">{textoMonto(x.clave, x.monto)}</dd></div>)}
+          {desglose(p).map((x) => <div class:list={['flex justify-between gap-4', x.clave === 'total' && 'font-titulo text-2xl font-semibold']}><dt>{x.texto}</dt><dd class="whitespace-nowrap">{textoMonto(x.monto)}</dd></div>)}
         </dl>
       </section>
       <section>
@@ -83,9 +83,10 @@ const datos = [
         <p class="mt-1 text-tinta">El mensaje ya va escrito según el estado del pedido.</p>
         <a class="boton boton-claro mt-3 w-full" href={avisar} target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a>
       </section>
-      <form data-envio novalidate class="border-t-2 border-lila-300 pt-5 first:border-0 first:pt-0">
+      <form data-envio data-opcional={envioAparte(p) && p.envio === null} novalidate class="border-t-2 border-lila-300 pt-5 first:border-0 first:pt-0">
         <h2 class="text-xl">Envío</h2>
         <label class="mt-2 block"><span class="font-semibold">Costo en quetzales</span><input class="campo" name="envio" inputmode="decimal" value={p.envio === null ? '' : p.envio / 100} /></label>
+        {envioAparte(p) && p.envio === null && <p class="mt-1 text-sm text-tinta">Déjelo vacío si el cliente pagará el envío a Forza al recibir.</p>}
         {p.entrega === 'forza' && <label class="mt-3 block"><span class="font-semibold">Número de guía</span><input class="campo" name="guia" maxlength="60" value={p.guia ?? ''} /></label>}
         <button class="boton boton-claro mt-4 w-full" data-espera disabled>Guardar envío</button>
       </form>

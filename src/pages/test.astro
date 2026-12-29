@@ -10,15 +10,15 @@ const tacto = [['needoh', 'Blandito y elástico'], ['espuma', 'Esponjoso y livia
   .filter(([t = '']) => productos.some((p) => p.tipos.includes(t)));
 const temas = principales.filter((c) => productos.some((p) => abarca(c.slug).includes(p.categoria)));
 const preguntas = [
-  { nombre: 'tacto', titulo: '¿Cómo le gustaría sentirlo?', opciones: [...tacto, ['', 'Cualquiera']] },
-  { nombre: 'tema', titulo: '¿Qué figura prefiere?', opciones: [...temas.map((c) => [c.slug, c.nombre]), ['', 'Cualquiera']] },
-  { nombre: 'hasta', titulo: '¿Cuánto desea gastar?', opciones: [['25', 'Hasta Q25'], ['50', 'Hasta Q50'], ['75', 'Hasta Q75'], ['', 'Sin límite']] },
+  { nombre: 'tacto', titulo: '¿Cómo te gustaría sentirlo?', opciones: [...tacto, ['', 'Cualquiera']] },
+  { nombre: 'tema', titulo: '¿Qué figura prefieres?', opciones: [...temas.map((c) => [c.slug, c.nombre]), ['', 'Cualquiera']] },
+  { nombre: 'hasta', titulo: '¿Cuánto deseas gastar?', opciones: [['25', 'Hasta Q25'], ['50', 'Hasta Q50'], ['75', 'Hasta Q75'], ['', 'Sin límite']] },
 ];
 ---
-<Base titulo="¿Qué squishy va con usted?" descripcion="Responda tres preguntas y le recomendamos un squishy.">
+<Base titulo="¿Qué squishy va contigo?" descripcion="Responde tres preguntas y te recomendamos un squishy.">
   <div class="ancho pt-4">
-    <h1 class="text-4xl sm:text-5xl">¿Qué squishy va con usted?</h1>
-    <p class="mt-3 text-lg text-tinta">Responda tres preguntas y le recomendamos los que mejor le quedan.</p>
+    <h1 class="text-4xl sm:text-5xl">¿Qué squishy va contigo?</h1>
+    <p class="mt-3 text-lg text-tinta">Responde tres preguntas y te recomendamos los que mejor van contigo.</p>
     <form class="mt-8 space-y-8" data-test>
       {preguntas.map((q) => <fieldset>
         <legend class="font-titulo text-2xl font-medium">{q.titulo}</legend>

@@ -31,17 +31,10 @@ export const envios = {
    * Todo lo demás se envía por Forza.
    */
   cubreMensajero: ['Guatemala'],
-  /** El envío es gratis cuando los productos suman MÁS de este monto. null = nunca. */
-  gratisDesde: { mensajero: 20_000, forza: null } as Record<'mensajero' | 'forza', number | null>,
   /** Página oficial de Forza para consultar una guía. */
   rastreoForza: 'https://rastreo.forzadelivery.com/',
   /** Recargo sobre los productos al pagar contra entrega con Forza, en porcentaje. */
   recargoContraEntregaForza: 4,
-  /** Tiempo aproximado de entrega, en días. */
-  tiempos: {
-    mensajero: 'Llega en 1 a 2 días.',
-    forza: 'Llega unos 2 días después de enviarlo. Si se envía jueves o viernes, llega el lunes o martes.',
-  },
   /** Forza publica un cobro contra entrega máximo de Q5,000 por envío. */
   maximoContraEntregaForza: 500_000,
 } as const;

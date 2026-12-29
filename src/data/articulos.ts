@@ -29,6 +29,6 @@ export function resumen(p: Producto) {
     minimo,
     variosPrecios: new Set(precios).size > 1,
     comprable: p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0],
-    detalles: [...nombresTipo, p.slug === cajaSorpresa ? 'Usted elige el monto' : p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),
+    detalles: [...nombresTipo, p.slug === cajaSorpresa ? 'Tú eliges el monto' : p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),
   };
 }

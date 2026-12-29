@@ -194,7 +194,7 @@ export const productos: Producto[] = [
   {
     slug: cajaSorpresa, nombre: 'Caja Sorpresa', categoria: 'objetos', activo: true, tipos: [], existenciasTotales: 1000, destacado: false, nuevo: false,
     portada: 'productos/caja-sorpresa.webp', edad: '', aviso: 'Puede contener piezas pequeñas. No apto para menores de 3 años.',
-    descripcion: 'Usted elige cuánto gastar y nosotros escogemos los squishies. El contenido es una sorpresa.',
+    descripcion: 'Una caja con squishies secretos. Tú eliges el monto y descubres qué te tocó cuando la abras.',
     variantes: [
       variante('caja-sorpresa-50', 'Q50', 50, 1000, 'productos/caja-sorpresa.webp'),
       variante('caja-sorpresa-100', 'Q100', 100, 1000, 'productos/caja-sorpresa.webp'),

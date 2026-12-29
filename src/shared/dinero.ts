@@ -8,10 +8,8 @@ export function quetzales(centavos: number): string {
 }
 
 /** Para los renglones del cobro: los descuentos llevan signo menos. */
-export const textoMonto = (clave: string, centavos: number | null) =>
-  clave === 'envio' ? textoEnvio(centavos) : centavos !== null && centavos < 0 ? `−${quetzales(-centavos)}` : precio(centavos);
-
-export const textoEnvio = (centavos: number | null) => (centavos === 0 ? 'Gratis' : precio(centavos));
+export const textoMonto = (centavos: number | null) =>
+  centavos !== null && centavos < 0 ? `−${quetzales(-centavos)}` : precio(centavos);
 
 /** null significa que la tienda todavía debe confirmar el monto. */
 export const precio = (centavos: number | null) => (centavos === null ? 'Por confirmar' : quetzales(centavos));

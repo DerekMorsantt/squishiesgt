@@ -9,7 +9,7 @@ export const POST: APIRoute = async ({ params, request }) => {
   const p = await pedidoConClave(params.ref ?? '', request.headers.get('X-Clave'));
   if (!p) return falla('No encontramos ese pedido.', 404);
   const { success } = await env.LIMITE.limit({ key: `comprobante:${p.referencia}` });
-  if (!success) return falla('Espere un minuto antes de enviar otro archivo.', 429);
+  if (!success) return falla('Espera un minuto antes de enviar otro archivo.', 429);
   if (!esperaTransferencia(p)) return falla('Este pedido ya no necesita comprobante.', 409);
   const bytes = await leerBytes(request, maximoComprobante);
   if (!bytes) return falla('El archivo pesa más de 5 MB.', 413);

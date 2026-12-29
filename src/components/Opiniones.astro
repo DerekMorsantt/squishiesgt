@@ -25,26 +25,26 @@ const promedio = opiniones.reduce((t, o) => t + o.estrellas, 0) / opiniones.leng
               </li>
             ))}
           </ul></>
-        : <p class="text-lg text-tinta">Todavía no hay opiniones de este producto. Si ya lo tiene, cuéntenos qué le pareció.</p>}
+        : <p class="text-lg text-tinta">Todavía no hay opiniones de este producto. Si ya lo tienes, cuéntanos qué te pareció.</p>}
     </div>
     <form class="space-y-4 rounded-[2rem] bg-lila-100 p-6" novalidate data-opinar data-titulo={p.nombre}>
-      <h3 class="text-2xl">Deje su comentario</h3>
+      <h3 class="text-2xl">Deja tu comentario</h3>
       <input type="hidden" name="producto" value={p.slug} />
       <input class="hidden" name="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <fieldset>
-        <legend class="font-semibold">¿Cuántas estrellas le da?</legend>
+        <legend class="font-semibold">¿Cuántas estrellas le das?</legend>
         <div class="estrellas">
           {[5, 4, 3, 2, 1].map((n) => <><input type="radio" name="estrellas" value={n} id={`estrella-${n}`} class="sr-only" /><label for={`estrella-${n}`}><span aria-hidden="true">★</span><span class="sr-only">{n === 1 ? '1 estrella' : `${n} estrellas`}</span></label></>)}
         </div>
       </fieldset>
-      <label class="block"><span class="font-semibold">Su nombre</span><input class="campo" name="nombre" maxlength="40" autocomplete="given-name" /></label>
-      <label class="block"><span class="font-semibold">Su comentario</span><textarea class="campo" name="texto" rows="4" maxlength="600"></textarea></label>
+      <label class="block"><span class="font-semibold">Tu nombre</span><input class="campo" name="nombre" maxlength="40" autocomplete="given-name" /></label>
+      <label class="block"><span class="font-semibold">Tu comentario</span><textarea class="campo" name="texto" rows="4" maxlength="600"></textarea></label>
       {!tienda.vistaPrevia && <label class="block"><span class="font-semibold">Foto (opcional)</span><input type="file" name="foto" accept="image/*" class="mt-1.5 block w-full" /></label>}
-      <p class="text-sm text-tinta">{tienda.vistaPrevia ? 'Se envía por WhatsApp, donde también puede adjuntar una foto.' : 'Revisamos cada comentario antes de publicarlo. Su nombre será visible.'}</p>
+      <p class="text-sm text-tinta">{tienda.vistaPrevia ? 'Se envía por WhatsApp, donde también puedes adjuntar una foto.' : 'Revisamos cada comentario antes de publicarlo. Tu nombre será visible.'}</p>
       <p class="error text-base!" role="alert" data-error-opinion hidden></p>
       <button class="boton" data-espera disabled>{tienda.vistaPrevia ? 'Enviar por WhatsApp' : 'Enviar comentario'}</button>
     </form>
-    <p class="rounded-[2rem] bg-lila-100 p-6 text-lg font-semibold" role="status" data-gracias hidden>Gracias por su comentario. Lo publicaremos después de revisarlo.</p>
+    <p class="rounded-[2rem] bg-lila-100 p-6 text-lg font-semibold" role="status" data-gracias hidden>Gracias por tu comentario. Lo publicaremos después de revisarlo.</p>
   </div>
 </section>
 <script>import '@/scripts/opiniones';</script>

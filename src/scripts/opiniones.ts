@@ -27,13 +27,13 @@ form.addEventListener('submit', async (e) => {
     datos.delete('foto');
     if (foto instanceof File && foto.size) {
       const imagen = await abrirFoto(foto);
-      if (!imagen) { mostrar('No pudimos leer esa foto. Use una imagen JPG o PNG.'); return; }
+      if (!imagen) { mostrar('No pudimos leer esa foto. Usa una imagen JPG o PNG.'); return; }
       datos.set('foto', await reducir(imagen, 1200), 'foto.jpg'); // reducida y sin ubicación
     }
     const resp = await fetch(ruta('/api/opiniones/'), { method: 'POST', body: datos });
     if (resp.ok) { form.hidden = true; $('[data-gracias]').hidden = false; return; }
-    mostrar(((await resp.json().catch(() => ({}))) as { mensaje?: string }).mensaje ?? 'No pudimos enviar su comentario. Intente de nuevo.');
+    mostrar(((await resp.json().catch(() => ({}))) as { mensaje?: string }).mensaje ?? 'No pudimos enviar tu comentario. Intenta de nuevo.');
   } catch {
-    mostrar('No pudimos enviar su comentario. Revise su conexión e intente de nuevo.');
+    mostrar('No pudimos enviar tu comentario. Revisa tu conexión e intenta de nuevo.');
   } finally { boton.disabled = false; }
 });

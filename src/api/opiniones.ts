@@ -7,7 +7,7 @@ import { validarOpinion } from '@/shared/opinion';
 /** Recibe la opinión de un cliente. Queda pendiente hasta que se apruebe en el panel. */
 export const POST: APIRoute = async ({ request }) => {
   const { success } = await env.LIMITE.limit({ key: `opinion:${request.headers.get('CF-Connecting-IP') ?? ''}` });
-  if (!success) return falla('Hizo demasiados intentos. Espere un minuto y pruebe de nuevo.', 429);
+  if (!success) return falla('Hiciste demasiados intentos. Espera un minuto y prueba de nuevo.', 429);
   const form = await leerFormulario(request, 3_100_000);
   if (form === false) return falla('La foto es demasiado grande.', 413);
   if (!form) return falla('Solicitud no válida.');

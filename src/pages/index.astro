@@ -3,10 +3,11 @@ import Base from '@/layouts/Base.astro';
 import FilaProducto from '@/components/FilaProducto.astro';
 import Icono from '@/components/Icono.astro';
 import Personaje from '@/components/Personaje.astro';
+import TiempoForza from '@/components/TiempoForza.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { masVendidos, productosActivos } from '@fuente';
 import { miniatura } from '@/data/articulos';
-import { cajaSorpresa } from '@/data/catalogo';
+import { cajaSorpresa, tipos } from '@/data/catalogo';
 import { envios } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
@@ -14,25 +15,46 @@ import { ruta } from '@/shared/ruta';
 const vendidos = await masVendidos(4);
 const caja = (await productosActivos()).find((p) => p.slug === cajaSorpresa && p.variantes.some((v) => v.existencias > 0));
 const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
+const flotan = (await productosActivos()).filter((p) => ['fresa-squishy', 'pierna-de-pollo', 'cupcake-squishy'].includes(p.slug));
+const sensaciones = [['crunch', 'Crujen al apretarlos'], ['needoh', 'Se estiran y regresan'], ['espuma', 'Vuelven a su forma sin prisa'], ['cera', 'Se quiebran la primera vez'], ['vaselina', 'Se deslizan entre los dedos'], ['jumbos', 'Llenan las dos manos']]
+  .flatMap(([slug, texto]) => { const tipo = tipos.find((x) => x.slug === slug); return tipo ? [{ ...tipo, texto }] : []; });
 const entregas = [
-  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}. Gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero ?? 0)}. ${envios.tiempos.mensajero}`, icono: 'moto', color: 'bg-orquidea text-white' },
-  { titulo: 'Demás departamentos', texto: `Envío por Forza Delivery. El costo varía según el destino. ${envios.tiempos.forza}`, icono: 'camion', color: 'bg-lavanda' },
-  { titulo: 'Formas de pago', texto: `En efectivo al recibir, o por transferencia. Con Forza, la transferencia es antes del envío y el pago en efectivo lleva un recargo del ${envios.recargoContraEntregaForza} %.`, icono: 'efectivo', color: 'bg-ciruela text-white' },
+  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto a domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
+  { titulo: 'Demás departamentos', texto: 'Realizamos tu envío de forma segura por Forza Delivery. El costo depende del destino.', forza: true, icono: 'camion', color: 'bg-lavanda' },
+  { titulo: 'Formas de pago', texto: `Con Forza puedes hacer una transferencia inmediata o elegir pago contra entrega, con el ${envios.recargoContraEntregaForza} % de recargo sobre el total de la compra.`, icono: 'efectivo', color: 'bg-ciruela text-white' },
 ] as const;
 ---
 <Base>
   <section class="ancho pt-2">
     <div class="relative flex flex-wrap items-end overflow-hidden rounded-[2.1rem] bg-morado text-white" data-panel-nube>
       <div class="min-w-0 flex-[1_1_25rem] p-7 sm:p-12 lg:p-15">
-        <h1 class="text-[clamp(2.5rem,5.2vw,4.1rem)] font-medium leading-[1.06]">Apriete, suelte y vuelva a empezar</h1>
-        <p class="mt-4 max-w-md text-lg text-lila-100 sm:text-xl">Elija su squishy y páguelo cuando lo reciba en su domicilio.</p>
-        <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-7 text-xl">Ver los squishies</a>
+        <h1 class="text-[clamp(2.5rem,5.2vw,4.1rem)] font-medium leading-[1.06]">¿Listo para enamorarte de tu próximo squishy?</h1>
+        <p class="mt-4 max-w-md text-lg text-lila-100 sm:text-xl">Diseños irresistibles, texturas suaves y mucha diversión en un solo lugar.</p>
+        <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-7 text-xl">Ver squishies</a>
       </div>
       <div class="min-w-0 flex-[1_1_21rem] px-6 pt-24 sm:pt-16">
         <div class="relative mx-auto w-[84%] max-w-[27rem]">
           <p class="globo">Hola, soy <strong>Zoe</strong></p>
-          <p class="pista" data-pista hidden>Apriéteme<br />y estíreme<svg viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5c2 20 14 32 42 36M37 30l12 11-14 7" /></svg></p>
+          <p class="pista" data-pista hidden>Apriétame<br />y estírame<svg viewBox="0 0 60 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5c2 20 14 32 42 36M37 30l12 11-14 7" /></svg></p>
           <Personaje portada />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ancho pt-4">
+    <div class="relative flex flex-wrap items-end gap-x-8 overflow-hidden rounded-[2.1rem] bg-sol">
+      <div class="min-w-0 flex-[1_1_22rem] p-7 sm:p-10 lg:py-12 lg:pl-15">
+        <h2 class="text-3xl leading-tight sm:text-[2.6rem]">¿Aún no sabes qué squishy elegir?</h2>
+        <p class="mt-3 max-w-md text-lg sm:text-xl">Zoe tiene buen ojo. Responde tres preguntas y te dirá cuál va contigo.</p>
+        <a href={ruta('/test/')} class="boton mt-6 min-h-14 px-7 text-xl">Descubrir mi squishy</a>
+      </div>
+      <div class="min-w-0 flex-[1_1_19rem] px-7 pt-2 sm:pt-8">
+        <div class="mx-auto max-w-[21rem]" aria-hidden="true">
+          <div class="flex items-end justify-between px-2">
+            {flotan.map((p) => <img src={ruta(miniatura(p.portada))} alt="" width="400" height="400" loading="lazy" class="flota w-[29%]" />)}
+          </div>
+          <Personaje class="mt-3 border-b-0!" />
         </div>
       </div>
     </div>
@@ -53,13 +75,26 @@ const entregas = [
     <a href={ruta('/catalogo/')} class="boton boton-claro mt-10">Ver todo el catálogo</a>
   </section>}
 
+  <section class="ancho pt-16">
+    <div class="flex flex-wrap items-center gap-x-14 gap-y-8 rounded-[2.1rem] bg-ciruela p-7 text-white sm:p-10 lg:p-13">
+      <div class="min-w-0 flex-[1_1_19rem]">
+        <h2 class="text-3xl leading-tight sm:text-4xl">Cada squishy se siente distinto</h2>
+        <p class="mt-3 max-w-md text-lg text-lila-100">Conoce los seis tipos y aprende a cuidarlos para que te duren más.</p>
+        <a href={ruta('/guia/')} class="boton boton-sol mt-6">Ver la guía de squishies</a>
+      </div>
+      <ul class="grid min-w-0 flex-[1_1_24rem] gap-x-8 sm:grid-cols-2">
+        {sensaciones.map((s) => <li class="border-t border-white/25"><a href={ruta(`/guia/#${s.slug}`)} class="group/tipo block py-3"><strong class="block font-titulo text-xl font-medium text-sol group-hover/tipo:underline">{s.nombre}</strong><span class="text-lila-100">{s.texto}</span></a></li>)}
+      </ul>
+    </div>
+  </section>
+
   {caja && <section class="ancho pt-16">
     <div class="flex flex-wrap items-center gap-x-12 gap-y-4 rounded-[2.1rem] bg-lavanda p-7 sm:p-10">
       <img src={ruta(miniatura(caja.portada))} alt="" width="400" height="400" loading="lazy" class="squish mx-auto w-48 sm:mx-0 sm:w-60" />
       <div class="min-w-0 flex-[1_1_18rem]">
         <h2 class="text-3xl sm:text-4xl">Caja sorpresa</h2>
-        <p class="mt-2 max-w-md text-lg">Elija el monto, de Q50 a Q200, y nosotros escogemos los squishies.</p>
-        <a href={ruta(`/producto/${cajaSorpresa}/`)} class="boton mt-5">Elegir mi caja</a>
+        <p class="mt-2 max-w-md text-lg">Tú eliges el monto, de Q50 a Q200. Lo que hay adentro es un secreto hasta que la abras.</p>
+        <a href={ruta(`/producto/${cajaSorpresa}/`)} class="boton mt-5">Quiero mi caja</a>
       </div>
     </div>
   </section>}
@@ -68,7 +103,7 @@ const entregas = [
     <div class="ancho">
       <h2 class="text-3xl sm:text-4xl">Entrega y pago</h2>
       <div class="mt-6 grid gap-4 md:grid-cols-3">
-        {entregas.map((e) => <div class:list={['rounded-[2rem] p-6 sm:p-7', e.color]}><Icono nombre={e.icono} class="size-9" /><h3 class="mt-3 text-xl font-medium">{e.titulo}</h3><p class="mt-1 text-lg">{e.texto}</p></div>)}
+        {entregas.map((e) => <div class:list={['rounded-[2rem] p-6 sm:p-7', e.color]}><Icono nombre={e.icono} class="size-9" /><h3 class="mt-3 text-xl font-medium">{e.titulo}</h3><p class="mt-1 text-lg">{e.texto}{'forza' in e && <> <TiempoForza /></>}</p></div>)}
       </div>
       <a href={ruta('/envios-y-pagos/')} class="enlace mt-5 inline-block py-2 text-ciruela">Más sobre envíos y pagos</a>
     </div>

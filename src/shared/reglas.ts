@@ -27,6 +27,12 @@ export const pagaAntes = (entrega: Entrega | null, recibeOtra: boolean): boolean
 export const nombrePago = (metodo: MetodoPago, entrega: Entrega | null, recibeOtra = false): string =>
   metodo === 'contra-entrega' ? 'Efectivo al recibir' : pagaAntes(entrega, recibeOtra) ? 'Transferencia antes del envío' : 'Transferencia al recibir';
 
+/**
+ * Con transferencia por Forza, el envío puede pagarse al recibir el paquete,
+ * así que el pedido avanza aunque su costo todavía no se conozca.
+ */
+export const envioAparte = (p: { entrega: Entrega; metodo: MetodoPago }): boolean => p.entrega === 'forza' && p.metodo === 'transferencia';
+
 export const nombreEstado: Record<EstadoPedido, string> = {
   recibido: 'Pedido recibido',
   'pago-confirmado': 'Pago confirmado',
@@ -38,9 +44,7 @@ export const nombreEstado: Record<EstadoPedido, string> = {
   devuelto: 'Devuelto',
 };
 
-/** Quien recibe un pedido ajeno no debe pagar ni ver el precio. */
-export function aceptaContraEntrega(entrega: Entrega, total: number, recibeOtra = false): boolean {
-  if (recibeOtra) return false;
+export function aceptaContraEntrega(entrega: Entrega, total: number): boolean {
   return entrega === 'mensajero' || total <= envios.maximoContraEntregaForza;
 }
 
@@ -82,7 +86,7 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
     const a = catalogo.get(id);
     const titulo = a ? [a.nombre, a.variante].filter(Boolean).join(', ') : 'Un producto';
     if (!a || a.existencias < 1) {
-      avisos.push(`${titulo} ya no está disponible y se retiró de su carrito.`);
+      avisos.push(`${titulo} ya no está disponible y se retiró de tu carrito.`);
       continue;
     }
     const maximo = maximoDe(a, resultado, catalogo);
@@ -95,8 +99,7 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
     resultado.push({ id, nombre: a.nombre, variante: a.variante, imagen: a.imagen, precio: a.precio, cantidad: final, ...(a.preventa ? { preventa: a.preventa } : {}) });
   }
   const subtotal = resultado.reduce((t, l) => t + (l.precio ?? 0) * l.cantidad, 0);
-  const gratis = entrega ? envios.gratisDesde[entrega] : null;
-  const envio = gratis !== null && subtotal > gratis ? 0 : entrega ? envios.tarifas[entrega] : null;
+  const envio = entrega ? envios.tarifas[entrega] : null;
   const unidades = resultado.reduce((t, l) => t + l.cantidad, 0);
   const descuento = unidades >= promocion.desde ? Math.round((subtotal * promocion.porcentaje) / 100) : 0;
   // Se calcula sobre los productos ya con descuento, sin el envío, que Forza cobra según el destino.
@@ -129,29 +132,29 @@ export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errore
   ) as unknown as DatosEntrega;
   const errores: Errores = {};
 
-  if (datos.nombre.length < 5 || datos.nombre.length > 100 || !datos.nombre.includes(' ')) errores.nombre = 'Escriba su nombre y apellido.';
+  if (datos.nombre.length < 5 || datos.nombre.length > 100 || !datos.nombre.includes(' ')) errores.nombre = 'Escribe tu nombre y apellido.';
 
   const telefono = normalizarTelefono(datos.telefono);
   if (telefono) datos.telefono = telefono;
-  else errores.telefono = 'Escriba un número de Guatemala de 8 dígitos.';
+  else errores.telefono = 'Escribe un número de Guatemala de 8 dígitos.';
 
-  if (datos.correo && (datos.correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo))) errores.correo = 'Revise el correo; parece incompleto.';
+  if (datos.correo && (datos.correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo))) errores.correo = 'Revisa el correo; parece incompleto.';
 
-  if (!Object.hasOwn(departamentos, datos.departamento)) errores.departamento = 'Seleccione su departamento.';
-  else if (!departamentos[datos.departamento]?.includes(datos.municipio)) errores.municipio = 'Seleccione su municipio.';
+  if (!Object.hasOwn(departamentos, datos.departamento)) errores.departamento = 'Selecciona tu departamento.';
+  else if (!departamentos[datos.departamento]?.includes(datos.municipio)) errores.municipio = 'Selecciona tu municipio.';
 
   if (!esCapital(datos.departamento, datos.municipio)) datos.zona = '';
-  else if (!zonasCapital.includes(datos.zona)) errores.zona = 'Seleccione su zona.';
+  else if (!zonasCapital.includes(datos.zona)) errores.zona = 'Selecciona tu zona.';
 
-  if (datos.direccion.length < 8 || datos.direccion.length > 200) errores.direccion = 'Escriba la dirección completa: calle, avenida y número.';
-  if (datos.referencias.length < 5 || datos.referencias.length > 200) errores.referencias = 'Agregue una referencia para ubicar la dirección.';
+  if (datos.direccion.length < 8 || datos.direccion.length > 200) errores.direccion = 'Escribe la dirección completa: calle, avenida y número.';
+  if (datos.referencias.length < 5 || datos.referencias.length > 200) errores.referencias = 'Agrega una referencia para ubicar la dirección.';
 
   // Que el campo venga, aunque vacío, significa que lo recibe otra persona: nunca se ignora.
   if (datos.recibe !== undefined || datos.telefonoRecibe !== undefined) {
-    if ((datos.recibe ?? '').length < 5 || (datos.recibe ?? '').length > 100 || !datos.recibe?.includes(' ')) errores.recibe = 'Escriba el nombre y apellido de quien recibe.';
+    if ((datos.recibe ?? '').length < 5 || (datos.recibe ?? '').length > 100 || !datos.recibe?.includes(' ')) errores.recibe = 'Escribe el nombre y apellido de quien recibe.';
     const suyo = normalizarTelefono(datos.telefonoRecibe ?? '');
     if (suyo) datos.telefonoRecibe = suyo;
-    else errores.telefonoRecibe = 'Escriba un número de Guatemala de 8 dígitos.';
+    else errores.telefonoRecibe = 'Escribe un número de Guatemala de 8 dígitos.';
   }
   return { datos, errores };
 }
