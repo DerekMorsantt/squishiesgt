@@ -9,11 +9,11 @@ import type { Articulo, DatosEntrega, Entrega, EstadoPedido, Linea, LineaPedido,
 export const esCapital = (departamento: string, municipio: string) =>
   departamento === 'Guatemala' && municipio === 'Guatemala';
 
-/** null mientras no se haya elegido un municipio válido. */
+/** Depende solo del departamento. null si falta o si el municipio no le corresponde. */
 export function entregaPara(departamento: string, municipio: string): Entrega | null {
   if (!Object.hasOwn(departamentos, departamento)) return null;
-  if (!departamentos[departamento]?.includes(municipio)) return null;
-  return (envios.cubreMensajero as readonly string[]).includes(`${departamento}/${municipio}`) ? 'mensajero' : 'forza';
+  if (municipio && !departamentos[departamento]?.includes(municipio)) return null;
+  return (envios.cubreMensajero as readonly string[]).includes(departamento) ? 'mensajero' : 'forza';
 }
 
 export const nombreEntrega: Record<Entrega, string> = {
@@ -101,18 +101,6 @@ export function normalizarTelefono(valor: string): string | null {
   return /^[2-7]\d{7}$/.test(digitos) ? digitos : null;
 }
 
-/** NIT con dígito verificador, DPI de 13 dígitos o CF. Vacío equivale a CF. */
-export function normalizarNit(valor: string): string | null {
-  const v = valor.toUpperCase().replace(/[\s./-]/g, '');
-  if (v === '' || v === 'CF') return 'CF';
-  if (/^\d{13}$/.test(v)) return v;
-  if (!/^\d{1,11}[\dK]$/.test(v)) return null;
-  const cuerpo = v.slice(0, -1);
-  const suma = [...cuerpo].reduce((t, d, i) => t + Number(d) * (cuerpo.length + 1 - i), 0);
-  const digito = (11 - (suma % 11)) % 11;
-  return v.endsWith(digito === 10 ? 'K' : String(digito)) ? v : null;
-}
-
 export type Errores = Partial<Record<keyof DatosEntrega, string>>;
 
 export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errores: Errores } {
@@ -128,10 +116,6 @@ export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errore
   else errores.telefono = 'Escriba un número de Guatemala de 8 dígitos.';
 
   if (datos.correo && (datos.correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo))) errores.correo = 'Revise el correo; parece incompleto.';
-
-  const nit = normalizarNit(datos.nit);
-  if (nit) datos.nit = nit;
-  else errores.nit = 'Ese NIT no es válido. Déjelo vacío para consumidor final.';
 
   if (!Object.hasOwn(departamentos, datos.departamento)) errores.departamento = 'Seleccione su departamento.';
   else if (!departamentos[datos.departamento]?.includes(datos.municipio)) errores.municipio = 'Seleccione su municipio.';

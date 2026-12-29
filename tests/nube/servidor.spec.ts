@@ -15,7 +15,7 @@ const comoAdmin = async () => ({ Origin: origen, 'Cf-Access-Jwt-Assertion': awai
 
 interface Articulo { id: string; precio: number; existencias: number; slug: string }
 const articulo = async (r: APIRequestContext, id: string) => ((await (await r.get('catalogo.json')).json()) as Articulo[]).find((a) => a.id === id);
-const datos = { nombre: 'Ana López', telefono: '55551234', correo: '', nit: '', departamento: 'Guatemala', municipio: 'Guatemala', zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro' };
+const datos = { nombre: 'Ana López', telefono: '55551234', correo: '', departamento: 'Guatemala', municipio: 'Guatemala', zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro' };
 let ip = 0;
 const pedir = (r: APIRequestContext, cambios: Record<string, unknown> = {}) => r.post('api/pedidos/', {
   headers: { Origin: origen, 'CF-Connecting-IP': `203.0.113.${++ip}` },

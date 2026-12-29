@@ -20,7 +20,7 @@ const contraEntrega = $<HTMLInputElement>('input[value="contra-entrega"]', form)
 const transferencia = $<HTMLInputElement>('input[value="transferencia"]', form);
 
 const BORRADOR = 'squishiesgt:datos';
-const claves = ['nombre', 'telefono', 'correo', 'nit', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const satisfies readonly (keyof DatosEntrega)[];
+const claves = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const satisfies readonly (keyof DatosEntrega)[];
 const control = (k: string) => $<HTMLInputElement | HTMLSelectElement>(`#${k}`);
 
 let articulos: Map<string, Articulo>;
@@ -75,7 +75,7 @@ function pintar(): void {
       h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${l.precio === null ? 'precio por confirmar' : quetzales(l.precio)}`)),
       h('span', { class: 'font-semibold' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad)))));
   $('[data-subtotal]', raiz).textContent = precio(actual.faltanPrecios ? null : actual.subtotal);
-  $('[data-envio]', raiz).textContent = entrega ? precio(actual.envio) : 'Seleccione su municipio';
+  $('[data-envio]', raiz).textContent = entrega ? precio(actual.envio) : 'Seleccione su departamento';
   $('[data-total]', raiz).textContent = precio(actual.faltanPrecios || (entrega && actual.envio === null) ? null : actual.total);
 }
 
@@ -104,7 +104,6 @@ form.addEventListener('submit', (e) => {
     ...(datos.correo ? [['Correo', datos.correo] as [string, string]] : []),
     ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
     ['Referencias', datos.referencias],
-    ['Factura', datos.nit],
     ['Envío', nombreEntrega[entrega]],
     ['Pago', nombreMetodo[metodo()]],
   ];

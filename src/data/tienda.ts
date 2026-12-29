@@ -5,7 +5,7 @@
 export const tienda = {
   nombre: 'Squishiesgt',
   descripcion:
-    'Squishies en Guatemala, con entrega por mensajero en la ciudad y por Forza en los departamentos.',
+    'Squishies en Guatemala, con entrega por mensajero en el departamento de Guatemala y por Forza en los demás departamentos.',
 
   /**
    * true  = vista previa: los pedidos se guardan solo en el navegador,
@@ -19,18 +19,18 @@ export const tienda = {
   instagram: 'https://www.instagram.com/squishiesgt',
   facebook: 'https://www.facebook.com/share/1AUAZ9gath/',
 
-  /** Pendiente: datos de la cuenta que recibe las transferencias. */
-  cuenta: { banco: 'Banco Industrial', tipo: '', numero: '', titular: '' },
+  /** Cuenta que recibe las transferencias. Se muestra al cliente al confirmar su pedido. */
+  cuenta: { banco: 'Banco Industrial', tipo: 'Monetaria', numero: '7176943137', titular: 'Gonzalez Guerra Emily Dayana' },
 } as const;
 
 /** Tarifas en centavos. null = varía según el destino y se confirma con el cliente. */
 export const envios = {
   tarifas: { mensajero: 3000, forza: null } as Record<'mensajero' | 'forza', number | null>,
   /**
-   * Municipios que atiende el mensajero, como "Departamento/Municipio".
+   * Departamentos que atiende el mensajero, en todos sus municipios.
    * Todo lo demás se envía por Forza.
    */
-  cubreMensajero: ['Guatemala/Guatemala'],
+  cubreMensajero: ['Guatemala'],
   /** Forza publica un cobro contra entrega máximo de Q5,000 por envío. */
   maximoContraEntregaForza: 500_000,
 } as const;

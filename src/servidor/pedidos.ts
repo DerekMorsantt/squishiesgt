@@ -48,7 +48,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   const metodo = cuerpo.metodo;
   if (metodo !== 'contra-entrega' && metodo !== 'transferencia') return no('Seleccione cómo desea pagar.');
   const crudo = (cuerpo.datos && typeof cuerpo.datos === 'object' ? cuerpo.datos : {}) as Record<string, unknown>;
-  const campos = ['nombre', 'telefono', 'correo', 'nit', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const;
+  const campos = ['nombre', 'telefono', 'correo', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const;
   const { datos, errores } = validarDatos(Object.fromEntries(campos.map((c) => [c, typeof crudo[c] === 'string' ? crudo[c] : ''])) as unknown as DatosEntrega);
   const entrega = entregaPara(datos.departamento, datos.municipio);
   if (Object.keys(errores).length || !entrega) return no('Revise sus datos de entrega.');

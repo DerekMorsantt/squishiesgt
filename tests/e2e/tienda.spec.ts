@@ -60,7 +60,21 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await expect(page.locator('[data-unidades]')).toBeHidden();
 });
 
-test('departamento: Forza, transferencia y comprobante en revisión', async ({ page }) => {
+test('otro municipio de Guatemala: mensajero por Q30, sin zona ni NIT', async ({ page }) => {
+  await agregar(page, 'vaca-pinch-toy');
+  await page.getByRole('link', { name: 'Finalizar compra' }).click();
+  await expect(page.getByLabel(/NIT/)).toHaveCount(0);
+  await page.getByLabel('Departamento').selectOption('Guatemala');
+  await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
+  await llenar(page, 'Guatemala', 'Mixco');
+  await expect(page.locator('[data-envio]')).toHaveText('Q30');
+  await expect(page.locator('#zona')).toBeHidden();
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await expect(page.getByText('5a avenida 10-20, Mixco, Guatemala')).toBeVisible();
+  await expect(page.locator('[data-resumen-datos]')).not.toContainText('Factura');
+});
+
+test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ page }) => {
   await agregar(page, 'vaca-pinch-toy');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
@@ -72,13 +86,12 @@ test('departamento: Forza, transferencia y comprobante en revisión', async ({ p
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
   await expect(page.getByRole('heading', { name: 'Realice su transferencia' })).toBeVisible();
 
-  const archivo = page.getByLabel('Adjunte su comprobante');
-  await archivo.setInputFiles({ name: 'falso.png', mimeType: 'image/png', buffer: Buffer.from('<script>') });
-  await expect(page.locator('#estado-comprobante')).toContainText('no es una imagen');
-  await archivo.setInputFiles({ name: 'boleta.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 prueba') });
-  await expect(page.locator('#estado-comprobante')).toContainText('sigue pendiente');
-  await page.reload();
-  await expect(page.locator('#estado-comprobante')).toContainText('boleta.pdf');
+  await expect(page.locator('[data-transferencia]')).toContainText('Monetaria 7176943137');
+  await expect(page.locator('[data-transferencia]')).toContainText('5459 9422');
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  const enlace = new URL(await page.getByRole('link', { name: 'Enviar comprobante' }).getAttribute('href') ?? '');
+  expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
+  expect(enlace.searchParams.get('text')).toMatch(/^Hola, adjunto el comprobante de mi pedido SQ-\w+\.$/);
   await expect(page.locator('[aria-current="step"]')).toHaveText('Pago pendiente');
 });
 

@@ -58,17 +58,3 @@ export async function buscar(ref: string, clave: string): Promise<Pedido | undef
   if (!r.ok) throw new Error('pedido');
   return ((await r.json()) as { pedido: Pedido }).pedido;
 }
-
-/** Entrega el comprobante. Nunca confirma el pago. Devuelve el error, si lo hay. */
-export async function enviarComprobante(p: Pedido, archivo: File): Promise<string> {
-  if (conServidor) {
-    const r = await fetch(ruta(`/api/pedidos/${p.referencia}/comprobante/`), {
-      method: 'POST', body: archivo,
-      headers: { 'Content-Type': 'application/octet-stream', 'X-Clave': p.claveUnica, 'X-Nombre': encodeURIComponent(archivo.name) },
-    });
-    return r.ok ? '' : mensajeDe(r);
-  }
-  // La vista previa guarda solo el nombre del archivo.
-  escribir(todos().map((x) => (x.referencia === p.referencia ? { ...x, comprobante: archivo.name } : x)));
-  return '';
-}

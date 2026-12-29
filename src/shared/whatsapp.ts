@@ -20,6 +20,9 @@ export function mensajePedido(p: Pedido): string {
     `Recibe: ${p.datos.nombre}, ${p.datos.telefono}`,
     `Dirección: ${direccionCompleta(p)}`,
     `Referencias: ${p.datos.referencias}`,
-    `NIT: ${p.datos.nit}`,
   ].join('\n');
 }
+
+/** Acompaña la foto del comprobante, que el cliente adjunta en la conversación. */
+export const mensajeComprobante = (p: Pedido): string =>
+  `Hola, adjunto el comprobante de mi pedido ${p.referencia}${p.porConfirmar ? '' : ` por ${precio(p.total)}`}.`;

@@ -9,7 +9,7 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 - Portada, catálogo con buscador y filtros, categorías y página de cada producto.
 - Carrito que se conserva al cerrar la página.
 - Compra sin crear cuenta, con revisión antes de confirmar.
-- Entrega según el municipio: mensajero en la Ciudad de Guatemala y Forza en todo lo demás.
+- Entrega según el departamento: mensajero en todo el departamento de Guatemala y Forza en los demás.
 - Pago contra entrega o por transferencia previa, con referencia y comprobante.
 - Página de seguimiento del pedido.
 
@@ -25,7 +25,7 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 | Elemento | Archivo |
 | --- | --- |
 | WhatsApp, redes, cuenta bancaria, tarifas de envío | `src/data/tienda.ts` |
-| Municipios que atiende el mensajero | `src/data/tienda.ts`, en `cubreMensajero` |
+| Departamentos que atiende el mensajero | `src/data/tienda.ts`, en `cubreMensajero` |
 | Productos, precios, existencias y categorías | `src/data/catalogo.ts` |
 | Filtros por tipo (Crunch, NeeDoh, Espuma…) | `src/data/catalogo.ts`, en `tipos` |
 | Reglas de compra y validaciones | `src/shared/reglas.ts` |

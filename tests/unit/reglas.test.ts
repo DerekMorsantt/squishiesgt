@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { departamentos } from '@/data/guatemala';
 import { categorias, productos, tipos } from '@/data/catalogo';
 import { quetzales } from '@/shared/dinero';
-import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarNit, normalizarTelefono, validarDatos } from '@/shared/reglas';
+import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarTelefono, validarDatos } from '@/shared/reglas';
 import type { Articulo, DatosEntrega } from '@/shared/tipos';
 
 const art = (id: string, precio: number | null, existencias: number): [string, Articulo] =>
@@ -11,7 +11,7 @@ const art = (id: string, precio: number | null, existencias: number): [string, A
 const catalogo = new Map([art('a', 5000, 10), art('b', 3550, 2), art('agotado', 1000, 0), art('sin-precio', null, 5)]);
 
 const datos: DatosEntrega = {
-  nombre: 'Ana López', telefono: '5555 1234', correo: '', nit: '', departamento: 'Guatemala', municipio: 'Guatemala',
+  nombre: 'Ana López', telefono: '5555 1234', correo: '', departamento: 'Guatemala', municipio: 'Guatemala',
   zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro',
 };
 
@@ -21,9 +21,11 @@ describe('territorio', () => {
     expect(Object.values(departamentos).flat()).toHaveLength(340);
     for (const m of Object.values(departamentos)) expect(new Set(m).size).toBe(m.length);
   });
-  it('usa mensajero solo en la capital y Forza en lo demás', () => {
+  it('usa mensajero en todo el departamento de Guatemala y Forza en los demás', () => {
     expect(entregaPara('Guatemala', 'Guatemala')).toBe('mensajero');
-    expect(entregaPara('Guatemala', 'Mixco')).toBe('forza');
+    for (const m of departamentos.Guatemala ?? []) expect(entregaPara('Guatemala', m)).toBe('mensajero');
+    expect(entregaPara('Guatemala', '')).toBe('mensajero');
+    expect(entregaPara('', '')).toBeNull();
     expect(entregaPara('Petén', 'Flores')).toBe('forza');
     expect(entregaPara('Petén', 'Mixco')).toBeNull();
     expect(entregaPara('constructor', 'x')).toBeNull();
@@ -75,12 +77,6 @@ describe('datos del comprador', () => {
     expect(normalizarTelefono('+502 5555-1234')).toBe('55551234');
     expect(normalizarTelefono('50212345')).toBe('50212345');
     expect(normalizarTelefono('1234')).toBeNull();
-  });
-  it('verifica el NIT', () => {
-    expect(normalizarNit('')).toBe('CF');
-    expect(normalizarNit('c/f')).toBe('CF');
-    expect(normalizarNit('576937-K')).toBe('576937K');
-    expect(normalizarNit('576937-1')).toBeNull();
   });
   it('acepta datos completos y pide zona solo en la capital', () => {
     expect(validarDatos(datos).errores).toEqual({});

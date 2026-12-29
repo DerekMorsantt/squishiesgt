@@ -17,7 +17,7 @@ const cambios = cambiosPermitidos(p);
 const fecha = (t: string) => new Date(t.includes('T') ? t : `${t.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
 const datos = [
   ['Recibe', p.datos.nombre], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias],
-  ['NIT', p.datos.nit], ['Envío', nombreEntrega[p.entrega]], ['Pago', nombreMetodo[p.metodo]],
+  ['Envío', nombreEntrega[p.entrega]], ['Pago', nombreMetodo[p.metodo]],
 ].filter(([, v]) => v);
 ---
 <Panel titulo={p.referencia}>

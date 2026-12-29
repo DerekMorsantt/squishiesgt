@@ -69,7 +69,6 @@ export interface DatosEntrega {
   nombre: string;
   telefono: string;
   correo: string;
-  nit: string;
   departamento: string;
   municipio: string;
   zona: string;
