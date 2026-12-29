@@ -322,13 +322,14 @@ test('el personaje no se recorta al tocarlo', async ({ page }) => {
 test('la nube parpadea en la portada y en las demás páginas', async ({ page }) => {
   for (const ruta of ['', 'catalogo/']) {
     await page.goto(ruta);
-    const cerrado = await page.locator('.parpado:visible').first().evaluate((el) => {
-      const a = el.getAnimations()[0]!;
-      a.pause();
-      a.currentTime = 1600 + 4800 * 0.018; // a mitad del primer parpadeo
-      return getComputedStyle(el).clipPath;
-    });
-    expect(cerrado).toBe('inset(0px 0px 10.2%)');
+    const zoe = page.locator('.squish:visible', { has: page.locator('.parpado') }).first();
+    const en = (momento: number) => zoe.evaluate((el, m) => {
+      for (const a of el.getAnimations({ subtree: true })) if (['parpadeo', 'bajan', 'pestanas'].includes((a as CSSAnimation).animationName)) { a.pause(); a.currentTime = 1600 + 4800 * m; }
+      const y = (s: string) => new DOMMatrix(getComputedStyle(el.querySelector(s)!).transform).f;
+      return { parpado: y('.parpado .baja'), pestana: y('.baja-izq'), visible: getComputedStyle(el.querySelector('.pestanas')!).visibility };
+    }, momento);
+    expect(await en(0.2)).toEqual({ parpado: -140, pestana: 0, visible: 'hidden' });
+    expect(await en(0.025)).toEqual({ parpado: 0, pestana: 60, visible: 'visible' }); // las pestañas bajan con el párpado
   }
 });
 

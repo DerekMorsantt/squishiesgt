@@ -101,10 +101,16 @@
 
 /* ---------- El personaje: en la portada se asoma y respira; en todas partes parpadea ---------- */
 .asoma, .respira { transform-origin: 50% 100%; }
-/* El dibujo termina justo bajo los ojos: el párpado se corta en esa misma línea. */
-.parpado { position: absolute; top: 40.56%; width: 18.82%; height: 66.2%; clip-path: inset(0 0 100% 0); }
+/* El párpado de arriba baja y el de abajo sube, recortados a la forma del ojo y al borde del dibujo. */
+.parpado { position: absolute; top: 40.56%; width: 18.82%; height: 66.2%; clip-path: ellipse(47.5% 48% at 50% 50.5%); }
+.parpado .baja { --abierto: -140px; }
+.parpado .sube { --abierto: 90px; }
+.parpado :is(.baja, .sube) { transform: translateY(var(--abierto)); }
 .parpado-izq { left: 26.9%; }
 .parpado-der { left: 55.1%; }
+.pestanas { position: absolute; inset: 0; width: 100%; visibility: hidden; }
+.baja-izq { --baja: translate(-5.5px, 60px) rotate(-71deg); transform-origin: 221.5px 163px; }
+.baja-der { --baja: translate(6px, 65px) rotate(71deg); transform-origin: 528px 158px; }
 
 /* En la portada se agarra y se estira: src/scripts/elastica.ts */
 .elastica { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -184,7 +190,9 @@
   [data-paso] .respuesta, [data-rejilla-test] > * { animation: globo 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
   [data-paso] .respuesta:nth-child(2n), [data-rejilla-test] > :nth-last-child(2) { animation-delay: 0.06s; }
   [data-paso] .respuesta:nth-child(3n), [data-rejilla-test] > :last-child { animation-delay: 0.12s; }
-  .parpado { animation: parpadeo 4.8s 1.6s infinite; }
+  .parpado :is(.baja, .sube) { animation: parpadeo 4.8s 1.6s infinite; }
+  .pestanas { animation: pestanas 4.8s 1.6s step-end infinite; }
+  .baja-izq, .baja-der { animation: bajan 4.8s 1.6s infinite; }
 }
 @keyframes asoma {
   0% { transform: translateY(75%) scale(0.92, 1.06); }
@@ -199,8 +207,17 @@
 @keyframes senala { 50% { transform: translate(0.4rem, 0.35rem); } }
 @keyframes respira { 50% { transform: scale(1.022, 0.965); } }
 @keyframes parpadeo {
-  0%, 3.5%, 38%, 41.5%, 43%, 46%, 100% { clip-path: inset(0 0 100% 0); }
-  1.5%, 2.2%, 39.5%, 40.2%, 44.2%, 44.8% { clip-path: inset(0 0 10.2% 0); }
+  0%, 5.2%, 38%, 42.3%, 43.2%, 47%, 100% { transform: translateY(var(--abierto)); }
+  2%, 3%, 39.7%, 40.4%, 44.9%, 45.6% { transform: none; }
+}
+/* Mismos tiempos que el párpado, para que bajen juntos. */
+@keyframes bajan {
+  0%, 5.2%, 38%, 42.3%, 43.2%, 47%, 100% { transform: none; }
+  2%, 3%, 39.7%, 40.4%, 44.9%, 45.6% { transform: var(--baja); }
+}
+@keyframes pestanas {
+  0%, 38%, 43.2% { visibility: visible; }
+  5.2%, 42.3%, 47%, 100% { visibility: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
