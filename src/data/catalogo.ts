@@ -195,6 +195,12 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'chocolate-oscuro-squishy', nombre: 'Chocolate Oscuro Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/chocolate-oscuro.webp', edad: '', aviso: noComestible,
+    descripcion: 'Tableta de chocolate oscuro de ocho cuadros, para apretar y soltar. Es un juguete, no contiene chocolate.',
+    variantes: [variante('chocolate-oscuro-squishy', '', 25, 12, 'productos/chocolate-oscuro.webp')],
+  },
+  {
     slug: 'rebanada-de-sandia', nombre: 'Rebanada de Sandía Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/sandia.webp', edad: '', aviso: noComestible,
     descripcion: 'Rebanada de sandía brillante con semillas en relieve, para apretar y soltar.',
