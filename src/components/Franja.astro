@@ -1,0 +1,21 @@
+---
+/** Franja que avanza sin fin con los tipos de squishy. Cada uno abre el catálogo filtrado. */
+import { tipos } from '@/data/catalogo';
+import { ruta } from '@/shared/ruta';
+import Gota from './Gota.astro';
+const colores = ['rosa', 'cielo', 'lima'] as const;
+---
+<nav class="franja mt-20 overflow-hidden border-y-[2.5px] border-noche bg-sol" aria-label="Tipos de squishy">
+  <div class="franja-pista flex w-max">
+    {[0, 1, 2, 3].map((copia) => (
+      <ul class:list={['flex shrink-0 items-center', copia && 'franja-copia']} aria-hidden={copia ? 'true' : undefined}>
+        {tipos.map((t, i) => (
+          <li class="flex items-center">
+            <a href={ruta(`/catalogo/?tipo=${t.slug}`)} tabindex={copia ? -1 : undefined} class="px-5 py-4 font-titulo text-2xl font-semibold underline-offset-8 hover:underline sm:px-7 sm:py-5 sm:text-4xl">{t.nombre}</a>
+            <Gota color={colores[i % 3]!} class="w-12 shrink-0 sm:w-16" />
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+</nav>

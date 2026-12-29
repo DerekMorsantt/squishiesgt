@@ -174,6 +174,7 @@ test('el personaje no se recorta al tocarlo', async ({ page }) => {
   for (const nombre of ['personaje.webp', 'personaje-asomado.webp']) {
     const imagen = page.locator(`main img[src$="${nombre}"], body > div img[src$="${nombre}"]`).first();
     await imagen.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((x) => (x as CSSAnimation).animationName === 'asoma' && x.playState === 'running').length)).toBe(0);
     await imagen.hover();
     await page.mouse.down();
     await page.waitForTimeout(250);

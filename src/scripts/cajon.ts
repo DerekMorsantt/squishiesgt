@@ -4,6 +4,7 @@ import { ruta } from '@/shared/ruta';
 import type { LineaPedido } from '@/shared/tipos';
 import { agregar, catalogo, fijar, guardar, leer, quitar } from './carrito';
 import { $, h } from './dom';
+import { volarAlCarrito } from './movimiento';
 
 const cajon = $<HTMLDialogElement>('#carrito');
 const lista = $('[data-lineas]', cajon);
@@ -96,9 +97,11 @@ document.addEventListener('click', (e) => {
     agregar(id, nuevas);
     estado.textContent = `${a?.nombre ?? 'Producto'} se agregó al carrito.`;
     if (el.closest('[data-abre]')) abrir();
-    else for (const c of document.querySelectorAll('[data-unidades]')) {
-      c.classList.remove('rebote');
-      requestAnimationFrame(() => c.classList.add('rebote'));
-    }
+    else void volarAlCarrito(el).then(() => {
+      for (const c of document.querySelectorAll('header [data-abrir-carrito]')) {
+        c.classList.remove('rebote');
+        requestAnimationFrame(() => c.classList.add('rebote'));
+      }
+    });
   }).catch(() => { estado.textContent = 'No pudimos agregarlo. Revise su conexión.'; });
 });
