@@ -1,6 +1,6 @@
 import { tienda } from '@/data/tienda';
 import { precio } from './dinero';
-import { nombreEntrega, nombreMetodo } from './reglas';
+import { nombreEntrega, nombrePago } from './reglas';
 import type { Pedido } from './tipos';
 
 export const enlaceWhatsApp = (mensaje = '') =>
@@ -16,7 +16,7 @@ export function mensajePedido(p: Pedido): string {
     ...p.lineas.map((l) => `• ${l.cantidad} × ${[l.nombre, l.variante].filter(Boolean).join(', ')} (${precio(l.precio)})`), '',
     `Envío: ${nombreEntrega[p.entrega]} (${precio(p.envio)})`,
     `Total: ${p.porConfirmar ? 'por confirmar' : precio(p.total)}`,
-    `Pago: ${nombreMetodo[p.metodo]}`, '',
+    `Pago: ${nombrePago(p.metodo, p.entrega)}`, '',
     `Recibe: ${p.datos.nombre}, ${p.datos.telefono}`,
     `Dirección: ${direccionCompleta(p)}`,
     `Referencias: ${p.datos.referencias}`,

@@ -21,8 +21,11 @@ export default defineConfig((ctx) => ({
       ACCESS_AUD: bindings.secret(),
       /** Correos que pueden administrar, separados por comas. */
       ADMIN_CORREOS: bindings.secret(),
+      /** Aviso de pedidos: clave de Resend y correo que lo recibe. */
+      RESEND_CLAVE: bindings.secret(),
+      AVISO_CORREO: bindings.secret(),
       // Llave pública de mentira para las pruebas locales. No existe en producción.
-      ...(ctx.mode === 'pruebas' ? { CERTIFICADOS_PRUEBA: bindings.secret() } : {}),
+      ...(ctx.mode === 'pruebas' ? { CERTIFICADOS_PRUEBA: bindings.secret(), AVISO_URL_PRUEBA: bindings.secret() } : {}),
     },
   },
 }));

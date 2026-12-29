@@ -7,7 +7,7 @@ const slug = Astro.params.slug ?? '';
 const p = slug ? (await todosLosProductos()).find((x) => x.slug === slug) : undefined;
 if (slug && !p) return new Response('No existe ese producto.', { status: 404 });
 const inicial = {
-  slug, portada: p?.portada ?? '', totales: p?.existenciasTotales ?? null,
+  slug, portada: p?.portada ?? '', video: p?.video ?? '', totales: p?.existenciasTotales ?? null,
   variantes: p?.variantes ?? [{ id: '', nombre: '', precio: null, existencias: 0, fotos: [] }],
 };
 const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
@@ -32,6 +32,16 @@ const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
         <label class="block"><span class="font-semibold">Categoría</span>
           <select class="campo" name="categoria"><option value="">Seleccione una opción</option>{principales.map((c) => <option value={c.slug} selected={p?.categoria === c.slug}>{c.nombre}</option>)}</select>
         </label>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-2xl">Video (opcional)</h2>
+      <p class="mt-1 text-tinta">Unos 10 segundos apretándolo. Se publica sin la ubicación del teléfono.</p>
+      <video class="mt-3 max-h-72 rounded-3xl" data-video controls muted playsinline preload="metadata" hidden></video>
+      <div class="mt-2 flex gap-5">
+        <label class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-morado">Elegir video<input type="file" accept="video/mp4,video/quicktime" class="sr-only" data-subir-video /></label>
+        <button type="button" class="min-h-11 font-semibold text-alerta underline underline-offset-4" data-quitar-video hidden>Quitar video</button>
       </div>
     </section>
 

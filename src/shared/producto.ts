@@ -3,13 +3,14 @@ import { principales, tipos } from '@/data/catalogo';
 
 export interface VarianteEditada { id: string; nombre: string; precio: number; existencias: number; existenciasAntes: number; fotos: string[] }
 export interface ProductoEditado {
-  nombre: string; descripcion: string; categoria: string; tipos: string[]; edad: string; aviso: string; portada: string;
+  nombre: string; descripcion: string; categoria: string; tipos: string[]; edad: string; aviso: string; portada: string; video: string;
   destacado: boolean; nuevo: boolean; activo: boolean;
   totales: number | null; totalesAntes: number | null;
   variantes: VarianteEditada[];
 }
 
 const fotoValida = (f: unknown): f is string => typeof f === 'string' && /^(productos\/[a-z0-9-]+\.webp|fotos\/[0-9a-f-]{36}\.jpg)$/.test(f);
+const videoValido = (v: unknown): v is string => typeof v === 'string' && /^(productos\/[a-z0-9-]+|videos\/[0-9a-f-]{36})\.mp4$/.test(v);
 const entero = (n: unknown, maximo: number): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= maximo;
 
 export const aSlug = (t: string) =>
@@ -46,7 +47,7 @@ export function validarProducto(d: Record<string, unknown>): { producto: Product
 
   return {
     producto: {
-      nombre, descripcion, categoria: String(d.categoria), portada: d.portada, edad: texto('edad', 20), aviso: texto('aviso', 300),
+      nombre, descripcion, categoria: String(d.categoria), portada: d.portada, video: videoValido(d.video) ? d.video : '', edad: texto('edad', 20), aviso: texto('aviso', 300),
       tipos: Array.isArray(d.tipos) ? tipos.map((t) => t.slug).filter((t) => (d.tipos as unknown[]).includes(t)) : [],
       destacado: d.destacado === true, nuevo: d.nuevo === true, activo: d.activo === true,
       totales: compartidas ? (d.totales as number) : null, totalesAntes: entero(d.totalesAntes, 100_000) ? d.totalesAntes : null,

@@ -1,0 +1,5 @@
+---
+interface Props { cuantas: number; class?: string }
+const { cuantas, class: clase = 'text-xl' } = Astro.props;
+---
+<span class={clase} role="img" aria-label={`${cuantas} de 5 estrellas`}><span class="text-orquidea">{'★'.repeat(cuantas)}</span><span class="text-lila-300">{'★'.repeat(5 - cuantas)}</span></span>

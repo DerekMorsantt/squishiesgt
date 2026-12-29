@@ -14,7 +14,7 @@ const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.som
 const entregas = [
   { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
   { titulo: 'Demás departamentos', texto: 'Envío por Forza Delivery. El costo varía según el destino.', icono: 'camion', color: 'bg-lavanda' },
-  { titulo: 'Formas de pago', texto: 'Al recibir su pedido, en efectivo o por transferencia.', icono: 'efectivo', color: 'bg-ciruela text-white' },
+  { titulo: 'Formas de pago', texto: 'En efectivo al recibir, o por transferencia. Con Forza, la transferencia es antes del envío.', icono: 'efectivo', color: 'bg-ciruela text-white' },
 ] as const;
 ---
 <Base>

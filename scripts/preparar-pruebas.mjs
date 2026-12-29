@@ -19,6 +19,9 @@ writeFileSync('.dev.vars', `${marca}
 ACCESS_EQUIPO=pruebas
 ACCESS_AUD=panel-de-pruebas
 ADMIN_CORREOS=admin@example.com
+RESEND_CLAVE=clave-falsa
+AVISO_CORREO=avisos@example.com
+AVISO_URL_PRUEBA=http://127.0.0.1:4331/emails
 CERTIFICADOS_PRUEBA='${JSON.stringify(jwks)}'
 `);
 const correr = (...a) => execFileSync('npx', a, { stdio: 'inherit', env: { ...process.env, DESTINO: 'cloudflare', CLOUDFLARE_ENV: 'pruebas', CI: '1' } });

@@ -81,11 +81,14 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
   await expect(page.locator('[data-envio]')).toHaveText('Por confirmar');
   await expect(page.locator('#zona')).toBeHidden();
-  await page.getByText('Transferencia al recibir').click();
+  await expect(page.locator('[data-nota-transferencia]')).toContainText('enviamos al verificar el pago');
+  await page.getByText('Transferencia antes del envío').click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
-  await expect(page.getByRole('heading', { name: 'Transferencia al recibir' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Transferencia antes del envío' })).toBeVisible();
 
+  await expect(page.getByText('Enviamos su pedido al verificar el pago.')).toBeVisible();
+  await expect(page.getByText('Cuando reciba su pedido, transfiera')).toBeHidden();
   await expect(page.locator('[data-transferencia]')).toContainText('Monetaria 7176943137');
   await expect(page.locator('[data-transferencia]')).toContainText('5459 9422');
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
@@ -93,7 +96,7 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
   expect(enlace.searchParams.get('text')).toMatch(/^Hola, adjunto el comprobante de mi pedido SQ-\w+\.$/);
   await expect(page.locator('[aria-current="step"]')).toHaveText('Pedido recibido');
-  await expect(page.locator('[data-pasos] li')).toHaveText(['Pedido recibido', 'Preparando pedido', 'Enviado', 'En tránsito', 'Pago confirmado', 'Entregado']);
+  await expect(page.locator('[data-pasos] li')).toHaveText(['Pedido recibido', 'Pago confirmado', 'Preparando pedido', 'Enviado', 'En tránsito', 'Entregado']);
 });
 
 test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) => {
@@ -195,7 +198,7 @@ test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ p
   await expect(texto).toBeHidden();
 });
 
-for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/oso-gummy-bear/', 'envios-y-pagos/', 'checkout/', 'pedido/?ref=nada']) {
+for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/oso-gummy-bear/', 'envios-y-pagos/', 'preguntas/', 'checkout/', 'pedido/?ref=nada']) {
   test(`cabe en pantalla: /${ruta}`, async ({ page }) => {
     await page.goto(ruta);
     await expect(page.locator('h1:visible, [data-vacio]:visible').first()).toBeVisible();
@@ -273,4 +276,36 @@ test('con conexión lenta no se pierde el primer toque en Agregar', async ({ pag
   await page.goto('producto/vaca-pinch-toy/', { waitUntil: 'commit' });
   await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click(); // espera a que el botón responda
   await expect(page.locator('[data-unidades]')).toHaveText('1');
+});
+
+test('con mensajero, la transferencia se hace al recibir', async ({ page }) => {
+  await agregar(page, 'vaca-pinch-toy');
+  await page.getByRole('link', { name: 'Finalizar compra' }).click();
+  await llenar(page, 'Guatemala', 'Mixco');
+  await page.getByText('Transferencia al recibir').click();
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.getByText('Cuando reciba su pedido, transfiera')).toBeVisible();
+  await expect(page.getByText('Enviamos su pedido al verificar el pago.')).toBeHidden();
+});
+
+test('deja una opinión por WhatsApp sin crear cuenta', async ({ page, context }) => {
+  await context.route('https://wa.me/**', (ruta) => ruta.fulfill({ body: 'ok' }));
+  await page.goto('producto/vaca-pinch-toy/');
+  const enviar = page.getByRole('button', { name: 'Enviar por WhatsApp' });
+  await enviar.click();
+  await expect(page.locator('[data-error-opinion]')).toHaveText('Seleccione de una a cinco estrellas.');
+  await page.locator('label[for="estrella-4"]').click();
+  await page.getByLabel('Su nombre').fill('Ana');
+  await page.getByLabel('Su comentario').fill('Muy suave.');
+  const [chat] = await Promise.all([context.waitForEvent('page'), enviar.click()]);
+  await chat.waitForURL(/wa\.me/);
+  expect(new URL(chat.url()).searchParams.get('text')).toBe('Hola, esta es mi opinión sobre Vaca Pinch Toy.\n\n4 de 5 estrellas\nMuy suave.\n\nAna');
+});
+
+test('las preguntas frecuentes se abren desde el pie de página', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('navigation', { name: 'Pie de página' }).getByRole('link', { name: 'Preguntas frecuentes' }).click();
+  await page.getByText('¿Cómo puedo pagar?').click();
+  await expect(page.getByText('Con Forza, se hace antes del envío.')).toBeVisible();
 });

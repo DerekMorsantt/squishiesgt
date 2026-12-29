@@ -1,10 +1,10 @@
 import { env } from 'cloudflare:workers';
-import type { Producto, Variante } from '@/shared/tipos';
+import type { Opinion, Producto, Variante } from '@/shared/tipos';
 import { ordenarVendidos } from '@/shared/vendidos';
 
 interface FilaProducto {
   slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;
-  portada: string; destacado: number; nuevo: number; activo: number; existencias_totales: number | null;
+  portada: string; video: string; destacado: number; nuevo: number; activo: number; existencias_totales: number | null;
 }
 interface FilaVariante { id: string; producto: string; nombre: string; precio: number | null; existencias: number; fotos: string }
 
@@ -25,6 +25,7 @@ export async function todosLosProductos(): Promise<Producto[]> {
       slug: f.slug, nombre: f.nombre, descripcion: f.descripcion, categoria: f.categoria, tipos: JSON.parse(f.tipos),
       edad: f.edad, aviso: f.aviso, portada: f.portada, destacado: !!f.destacado, nuevo: !!f.nuevo, activo: !!f.activo,
       ...(totales === null ? {} : { existenciasTotales: totales }),
+      ...(f.video ? { video: f.video } : {}),
       variantes: [primera, ...resto] as [Variante, ...Variante[]],
     }];
   });
@@ -41,3 +42,6 @@ export async function masVendidos(limite: number): Promise<Producto[]> {
   ]);
   return ordenarVendidos(productos, new Map(ventas.results.map((x) => [x.producto, x.unidades])), limite);
 }
+
+export const opinionesDe = async (slug: string): Promise<Opinion[]> =>
+  (await env.DB.prepare('SELECT nombre, estrellas, texto, foto FROM opiniones WHERE producto = ? AND publicada = 1 ORDER BY creado DESC LIMIT 50').bind(slug).all<Opinion>()).results;

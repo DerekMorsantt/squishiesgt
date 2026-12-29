@@ -1,0 +1,29 @@
+---
+import { env } from 'cloudflare:workers';
+import Panel from './Panel.astro';
+interface Fila { id: string; producto: string; titulo: string; nombre: string; estrellas: number; texto: string; foto: string; publicada: number }
+const { results: lista } = await env.DB.prepare('SELECT o.*, p.nombre AS titulo FROM opiniones o JOIN productos p ON p.slug = o.producto ORDER BY o.publicada, o.creado DESC LIMIT 200').all<Fila>();
+---
+<Panel titulo="Opiniones">
+  <h1 class="text-4xl">Opiniones</h1>
+  <p class="mt-2 text-tinta">Los clientes solo ven las que usted publica.</p>
+  <p class="error text-base!" role="alert" data-error hidden></p>
+  {lista.length === 0 && <p class="mt-10 text-lg text-tinta">Todavía no hay opiniones.</p>}
+  <ul class="mt-6 divide-y-2 divide-lila-200 border-y-2 border-lila-200">
+    {lista.map((o) => (
+      <li class="flex flex-wrap gap-5 py-5" data-opinion={o.id}>
+        {o.foto && <a href={`/${o.foto}`} target="_blank"><img src={`/${o.foto}`} alt="Foto del cliente" loading="lazy" class="size-24 rounded-2xl object-cover" /></a>}
+        <div class="min-w-0 flex-[1_1_18rem]">
+          <p class="font-semibold">{o.nombre}, {o.estrellas} de 5 estrellas</p>
+          <p class="text-sm text-tinta">{o.titulo}. {o.publicada ? 'Publicada' : 'Por revisar'}</p>
+          <p class="mt-2 whitespace-pre-line break-words">{o.texto}</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <button type="button" class:list={['boton', o.publicada && 'boton-claro']} data-accion={o.publicada ? 'ocultar' : 'publicar'} data-espera disabled>{o.publicada ? 'Ocultar' : 'Publicar'}</button>
+          <button type="button" class="min-h-11 font-semibold text-alerta underline underline-offset-4" data-accion="eliminar" data-espera disabled>Eliminar</button>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Panel>
+<script>import '@/scripts/admin-opiniones';</script>

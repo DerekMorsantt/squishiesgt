@@ -34,7 +34,7 @@ export const listaPedidos = async () =>
 export const historialDe = async (ref: string) =>
   (await env.DB.prepare('SELECT fecha, cambio, quien FROM historial WHERE referencia = ? ORDER BY id DESC').bind(ref).all<{ fecha: string; cambio: string; quien: string }>()).results;
 
-export type Resultado = { ok: true; pedido: Pedido } | { ok: false; mensaje: string; estado: number };
+export type Resultado = { ok: true; pedido: Pedido; nuevo?: boolean } | { ok: false; mensaje: string; estado: number };
 const no = (mensaje: string, estado = 400): Resultado => ({ ok: false, mensaje, estado });
 
 /** Registra un pedido. Del navegador solo se toman los productos, cantidades y datos de entrega. */
@@ -82,7 +82,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
     throw e;
   }
   const guardado = await pedido(referencia);
-  return guardado ? { ok: true, pedido: guardado } : no('No pudimos guardar el pedido.', 500);
+  return guardado ? { ok: true, pedido: guardado, nuevo: true } : no('No pudimos guardar el pedido.', 500);
 }
 
 export async function cambiarEstado(ref: string, nuevo: unknown, quien: string): Promise<Resultado> {

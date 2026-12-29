@@ -10,14 +10,15 @@ Tienda en línea de Squishgt, hecha con Astro, TypeScript y Tailwind CSS.
 - Carrito que se conserva al cerrar la página.
 - Compra sin crear cuenta, con revisión antes de confirmar.
 - Entrega según el departamento: mensajero en todo el departamento de Guatemala y Forza en los demás.
-- Pago al recibir, en efectivo o por transferencia, con referencia y comprobante.
+- Pago en efectivo al recibir o por transferencia: al recibir con mensajero, antes del envío con Forza.
+- Opiniones de clientes sin crear cuenta. Con servidor se aprueban en el panel; en la vista previa llegan por WhatsApp.
+- «Avíseme cuando haya» en los productos agotados y video opcional en cada producto.
 - Página de seguimiento del pedido.
 
 ## Qué falta
 
 - Poner en línea el servidor y el panel. Ya están programados y probados en local.
 - Protección contra robots en los pedidos (Turnstile).
-- Avisar al administrador cuando entra un pedido.
 - Pago con tarjeta y guías automáticas de Forza.
 
 ## Dónde se cambia cada cosa
@@ -44,7 +45,9 @@ El mismo código se compila de dos formas:
 
 Los clientes nunca inician sesión. Consultan su pedido con un enlace que lleva una clave propia. En `/admin/` entra solo quien Cloudflare Access identifica y cuyo correo está en `ADMIN_CORREOS`; el servidor lo comprueba en cada solicitud.
 
-Para publicarlo hacen falta estos tres valores, que se guardan en Cloudflare y nunca aquí: `ACCESS_EQUIPO`, `ACCESS_AUD` y `ADMIN_CORREOS`. Access debe proteger `/admin` y todo lo que cuelga de ahí.
+Para publicarlo hacen falta estos valores, que se guardan en Cloudflare y nunca aquí: `ACCESS_EQUIPO`, `ACCESS_AUD`, `ADMIN_CORREOS`, `RESEND_CLAVE` y `AVISO_CORREO`. Access debe proteger `/admin` y todo lo que cuelga de ahí.
+
+Cada pedido nuevo se avisa por correo a `AVISO_CORREO` mediante Resend. Sin dominio propio, Resend solo entrega al correo con el que se abrió la cuenta. El aviso no incluye datos personales del cliente.
 
 Con servidor, los productos se administran en el panel. `src/data/catalogo.ts` solo alimenta la vista previa, además de las categorías y los tipos.
 

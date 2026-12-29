@@ -19,6 +19,8 @@ export interface Producto {
   categoria: string;
   /** Foto para el catálogo. */
   portada: string;
+  /** Video corto del producto, dentro de public/ o subido desde el panel. */
+  video?: string;
   /** Edad y advertencia impresas en el empaque. */
   edad: string;
   aviso: string;
@@ -52,6 +54,14 @@ export interface Articulo {
   /** Límite sumado entre todos los colores del mismo producto. */
   existenciasTotales?: number;
   imagen: string;
+}
+
+/** Comentario de un cliente, ya aprobado. */
+export interface Opinion {
+  nombre: string;
+  estrellas: number;
+  texto: string;
+  foto?: string;
 }
 
 export interface Linea {

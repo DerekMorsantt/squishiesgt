@@ -1,6 +1,7 @@
+import { tienda } from '@/data/tienda';
 import { departamentos } from '@/data/guatemala';
 import { precio, quetzales } from '@/shared/dinero';
-import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombreMetodo, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
+import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombrePago, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
 import { catalogo, guardar, leer } from './carrito';
@@ -67,7 +68,12 @@ function pintar(): void {
   const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
-  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total en efectivo cuando recibe el pedido.' : 'No disponible para este total. Puede pagar por transferencia al recibir.';
+  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total en efectivo cuando recibe el pedido.' : 'No disponible para este total. Puede pagar por transferencia.';
+
+  $('[data-titulo-transferencia]', raiz).textContent = nombrePago('transferencia', entrega);
+  $('[data-nota-transferencia]', raiz).textContent = entrega === 'forza'
+    ? `Le confirmamos el total, transfiere a ${tienda.cuenta.banco} y enviamos al verificar el pago.`
+    : `Transfiere a ${tienda.cuenta.banco} cuando recibe el pedido.`;
 
   $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },
@@ -105,7 +111,7 @@ form.addEventListener('submit', (e) => {
     ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
     ['Referencias', datos.referencias],
     ['Envío', nombreEntrega[entrega]],
-    ['Pago', nombreMetodo[metodo()]],
+    ['Pago', nombrePago(metodo(), entrega)],
   ];
   $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
     h('div', { class: 'grid gap-x-4 py-3 sm:grid-cols-[9rem_1fr]' }, h('dt', { class: 'text-tinta' }, k), h('dd', { class: 'font-semibold break-words' }, v))));

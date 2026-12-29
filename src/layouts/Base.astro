@@ -90,7 +90,7 @@ const redes = [
         <img src={ruta('/brand/logo-480.webp')} alt="Squishgt" width="480" height="480" loading="lazy" class="size-32" />
         <nav aria-label="Pie de página">
           <ul class="space-y-1">
-            {menu.map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
+            {[...menu, { texto: 'Preguntas frecuentes', href: ruta('/preguntas/') }].map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
           </ul>
         </nav>
         <div>

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { generateKeyPair, importPKCS8, SignJWT } from 'jose';
 
@@ -30,10 +31,10 @@ test.describe('acceso al panel', () => {
   for (const [nombre, firma] of casos) {
     test(`rechaza: ${nombre}`, async ({ request }) => {
       const headers: Record<string, string> = { Origin: origen, ...(firma ? { 'Cf-Access-Jwt-Assertion': await firmar(firma) } : {}) };
-      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
+      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/opiniones/', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
         expect((await request.get(ruta, { headers })).status(), ruta).toBe(403);
       }
-      for (const ruta of ['admin/api/productos/', 'admin/api/ventas/', 'admin/api/fotos/', 'admin/api/pedidos/SQ-AAAAAA/']) {
+      for (const ruta of ['admin/api/productos/', 'admin/api/ventas/', 'admin/api/fotos/', 'admin/api/videos/', 'admin/api/opiniones/', 'admin/api/pedidos/SQ-AAAAAA/']) {
         expect((await request.post(ruta, { headers, data: {} })).status(), ruta).toBe(403);
       }
     });
@@ -110,17 +111,39 @@ test.describe('pedidos', () => {
     expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4') })).status()).toBe(409);
   });
 
-  test('con Forza no se envía hasta indicar el costo', async ({ request }) => {
+  test('con Forza no se prepara hasta indicar el costo y verificar el pago', async ({ request }) => {
     const { pedido } = await (await pedir(request, { metodo: 'transferencia', totalVisto: 2500, datos: { ...datos, departamento: 'Sacatepéquez', municipio: 'Antigua Guatemala', zona: '' } })).json();
     const headers = await comoAdmin();
     const enviar = (data: unknown) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data });
-    expect((await enviar({ estado: 'preparando' })).status()).toBe(200);
-    expect((await enviar({ estado: 'enviado' })).status()).toBe(409);
+    expect((await enviar({ estado: 'preparando' })).status()).toBe(409); // primero se paga
+    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(409); // y antes, el total
     expect((await enviar({ envio: -5 })).status()).toBe(400);
     expect((await enviar({ envio: 4000, guia: 'GT-1' })).status()).toBe(200);
-    expect((await enviar({ estado: 'enviado' })).status()).toBe(200);
+    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(200);
+    expect((await enviar({ estado: 'preparando' })).status()).toBe(200);
     const visto = (await (await request.get(`api/pedidos/${pedido.referencia}/`, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido;
     expect(visto).toMatchObject({ total: 6500, porConfirmar: false, guia: 'GT-1' });
+  });
+
+  test('avisa por correo una sola vez, sin datos personales del cliente', async ({ request }) => {
+    const correos: { clave?: string; cuerpo: { to: string[]; subject: string; text: string } }[] = [];
+    const buzon = createServer((q, s) => {
+      let t = '';
+      q.on('data', (d) => { t += d; }).on('end', () => { correos.push({ clave: q.headers.authorization, cuerpo: JSON.parse(t) }); s.end('{}'); });
+    });
+    await new Promise<void>((si) => { buzon.listen(4331, '127.0.0.1', si); });
+    try {
+      const claveUnica = randomUUID();
+      const { pedido } = await (await pedir(request, { claveUnica })).json();
+      await pedir(request, { claveUnica });
+      await expect.poll(() => correos.length).toBe(1);
+      await new Promise((si) => { setTimeout(si, 500); });
+      expect(correos).toHaveLength(1);
+      expect(correos[0]!.clave).toBe('Bearer clave-falsa');
+      expect(correos[0]!.cuerpo).toMatchObject({ to: ['avisos@example.com'], subject: `Pedido nuevo ${pedido.referencia}` });
+      expect(correos[0]!.cuerpo.text).toContain('1 × Barra de Chocolate Squishy');
+      for (const privado of [datos.nombre, datos.telefono, datos.direccion]) expect(correos[0]!.cuerpo.text).not.toContain(privado);
+    } finally { await new Promise((si) => { buzon.close(si); buzon.closeAllConnections(); }); }
   });
 
   test('limita los intentos repetidos', async ({ request }) => {
@@ -207,6 +230,64 @@ test.describe('panel en el celular', () => {
     expect(errores).toEqual([]);
     expect(erroresCliente.filter((e) => !e.includes('404'))).toEqual([]);
     await contexto.close();
+  });
+
+  test('una opinión con foto se publica solo al aprobarla', async ({ page, browser }) => {
+    const errores = vigilar(page);
+    const contexto = await browser.newContext({ baseURL: origen });
+    const cliente = await contexto.newPage();
+    await cliente.goto('/producto/cerezas-squishy/');
+    await cliente.locator('label[for="estrella-5"]').click();
+    await cliente.getByLabel('Su nombre').fill('Lucía');
+    await cliente.getByLabel('Su comentario').fill('<b>Muy suaves</b>');
+    await cliente.getByLabel('Foto (opcional)').setInputFiles('public/brand/personaje.webp');
+    await cliente.getByRole('button', { name: 'Enviar comentario' }).click();
+    await expect(cliente.getByText('Lo publicaremos después de revisarlo.')).toBeVisible();
+    await cliente.reload();
+    await expect(cliente.getByText('Todavía no hay opiniones')).toBeVisible();
+
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+    await page.goto('admin/opiniones/');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByRole('button', { name: 'Ocultar' })).toBeVisible();
+    await cliente.reload();
+    await expect(cliente.getByText('<b>Muy suaves</b>')).toBeVisible();
+    await expect(cliente.getByText('5.0 de 5, 1 opinión')).toBeVisible();
+    const foto = cliente.getByAltText('Foto de Lucía');
+    await foto.scrollIntoViewIfNeeded();
+    await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+
+    page.on('dialog', (d) => void d.accept());
+    await page.getByRole('button', { name: 'Eliminar' }).click();
+    await expect(page.getByText('Todavía no hay opiniones.')).toBeVisible();
+    expect((await cliente.request.get((await foto.getAttribute('src'))!)).status()).toBe(404);
+    expect(errores).toEqual([]);
+    await contexto.close();
+  });
+
+  test('sube un video, lo entrega por partes y ofrece avisar cuando se agota', async ({ page, request }) => {
+    const headers = await comoAdmin();
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': headers['Cf-Access-Jwt-Assertion'] });
+    await page.goto('admin/productos/mango-squishy/');
+    const contenido = Buffer.from('\0\0\0\x14ftypisom avc1 +14.6349-090.5069/ 0123456789', 'latin1');
+    await page.locator('[data-subir-video]').setInputFiles({ name: 'v.mp4', mimeType: 'video/mp4', buffer: contenido });
+    await expect(page.locator('[data-video]')).toHaveAttribute('src', /^\/videos\/.+\.mp4$/);
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('status')).toContainText('Producto guardado');
+    expect((await request.post('admin/api/videos/', { headers, multipart: { video: { name: 'v.mp4', mimeType: 'video/mp4', buffer: Buffer.from('<script>') } } })).status()).toBe(400);
+
+    expect((await request.post('admin/api/ventas/', { headers, data: { id: 'mango-squishy', cantidad: 12 } })).status()).toBe(200);
+    await page.goto('producto/mango-squishy/');
+    const video = (await page.locator('main video').getAttribute('src'))!;
+    const parte = await request.get(video, { headers: { Range: 'bytes=4-7' } });
+    expect([parte.status(), await parte.text(), parte.headers()['content-range']]).toEqual([206, 'ftyp', `bytes 4-7/${contenido.length}`]);
+    expect((await request.get(video, { headers: { Range: 'bytes=999-' } })).status()).toBe(416);
+    expect(await (await request.get(video)).text()).toContain('+00.0000-000.0000/');
+    const avisar = page.getByRole('link', { name: 'Avíseme cuando haya' });
+    await expect(avisar).toBeVisible();
+    expect(new URL((await avisar.getAttribute('href'))!).searchParams.get('text')).toBe('Hola, por favor avíseme cuando vuelva a haber Mango Squishy.');
+    await page.goto('producto/vaca-pinch-toy/');
+    await expect(page.getByRole('link', { name: 'Avíseme cuando haya' })).toBeHidden();
   });
 
   test('una venta hecha mientras se edita no se pierde', async ({ request }) => {

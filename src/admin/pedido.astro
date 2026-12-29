@@ -3,7 +3,7 @@ import Panel from './Panel.astro';
 import { historialDe, pedido } from '@/servidor/pedidos';
 import { precio } from '@/shared/dinero';
 import { cambiosPermitidos } from '@/shared/estados';
-import { nombreEntrega, nombreEstado, nombreMetodo } from '@/shared/reglas';
+import { nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
 import { direccionCompleta } from '@/shared/whatsapp';
 
 const p = await pedido(Astro.params.ref ?? '');
@@ -17,7 +17,7 @@ const cambios = cambiosPermitidos(p);
 const fecha = (t: string) => new Date(t.includes('T') ? t : `${t.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
 const datos = [
   ['Recibe', p.datos.nombre], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias],
-  ['Envío', nombreEntrega[p.entrega]], ['Pago', nombreMetodo[p.metodo]],
+  ['Envío', nombreEntrega[p.entrega]], ['Pago', nombrePago(p.metodo, p.entrega)],
 ].filter(([, v]) => v);
 ---
 <Panel titulo={p.referencia}>

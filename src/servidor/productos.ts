@@ -23,17 +23,17 @@ export async function guardarProducto(slug: string, p: ProductoEditado): Promise
     return { ...v, id, nueva: true };
   });
   const quedan = new Set(variantes.map((v) => v.id));
-  const comunes = [p.nombre, p.descripcion, p.categoria, JSON.stringify(p.tipos), p.edad, p.aviso, p.portada, +p.destacado, +p.nuevo, +p.activo];
+  const comunes = [p.nombre, p.descripcion, p.categoria, JSON.stringify(p.tipos), p.edad, p.aviso, p.portada, p.video, +p.destacado, +p.nuevo, +p.activo];
 
   // Al dejar de compartir el total, cada color empieza con lo que se escribió.
   const separar = p.totales === null && p.totalesAntes !== null;
 
   await db.batch([
     nuevo
-      ? db.prepare('INSERT INTO productos (nombre, descripcion, categoria, tipos, edad, aviso, portada, destacado, nuevo, activo, existencias_totales, slug) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(...comunes, p.totales, slug)
+      ? db.prepare('INSERT INTO productos (nombre, descripcion, categoria, tipos, edad, aviso, portada, video, destacado, nuevo, activo, existencias_totales, slug) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...comunes, p.totales, slug)
       // Las unidades se guardan como diferencia, para no borrar una venta hecha mientras se editaba.
-      : db.prepare(`UPDATE productos SET nombre=?, descripcion=?, categoria=?, tipos=?, edad=?, aviso=?, portada=?, destacado=?, nuevo=?, activo=?,
-          existencias_totales = CASE WHEN ?11 IS NULL THEN NULL WHEN existencias_totales IS NULL OR ?12 IS NULL THEN ?11 ELSE MAX(0, existencias_totales + ?11 - ?12) END WHERE slug = ?13`).bind(...comunes, p.totales, p.totalesAntes, slug),
+      : db.prepare(`UPDATE productos SET nombre=?, descripcion=?, categoria=?, tipos=?, edad=?, aviso=?, portada=?, video=?, destacado=?, nuevo=?, activo=?,
+          existencias_totales = CASE WHEN ?12 IS NULL THEN NULL WHEN existencias_totales IS NULL OR ?13 IS NULL THEN ?12 ELSE MAX(0, existencias_totales + ?12 - ?13) END WHERE slug = ?14`).bind(...comunes, p.totales, p.totalesAntes, slug),
     ...[...actuales].filter((id) => !quedan.has(id)).map((id) => db.prepare('DELETE FROM variantes WHERE id = ?').bind(id)),
     ...variantes.map((v, orden) => (v.nueva
       ? db.prepare('INSERT INTO variantes (nombre, precio, fotos, orden, existencias, id, producto) VALUES (?,?,?,?,?,?,?)').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, v.existencias, v.id, slug)

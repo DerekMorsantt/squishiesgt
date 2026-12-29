@@ -4,8 +4,8 @@ import '@fontsource-variable/fredoka';
 import '@/styles/global.css';
 interface Props { titulo: string }
 const { titulo } = Astro.props;
-const menu = [{ texto: 'Pedidos', href: '/admin/' }, { texto: 'Productos', href: '/admin/productos/' }];
-const actual = (href: string) => (href === '/admin/' ? !Astro.url.pathname.startsWith('/admin/productos') : Astro.url.pathname.startsWith(href));
+const menu = [{ texto: 'Pedidos', href: '/admin/' }, { texto: 'Productos', href: '/admin/productos/' }, { texto: 'Opiniones', href: '/admin/opiniones/' }];
+const actual = (href: string) => (href === '/admin/' ? !/^\/admin\/(productos|opiniones)/.test(Astro.url.pathname) : Astro.url.pathname.startsWith(href));
 ---
 <!doctype html>
 <html lang="es-GT">

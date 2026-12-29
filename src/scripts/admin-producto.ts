@@ -1,39 +1,29 @@
 import { aCentavos, enviar, mostrarError } from './admin-comun';
 import { $, h, listo } from './dom';
+import { abrirFoto, reducir } from './foto';
+import { prepararVideo } from './video';
 
 interface Variante { id: string; nombre: string; precio: number | null; existencias: number; fotos: string[] }
 interface Editada { id: string; antes: number; fotos: string[]; caja: HTMLElement; nombre: HTMLInputElement; precio: HTMLInputElement; unidades: HTMLInputElement }
 
 const form = $<HTMLFormElement>('[data-producto]');
-const inicial = JSON.parse(form.dataset.producto ?? '{}') as { slug: string; portada: string; totales: number | null; variantes: Variante[] };
+const inicial = JSON.parse(form.dataset.producto ?? '{}') as { slug: string; portada: string; video: string; totales: number | null; variantes: Variante[] };
 const guardar = $<HTMLButtonElement>('[data-guardar]');
 const lista = $('[data-variantes]');
 const compartidas = $<HTMLInputElement>('[data-compartidas]');
 const totales = $<HTMLInputElement>('input[name="totales"]');
 const mini = (f: string) => `/${f.replace(/\.(webp|jpg)$/, '-m.$1')}`;
 let portada = inicial.portada;
+let video = inicial.video;
 let editadas: Editada[] = [];
 let subiendo = 0;
-
-/** Reduce la foto en el teléfono antes de enviarla: sube rápido y no guarda la ubicación. */
-async function reducir(imagen: ImageBitmap, lado: number): Promise<Blob> {
-  const escala = Math.min(1, lado / Math.max(imagen.width, imagen.height));
-  const lienzo = document.createElement('canvas');
-  lienzo.width = Math.round(imagen.width * escala);
-  lienzo.height = Math.round(imagen.height * escala);
-  const ctx = lienzo.getContext('2d')!;
-  ctx.fillStyle = '#fff'; // las transparencias quedan en blanco
-  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
-  ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-  return new Promise((si, no) => lienzo.toBlob((b) => (b ? si(b) : no(new Error('foto'))), 'image/jpeg', 0.85));
-}
 
 async function subir(archivo: File): Promise<string | null> {
   subiendo++;
   guardar.disabled = true;
   guardar.textContent = 'Subiendo foto…';
   try {
-    const imagen = await createImageBitmap(archivo, { imageOrientation: 'from-image' }).catch(() => null);
+    const imagen = await abrirFoto(archivo);
     if (!imagen) { mostrarError('No pudimos leer esa foto. Use una imagen JPG o PNG.'); return null; }
     const datos = new FormData();
     datos.set('grande', await reducir(imagen, 1200), 'grande.jpg');
@@ -56,6 +46,32 @@ entradaPortada.addEventListener('change', async () => {
   const foto = archivo && await subir(archivo);
   if (foto) { portada = foto; pintarPortada(); }
 });
+
+const entradaVideo = $<HTMLInputElement>('[data-subir-video]');
+function pintarVideo(): void {
+  const v = $<HTMLVideoElement>('[data-video]');
+  v.hidden = $('[data-quitar-video]').hidden = !video;
+  if (video) v.src = `/${video}`; else v.removeAttribute('src');
+}
+entradaVideo.addEventListener('change', async () => {
+  const archivo = entradaVideo.files?.[0];
+  entradaVideo.value = '';
+  if (!archivo) return;
+  subiendo++;
+  guardar.disabled = true;
+  guardar.textContent = 'Subiendo video…';
+  try {
+    const r = await prepararVideo(archivo);
+    if ('mensaje' in r) { mostrarError(r.mensaje); return; }
+    const datos = new FormData();
+    datos.set('video', r.video, 'video.mp4');
+    const subido = await enviar<{ video: string }>('POST', '/admin/api/videos/', datos);
+    if (subido) { video = subido.video; pintarVideo(); }
+  } finally {
+    if (--subiendo === 0) { guardar.disabled = false; guardar.textContent = 'Guardar producto'; }
+  }
+});
+$('[data-quitar-video]').addEventListener('click', () => { video = ''; pintarVideo(); });
 
 function ajustar(): void {
   const varias = editadas.length > 1;
@@ -112,7 +128,7 @@ form.addEventListener('submit', async (ev) => {
   const d = new FormData(form);
   const unidades = (t: string) => (/^\d+$/.test(t.trim()) ? Number(t) : null);
   const datos = {
-    slug: inicial.slug, portada, nombre: d.get('nombre'), descripcion: d.get('descripcion'), categoria: d.get('categoria'),
+    slug: inicial.slug, portada, video, nombre: d.get('nombre'), descripcion: d.get('descripcion'), categoria: d.get('categoria'),
     tipos: d.getAll('tipos'), edad: d.get('edad'), aviso: d.get('aviso'),
     activo: d.has('activo'), destacado: d.has('destacado'), nuevo: d.has('nuevo'),
     totales: compartidas.checked ? unidades(totales.value) ?? -1 : null, totalesAntes: inicial.totales,
@@ -127,6 +143,7 @@ form.addEventListener('submit', async (ev) => {
 });
 
 pintarPortada();
+pintarVideo();
 if (inicial.totales !== null) { compartidas.checked = true; totales.value = String(inicial.totales); }
 for (const v of inicial.variantes) agregar(v);
 if (inicial.totales !== null) { compartidas.checked = true; ajustar(); }

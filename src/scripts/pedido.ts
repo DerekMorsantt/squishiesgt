@@ -1,7 +1,7 @@
 import { precio } from '@/shared/dinero';
-import { esperaTransferencia } from '@/shared/estados';
-import { nombreEntrega, nombreEstado } from '@/shared/reglas';
-import type { EstadoPedido, Pedido } from '@/shared/tipos';
+import { camino, esperaTransferencia } from '@/shared/estados';
+import { nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
+import type { Pedido } from '@/shared/tipos';
 import { direccionCompleta, enlaceWhatsApp, mensajeComprobante, mensajePedido } from '@/shared/whatsapp';
 import { $, h } from './dom';
 import { buscar } from './pedidos';
@@ -28,14 +28,16 @@ function pintar(p: Pedido): void {
   $(`[data-${p.metodo}]`, raiz).hidden = p.metodo === 'transferencia' ? !esperaTransferencia(p) : !['recibido', 'preparando', 'enviado', 'en-transito'].includes(p.estado);
   $<HTMLAnchorElement>('[data-enviar-pedido]', raiz).href = enlaceWhatsApp(mensajePedido(p));
   $<HTMLAnchorElement>('[data-enviar-comprobante]', raiz).href = enlaceWhatsApp(mensajeComprobante(p));
+  for (const el of raiz.querySelectorAll<HTMLElement>('[data-solo]')) el.hidden = el.dataset.solo !== p.entrega;
+  poner('titulo-transferencia', nombrePago(p.metodo, p.entrega));
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-por-confirmar]')) el.hidden = !p.porConfirmar;
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-confirmado]')) el.hidden = p.porConfirmar;
 
-  const camino: EstadoPedido[] = ['recibido', 'preparando', 'enviado', 'en-transito', ...(p.metodo === 'transferencia' ? ['pago-confirmado' as const] : []), 'entregado'];
-  if (!camino.includes(p.estado)) camino.splice(1, Infinity, p.estado); // cancelado o devuelto
+  const pasos = camino(p);
+  if (!pasos.includes(p.estado)) pasos.splice(1, Infinity, p.estado); // cancelado o devuelto
   $('[data-guia]', raiz).textContent = p.guia ? `Número de guía: ${p.guia}` : '';
-  const aqui = camino.indexOf(p.estado);
-  $('[data-pasos]', raiz).replaceChildren(...camino.map((e, i) =>
+  const aqui = pasos.indexOf(p.estado);
+  $('[data-pasos]', raiz).replaceChildren(...pasos.map((e, i) =>
     h('li', { class: 'flex items-center gap-3 py-1.5', ...(i === aqui ? { 'aria-current': 'step' } : {}) },
       h('span', { class: `size-5 rounded-full border-2 border-noche ${i <= aqui ? 'bg-lima' : 'bg-white'}`, 'aria-hidden': 'true' }),
       h('span', { class: i === aqui ? 'font-titulo text-xl font-semibold' : 'text-tinta' }, nombreEstado[e]))));

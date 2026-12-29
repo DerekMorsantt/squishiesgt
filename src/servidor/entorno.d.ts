@@ -9,7 +9,12 @@ declare module 'cloudflare:workers' {
     ACCESS_AUD?: string;
     ADMIN_CORREOS?: string;
     CERTIFICADOS_PRUEBA?: string;
+    RESEND_CLAVE?: string;
+    AVISO_CORREO?: string;
+    AVISO_REMITENTE?: string;
+    AVISO_URL_PRUEBA?: string;
   };
+  export function waitUntil(promesa: Promise<unknown>): void;
 }
 declare namespace App {
   interface Locals {

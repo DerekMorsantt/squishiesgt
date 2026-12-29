@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { departamentos } from '@/data/guatemala';
 import { categorias, productos, tipos } from '@/data/catalogo';
 import { ordenarVendidos } from '@/shared/vendidos';
+import { camino, cambiosPermitidos, esperaTransferencia } from '@/shared/estados';
+import { validarOpinion } from '@/shared/opinion';
+import { prepararVideo } from '@/scripts/video';
 import { quetzales } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarTelefono, validarDatos } from '@/shared/reglas';
 import type { Articulo, DatosEntrega } from '@/shared/tipos';
@@ -117,5 +120,34 @@ describe('los más vendidos', () => {
     const ventas = new Map([['poco', 1], ['mucho', 5], ['agotado', 9]]);
     expect(ordenarVendidos(lista, ventas, 4).map((x) => x.slug)).toEqual(['mucho', 'poco', 'elegido']);
     expect(ordenarVendidos(lista, ventas, 1).map((x) => x.slug)).toEqual(['mucho']);
+  });
+});
+
+describe('transferencias', () => {
+  const siguen = (entrega: 'forza' | 'mensajero') => camino({ metodo: 'transferencia', entrega }).slice(0, -1).map((estado, i, c) =>
+    cambiosPermitidos({ estado, entrega, metodo: 'transferencia' }).includes(c[i + 1] ?? 'entregado'));
+  it('el recorrido que ve el cliente es posible en el panel', () => {
+    expect(siguen('forza').every(Boolean) && siguen('mensajero').every(Boolean)).toBe(true);
+  });
+  it('por Forza no se prepara sin pago; con mensajero no se entrega sin pago', () => {
+    expect(cambiosPermitidos({ estado: 'recibido', entrega: 'forza', metodo: 'transferencia' })).toEqual(['pago-confirmado', 'cancelado']);
+    expect(cambiosPermitidos({ estado: 'enviado', entrega: 'mensajero', metodo: 'transferencia' })).not.toContain('entregado');
+    expect(cambiosPermitidos({ estado: 'recibido', entrega: 'forza', metodo: 'contra-entrega' })).toContain('preparando');
+    expect(esperaTransferencia({ estado: 'preparando', entrega: 'forza', metodo: 'transferencia' })).toBe(false);
+  });
+});
+
+describe('opiniones y videos', () => {
+  it('rechaza opiniones incompletas', () => {
+    const buena = { producto: 'x', nombre: ' Ana ', estrellas: '5', texto: 'Muy suave' };
+    expect(validarOpinion(buena)).toEqual({ opinion: { producto: 'x', nombre: 'Ana', estrellas: 5, texto: 'Muy suave' } });
+    for (const mala of [{ estrellas: '6' }, { estrellas: '' }, { nombre: '' }, { texto: ' ' }]) expect(validarOpinion({ ...buena, ...mala })).toHaveProperty('mensaje');
+  });
+  it('borra la ubicación del video y rechaza formatos que no se ven en todos los teléfonos', async () => {
+    const archivo = (t: string) => new File([Buffer.from(t, 'latin1')], 'v.mov');
+    const r = await prepararVideo(archivo('\0\0\0\x14ftypqt  \xff\xfe avc1 +14.6349-090.5069+1500.000/ fin'));
+    expect('video' in r && Buffer.from(await r.video.arrayBuffer()).toString('latin1')).toBe('\0\0\0\x14ftypqt  \xff\xfe avc1 +00.0000-000.0000+0000.000/ fin');
+    expect(await prepararVideo(archivo('\0\0\0\x14ftypqt  hvc1'))).toHaveProperty('mensaje');
+    expect(await prepararVideo(archivo('no es un video'))).toHaveProperty('mensaje');
   });
 });

@@ -1,0 +1,40 @@
+---
+import Base from '@/layouts/Base.astro';
+import Marca from '@/components/Marca.astro';
+import { envios, tienda } from '@/data/tienda';
+import { quetzales } from '@/shared/dinero';
+import { enlaceWhatsApp } from '@/shared/whatsapp';
+
+const moto = quetzales(envios.tarifas.mensajero ?? 0);
+const grupos = [
+  { titulo: 'Compras', preguntas: [
+    ['¿Cómo hago un pedido?', tienda.vistaPrevia ? 'Agregue sus squishies al carrito, escriba su dirección y elija cómo desea pagar. Al final, envíenos el pedido por WhatsApp con el botón que aparece en pantalla.' : 'Agregue sus squishies al carrito, escriba su dirección, elija cómo desea pagar y confirme.'],
+    ['¿Necesito crear una cuenta?', 'No. Puede comprar sin registrarse.'],
+    ['¿Qué hago si un producto está agotado?', 'En la página del producto, use el botón «Avíseme cuando haya». Le escribiremos por WhatsApp cuando vuelva.'],
+  ] },
+  { titulo: 'Entrega y pago', preguntas: [
+    ['¿Dónde entregan?', 'En todo el país. En el departamento de Guatemala entregamos en moto y en los demás departamentos enviamos por Forza Delivery.'],
+    ['¿Cuánto cuesta el envío?', `En el departamento de Guatemala cuesta ${moto}. En los demás varía según el destino y se lo confirmamos por WhatsApp antes de enviar.`],
+    ['¿Cómo puedo pagar?', 'En efectivo al recibir o por transferencia bancaria. Con mensajero, la transferencia se hace al recibir. Con Forza, se hace antes del envío.'],
+    ['¿Cómo consulto mi pedido?', 'Escríbanos por WhatsApp con su número de referencia, que empieza con SQ.'],
+  ] },
+  { titulo: 'Cambios y devoluciones', preguntas: [
+    ['¿Qué hago si mi pedido llega dañado o equivocado?', 'Escríbanos por WhatsApp con su número de referencia y una foto del producto y su empaque. Revisaremos su caso y le indicaremos cómo resolverlo.'],
+    ['¿Puedo cambiar o cancelar mi pedido?', 'Escríbanos lo antes posible. Si todavía no lo hemos enviado, podemos cambiarlo o cancelarlo.'],
+  ] },
+];
+---
+<Base titulo="Preguntas frecuentes" descripcion="Compras, entregas, pagos, cambios y devoluciones en Squishgt.">
+  <div class="ancho pt-4">
+    <h1 class="text-4xl sm:text-5xl">Preguntas frecuentes</h1>
+    {grupos.map((g) => (
+      <section class="mt-10 max-w-3xl">
+        <h2 class="text-2xl">{g.titulo}</h2>
+        <div class="mt-3 divide-y-2 divide-lila-200 border-y-2 border-lila-200">
+          {g.preguntas.map(([pregunta, respuesta]) => <details class="group"><summary class="flex min-h-14 items-center justify-between gap-4 py-3 text-lg font-semibold marker:content-none">{pregunta}<span class="font-titulo text-2xl text-orquidea transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary><p class="max-w-prose pb-5 text-lg text-tinta">{respuesta}</p></details>)}
+        </div>
+      </section>
+    ))}
+    <a href={enlaceWhatsApp('Hola, tengo una pregunta.')} target="_blank" rel="noopener noreferrer" class="boton mt-10"><Marca nombre="whatsapp" class="size-5" /> Hacer otra pregunta</a>
+  </div>
+</Base>

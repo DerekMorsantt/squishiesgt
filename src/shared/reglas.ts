@@ -21,10 +21,9 @@ export const nombreEntrega: Record<Entrega, string> = {
   forza: 'Forza Delivery',
 };
 
-export const nombreMetodo: Record<MetodoPago, string> = {
-  'contra-entrega': 'Efectivo al recibir',
-  transferencia: 'Transferencia al recibir',
-};
+/** Por Forza, la transferencia se hace antes de enviar. */
+export const nombrePago = (metodo: MetodoPago, entrega: Entrega | null): string =>
+  metodo === 'contra-entrega' ? 'Efectivo al recibir' : entrega === 'forza' ? 'Transferencia antes del envío' : 'Transferencia al recibir';
 
 export const nombreEstado: Record<EstadoPedido, string> = {
   recibido: 'Pedido recibido',
