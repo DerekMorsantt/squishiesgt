@@ -1,38 +1,82 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Personaje from '@/components/Personaje.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
+import { miniatura } from '@/data/articulos';
+import { ruta } from '@/shared/ruta';
 import { productosActivos } from '@fuente';
 import { cajaSorpresa, principales, abarca } from '@/data/catalogo';
 import { resumen } from '@/data/articulos';
 
 const productos = (await productosActivos()).filter((p) => { const r = resumen(p); return p.slug !== cajaSorpresa && r.existencias > 0 && r.minimo !== null; });
-const tacto = [['needoh', 'Blandito y elástico'], ['espuma', 'Esponjoso y liviano'], ['crunch', 'Que suene al apretarlo'], ['cera', 'Que se quiebre al apretarlo'], ['vaselina', 'Cremoso'], ['jumbos', 'Grande']]
-  .filter(([t = '']) => productos.some((p) => p.tipos.includes(t)));
-const temas = principales.filter((c) => productos.some((p) => abarca(c.slug).includes(p.categoria)));
+/** Cada respuesta: valor, texto y lo que contesta Zoe. */
+type Opcion = readonly [valor: string, texto: string, zoe: string];
+const tacto = ([['needoh', 'Blandito y elástico', '¡Se estira y siempre regresa!'], ['espuma', 'Esponjoso y liviano', '¡Suavecito y sin prisa!'], ['crunch', 'Que suene al apretarlo', '¡Crac, crac, crac!'], ['cera', 'Que se quiebre al apretarlo', '¡Ese primer crujido es único!'], ['vaselina', 'Cremoso', '¡Se desliza entre los dedos!'], ['jumbos', 'Grande', '¡Ese se abraza con las dos manos!']] as Opcion[])
+  .filter(([t]) => productos.some((p) => p.tipos.includes(t)));
+const dicho: Record<string, string> = { animales: '¡Quiero abrazarlos a todos!', comida: '¡Se ven ricos, pero no se comen!', objetos: '¡Qué original!' };
+const temas = principales.filter((c) => productos.some((p) => abarca(c.slug).includes(p.categoria))).map((c): Opcion => [c.slug, c.nombre, dicho[c.slug] ?? '¡Me gusta!']);
+const sorpresa: Opcion = ['', 'Sorpréndeme', '¡Me encantan las sorpresas!'];
+/** Una foto distinta por respuesta mientras alcance. */
+const usadas = new Set<string>();
+const foto = (sirve: (p: (typeof productos)[number]) => boolean) => {
+  const p = productos.find((x) => sirve(x) && !usadas.has(x.slug)) ?? productos.find(sirve);
+  if (p) usadas.add(p.slug);
+  return p?.portada;
+};
+const caja = (await productosActivos()).find((p) => p.slug === cajaSorpresa)?.portada;
 const preguntas = [
-  { nombre: 'tacto', titulo: '¿Cómo te gustaría sentirlo?', opciones: [...tacto, ['', 'Cualquiera']] },
-  { nombre: 'tema', titulo: '¿Qué figura prefieres?', opciones: [...temas.map((c) => [c.slug, c.nombre]), ['', 'Cualquiera']] },
-  { nombre: 'hasta', titulo: '¿Cuánto deseas gastar?', opciones: [['25', 'Hasta Q25'], ['50', 'Hasta Q50'], ['75', 'Hasta Q75'], ['', 'Sin límite']] },
+  { clave: 'tacto', titulo: '¿Cómo te gustaría sentirlo?', opciones: [...tacto, sorpresa].map((o) => ({ o, img: o[0] ? foto((p) => p.tipos.includes(o[0] as never)) : caja })) },
+  { clave: 'tema', titulo: '¿Qué figura prefieres?', opciones: [...temas, sorpresa].map((o) => ({ o, img: o[0] ? foto((p) => abarca(o[0]).includes(p.categoria)) : caja })) },
 ];
 ---
-<Base titulo="¿Qué squishy va contigo?" descripcion="Responde tres preguntas y te recomendamos un squishy.">
+<Base titulo="¿Qué squishy va contigo?" descripcion="Responde tres preguntas y Zoe te recomienda un squishy." sinZoe>
   <div class="ancho pt-4">
-    <h1 class="text-4xl sm:text-5xl">¿Qué squishy va contigo?</h1>
-    <p class="mt-3 text-lg text-tinta">Responde tres preguntas y te recomendamos los que mejor van contigo.</p>
-    <form class="mt-8 space-y-8" data-test>
-      {preguntas.map((q) => <fieldset>
-        <legend class="font-titulo text-2xl font-medium">{q.titulo}</legend>
-        <div class="mt-3 flex flex-wrap gap-2.5">
-          {q.opciones.map(([valor, texto]) => <label class="flex min-h-12 cursor-pointer items-center rounded-full border-2 border-lila-300 bg-white px-5 font-semibold has-checked:border-morado has-checked:bg-morado has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-orquidea"><input type="radio" class="sr-only" name={q.nombre} value={valor} required />{texto}</label>)}
+    <h1 class="text-[1.9rem] sm:text-5xl">¿Qué squishy va contigo?</h1>
+    <div class="mt-5 grid overflow-hidden rounded-[2.1rem] bg-ciruela text-white lg:grid-cols-[1.45fr_1fr]" data-test>
+      <div class="min-w-0 bg-orquidea p-5 sm:p-10 lg:min-h-[33rem]">
+        <div class="flex min-h-11 items-center gap-2 sm:gap-4">
+          <button type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-white/15 px-3 font-semibold hover:bg-white/25" data-anterior hidden>Anterior</button>
+          <p class="whitespace-nowrap font-semibold" data-paso-texto>Pregunta 1 de 3</p>
+          <div class="ml-auto flex gap-1.5 sm:gap-2" aria-hidden="true">{[0, 1, 2].map((n) => <span class:list={['punto', n === 0 && 'lleno']} data-punto></span>)}</div>
         </div>
-      </fieldset>)}
-      <button class="boton min-h-14 px-7 text-xl" data-espera disabled>Ver mi resultado</button>
-    </form>
-    <section class="mt-14" data-resultado tabindex="-1" hidden>
-      <h2 class="text-3xl sm:text-4xl" data-titulo-resultado></h2>
+        {preguntas.map((q, n) => <section class="mt-5" data-paso={q.clave} hidden={n > 0}>
+          <h2 class="text-3xl leading-tight outline-none sm:text-4xl" tabindex="-1">{q.titulo}</h2>
+          <div class="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3">
+            {q.opciones.map(({ o: [valor, texto, zoe], img }, i, { length: n }) => <button type="button" class:list={['respuesta', i === n - 1 && [n % 2 === 1 && 'max-xl:col-span-2', n % 3 === 2 && 'xl:col-span-2', n % 3 === 1 && 'xl:col-span-3']]} data-valor={valor} data-zoe-dice={zoe} aria-pressed="false" data-espera disabled>
+              {img && <img src={ruta(miniatura(img))} alt="" width="400" height="400" class="size-20 object-contain sm:size-24" draggable="false" />}
+              <span>{texto}</span>
+            </button>)}
+          </div>
+        </section>)}
+        <section class="mt-5" data-paso="hasta" hidden>
+          <h2 class="text-3xl leading-tight outline-none sm:text-4xl" tabindex="-1">¿Cuánto deseas gastar?</h2>
+          <div class="mt-5 rounded-3xl bg-lila-50 p-6 text-noche sm:p-8">
+            <p class="font-titulo text-4xl font-semibold sm:text-5xl" data-tope>Hasta Q50</p>
+            <label for="tope" class="mt-2 block text-lg text-tinta">Mueve la barra para elegir</label>
+            <input id="tope" type="range" class="barra mt-4" min="0" max="3" step="1" value="1" aria-valuetext="Hasta Q50" autocomplete="off" />
+          </div>
+          <button type="button" class="boton boton-sol mt-6 min-h-14 px-7 text-xl" data-terminar>Ver mi resultado</button>
+        </section>
+      </div>
+      <div class="contents lg:flex lg:flex-col lg:justify-end lg:gap-4 lg:px-10 lg:pt-10">
+        <div class="p-6 sm:px-10 lg:p-0">
+          <p class="font-titulo text-xl font-medium" data-quedan aria-live="polite">{productos.length} squishies en juego</p>
+          <div class="mt-3 grid grid-cols-7 gap-1.5" aria-hidden="true">
+            {productos.map((p) => <img src={ruta(miniatura(p.portada))} alt="" width="400" height="400" class="mini" data-mini={p.slug} draggable="false" />)}
+          </div>
+        </div>
+        <div class="relative order-first mx-auto mt-16 w-44 sm:mt-18 lg:order-none lg:mt-auto lg:w-[78%] lg:max-w-[20rem] lg:pt-16">
+          <p class="globo-zoe" data-dice aria-live="polite">Yo te ayudo a elegir</p>
+          <div data-zoe-test><Personaje class="border-b-0!" /></div>
+        </div>
+      </div>
+    </div>
+    <section class="mt-6" data-resultado hidden>
+      <h2 class="text-3xl outline-none sm:text-4xl" data-titulo-resultado tabindex="-1"></h2>
       <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:gap-x-6" data-rejilla-test>
         {productos.map((p, i) => <TarjetaProducto producto={p} orden={i} oculta />)}
       </div>
+      <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3"><button type="button" class="boton" data-repetir>Volver a empezar</button><a href={ruta('/catalogo/')} class="enlace py-2">Ver todo el catálogo</a></div>
     </section>
   </div>
 </Base>

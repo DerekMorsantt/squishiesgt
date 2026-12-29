@@ -490,12 +490,28 @@ test('los favoritos se guardan y el filtro de precio funciona', async ({ page })
 
 test('el test recomienda según las respuestas y la guía lleva al catálogo', async ({ page }) => {
   await page.goto('test/');
-  await page.getByText('Esponjoso y liviano').click();
-  await page.getByText('Animales', { exact: true }).click();
-  await page.getByText('Hasta Q75').click();
+  const juego = page.locator('.mini:not(.fuera)');
+  const total = await juego.count();
+  await page.getByRole('button', { name: 'Que suene al apretarlo' }).click();
+  await expect(page.getByRole('heading', { name: '¿Qué figura prefieres?' })).toBeFocused();
+  // Se puede cambiar una respuesta; los descartados vuelven.
+  await page.getByRole('button', { name: 'Anterior' }).click();
+  await expect(juego).toHaveCount(total);
+  await page.getByRole('button', { name: 'Esponjoso y liviano' }).click();
+  expect(await juego.count()).toBeLessThan(total);
+  await page.getByRole('button', { name: 'Animales' }).click();
+  await page.getByLabel('Mueve la barra para elegir').fill('2');
+  await expect(page.locator('[data-tope]')).toHaveText('Hasta Q75');
+  const antes = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 800 }); // nada se sale del recuadro en teléfonos angostos
+  expect(await page.locator('[data-test]').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize(antes);
   await page.getByRole('button', { name: 'Ver mi resultado' }).click();
   await expect(page.locator('[data-titulo-resultado]')).toContainText('contigo');
-  await expect(page.locator('[data-slug="vaca-pinch-toy"]')).toBeVisible();
+  await expect(page.locator('[data-producto][data-slug="vaca-pinch-toy"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Volver a empezar' }).click();
+  await expect(page.getByText('Pregunta 1 de 3')).toBeVisible();
+  await expect(juego).toHaveCount(total);
   await page.goto('guia/');
   await page.getByRole('link', { name: 'Ver squishies de tipo NeeDoh' }).click();
   await expect(page.locator('[data-tipo="needoh"]')).toHaveAttribute('aria-pressed', 'true');

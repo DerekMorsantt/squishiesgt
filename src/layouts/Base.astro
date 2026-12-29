@@ -13,8 +13,8 @@ import { tienda } from '@/data/tienda';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
-interface Props { titulo?: string; descripcion?: string; imagen?: string; privada?: boolean; mensaje?: string; /** Destino fijo del botón Regresar. Sin él, vuelve a la página anterior. */ volver?: string }
-const { titulo, descripcion = tienda.descripcion, imagen = ruta('/brand/banner-social.jpg'), privada = false, mensaje, volver } = Astro.props;
+interface Props { /** La página ya muestra a Zoe: no se repite en el pie. */ sinZoe?: boolean; titulo?: string; descripcion?: string; imagen?: string; privada?: boolean; mensaje?: string; /** Destino fijo del botón Regresar. Sin él, vuelve a la página anterior. */ volver?: string }
+const { titulo, descripcion = tienda.descripcion, imagen = ruta('/brand/banner-social.jpg'), privada = false, mensaje, volver, sinZoe = false } = Astro.props;
 const completo = titulo ? `${titulo} | ${tienda.nombre}` : `${tienda.nombre}: squishies en Guatemala`;
 const canonica = new URL(Astro.url.pathname, Astro.site);
 const inicio = ruta('/');
@@ -89,7 +89,7 @@ const redes = [
       )}
       <slot />
     </main>
-    {enInicio ? null : privada ? <div class="mt-20" /> : <Personaje class="mx-auto mt-16 w-56 border-b-0! sm:w-64" />}
+    {enInicio ? null : privada || sinZoe ? <div class="mt-20" /> : <Personaje class="mx-auto mt-16 w-56 border-b-0! sm:w-64" />}
     <footer class="bg-berenjena pb-16 text-white">
       <div class="ancho grid gap-8 py-12 sm:grid-cols-[auto_1fr_1fr]">
         <img src={ruta('/brand/logo-280.webp')} alt="Squishgt" width="280" height="280" loading="lazy" class="size-32" />
