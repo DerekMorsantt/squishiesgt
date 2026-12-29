@@ -30,6 +30,8 @@
   button, [role='button'], summary, select, label { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   dialog { color: inherit; }
+  /* La tienda no deja seleccionar su texto, salvo lo que el cliente escribe o necesita copiar (.copiable). */
+  input, textarea, .copiable { user-select: text; -webkit-user-select: text; }
   [hidden] { display: none !important; }
 }
 

@@ -198,15 +198,51 @@ test('menú con Inicio y botón Regresar', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Regresar' })).toHaveCount(0);
 });
 
-test('el texto de los bloques de Zoe no se puede seleccionar ni copiar', async ({ page }) => {
-  await page.goto('');
-  await page.getByRole('heading', { level: 1 }).click({ clickCount: 3 });
-  expect(await page.evaluate(() => getSelection()?.toString())).not.toContain('enamorarte');
-  await page.keyboard.press('ControlOrMeta+a');
-  const todo = await page.evaluate(() => getSelection()?.toString());
-  expect(todo).not.toContain('enamorarte');
-  expect(todo).not.toContain('qué squishy elegir');
-  expect(todo).toContain('Formas de pago'); // el resto sigue igual
+test('compartir está arriba en cualquier teléfono, sin desbordar', async ({ page }) => {
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('');
+    const boton = page.locator('header').getByRole('button', { name: 'Compartir la tienda' });
+    await expect(boton).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Abrir carrito' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)).toBe(true);
+  }
+  await page.locator('header').getByRole('button', { name: 'Compartir la tienda' }).click();
+  await expect(page.getByRole('dialog', { name: 'Comparte Squishgt' })).toBeVisible();
+});
+
+test('solo se puede copiar lo que el cliente necesita', async ({ page }) => {
+  const seleccion = async () => { await page.keyboard.press('ControlOrMeta+a'); return page.evaluate(() => getSelection()?.toString().trim() ?? ''); };
+  for (const ruta of ['', 'catalogo/', 'producto/oso-gummy-bear/', 'preguntas/', 'guia/', 'envios-y-pagos/']) {
+    await page.goto(ruta);
+    await page.getByRole('heading', { level: 1 }).click({ clickCount: 3 });
+    expect(await page.evaluate(() => getSelection()?.toString().trim()), ruta).toBe('');
+    expect(await seleccion(), ruta).not.toMatch(/squish/i);
+  }
+  // Lo que se escribe en los campos sí se puede seleccionar.
+  await page.goto('catalogo/');
+  const buscar = page.getByLabel('Buscar', { exact: true });
+  await buscar.fill('oso');
+  await buscar.dblclick();
+  expect(await buscar.evaluate((i: HTMLInputElement) => i.value.slice(i.selectionStart ?? 0, i.selectionEnd ?? 0))).toBe('oso');
+
+  await agregar(page, 'cerezas-squishy');
+  await page.getByRole('link', { name: 'Finalizar compra' }).click();
+  await llenar(page, 'Guatemala', 'Guatemala');
+  await page.locator('#zona').selectOption('10');
+  await page.getByText('Transferencia al recibir').click();
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
+  // Un toque en la cuenta selecciona solo el número.
+  await page.getByText('7176943137').click();
+  expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe('7176943137');
+  const codigo = page.locator('strong[data-referencia]').first();
+  await codigo.click();
+  expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe(await codigo.textContent());
+  const todo = await seleccion();
+  for (const util of ['Banco Industrial', 'Gonzalez Guerra Emily Dayana', '5a avenida 10-20']) expect(todo).toContain(util);
+  expect(todo).not.toContain('Seguir comprando');
 });
 
 test('compartir: copia el enlace y descarga el código QR', async ({ page, context }) => {

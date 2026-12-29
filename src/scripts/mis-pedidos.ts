@@ -12,7 +12,7 @@ function tarjeta(p: Pedido): HTMLElement {
   const unidades = p.lineas.reduce((t, l) => t + l.cantidad, 0);
   return h('li', { class: 'rounded-[2rem] border-2 border-lila-300 bg-white p-5 sm:p-6' },
     h('div', { class: 'flex flex-wrap items-baseline justify-between gap-x-4' },
-      h('h2', { class: 'text-2xl' }, p.referencia),
+      h('h2', { class: 'select-all text-2xl' }, p.referencia),
       h('p', { class: 'text-tinta' }, fecha(p.creado))),
     muestraEstado && h('p', { class: 'mt-1 font-semibold text-ciruela' }, nombreEstado[p.estado]),
     h('ul', { class: 'mt-3 flex flex-wrap gap-2' }, ...p.lineas.slice(0, 6).map((l) =>

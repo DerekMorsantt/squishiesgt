@@ -3,6 +3,6 @@
 import { tienda } from '@/data/tienda';
 const { banco, tipo, numero, titular } = tienda.cuenta;
 ---
-<dt class="text-tinta">Banco</dt><dd class="font-semibold">{banco}</dd>
-<dt class="text-tinta">Cuenta</dt><dd class="font-semibold">{tipo} {numero}</dd>
-<dt class="text-tinta">A nombre de</dt><dd class="font-semibold">{titular}</dd>
+<dt class="text-tinta">Banco</dt><dd class="copiable font-semibold">{banco}</dd>
+<dt class="text-tinta">Cuenta</dt><dd class="copiable font-semibold">{tipo} <span class="select-all">{numero}</span></dd>
+<dt class="text-tinta">A nombre de</dt><dd class="copiable font-semibold">{titular}</dd>

@@ -55,7 +55,7 @@ const redes = [
     <meta property="og:image" content={new URL(imagen, Astro.site)} />
     <slot name="head" />
   </head>
-  <body class="flex min-h-dvh flex-col">
+  <body class="flex min-h-dvh select-none flex-col">
     <a href="#contenido" class="sr-only z-50 rounded-full bg-noche px-4 py-2 text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Saltar al contenido</a>
     {tienda.vistaPrevia && (
       <aside aria-label="Aviso" class="bg-uva px-4 py-2 text-center text-sm font-medium text-white">Vista previa: la tienda está en preparación.</aside>
@@ -63,17 +63,17 @@ const redes = [
     <header class="sticky top-0 z-30 border-b border-lila-200 bg-lila-50">
       <div class="ancho flex items-center gap-3 py-2">
         <a href={ruta('/')} class="flex items-center gap-2.5" aria-label="Squishgt, inicio">
-          <img src={ruta('/brand/logo-160.webp')} alt="" width="160" height="160" class="squish size-13" />
+          <img src={ruta('/brand/logo-160.webp')} alt="" width="160" height="160" class="squish size-11 min-[24rem]:size-13" />
           <span class="font-titulo text-2xl font-semibold">Squishgt</span>
         </a>
         <nav class="ml-auto hidden gap-1 lg:flex" aria-label="Principal">
           {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
         </nav>
-        <div class="ml-auto flex items-center gap-1 lg:ml-2">
-          <a href={ruta('/catalogo/?buscar')} class="grid size-11 place-items-center rounded-full hover:bg-lila-100" aria-label="Buscar productos"><Icono nombre="buscar" /></a>
-          <a href={ruta('/favoritos/')} class="hidden size-11 place-items-center rounded-full hover:bg-lila-100 min-[23rem]:grid" aria-label="Favoritos"><Icono nombre="corazon" /></a>
-          <button type="button" class="hidden size-11 place-items-center rounded-full hover:bg-lila-100 sm:grid" aria-label="Compartir la tienda" data-abrir-compartir disabled><Icono nombre="compartir" /></button>
-          <button type="button" class="relative flex h-11 items-center gap-2 rounded-full bg-morado px-3 font-titulo text-lg font-medium text-white hover:bg-uva sm:px-4" data-abrir-carrito data-espera disabled aria-label="Abrir carrito">
+        <div class="ml-auto flex items-center sm:gap-1 lg:ml-2">
+          <a href={ruta('/catalogo/?buscar')} class="grid size-10 place-items-center rounded-full hover:bg-lila-100 sm:size-11" aria-label="Buscar productos"><Icono nombre="buscar" /></a>
+          <a href={ruta('/favoritos/')} class="hidden size-10 place-items-center rounded-full hover:bg-lila-100 min-[22rem]:grid sm:size-11" aria-label="Favoritos"><Icono nombre="corazon" /></a>
+          <button type="button" class="grid size-10 place-items-center rounded-full hover:bg-lila-100 sm:size-11" aria-label="Compartir la tienda" data-abrir-compartir disabled><Icono nombre="compartir" /></button>
+          <button type="button" class="relative ml-1 flex h-11 items-center gap-2 rounded-full bg-morado px-3 font-titulo text-lg font-medium text-white hover:bg-uva sm:ml-0 sm:px-4" data-abrir-carrito data-espera disabled aria-label="Abrir carrito">
             <Icono nombre="carrito" /><span class="hidden sm:inline">Carrito</span>
             <span class="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-sol px-1 font-sans text-xs font-bold text-noche" data-unidades hidden></span>
           </button>
