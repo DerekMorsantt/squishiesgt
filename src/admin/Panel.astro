@@ -3,6 +3,7 @@ import '@fontsource-variable/figtree';
 import '@fontsource-variable/fredoka';
 import '@/styles/global.css';
 import Compartir from '@/components/Compartir.astro';
+import Icono from '@/components/Icono.astro';
 interface Props { titulo: string }
 const { titulo } = Astro.props;
 const menu = [{ texto: 'Pedidos', href: '/admin/' }, { texto: 'Productos', href: '/admin/productos/' }, { texto: 'Ventas', href: '/admin/ventas/' }, { texto: 'Opiniones', href: '/admin/opiniones/' }];
@@ -25,7 +26,7 @@ const actual = (href: string) => (href === '/admin/' ? !/^\/admin\/(productos|op
           {menu.map((m) => <a href={m.href} aria-current={actual(m.href) ? 'page' : undefined} class="rounded-full px-4 py-2.5 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
         </nav>
         <div class="flex flex-wrap items-center gap-x-4 text-sm sm:ml-auto">
-          <button type="button" class="py-2 font-semibold underline underline-offset-4" data-abrir-compartir disabled>Compartir</button>
+          <button type="button" class="inline-flex items-center gap-1.5 py-2 font-semibold underline underline-offset-4" data-abrir-compartir disabled>Compartir <Icono nombre="compartir" class="size-5" /></button>
           <a href="/" class="py-2 font-semibold underline underline-offset-4">Ver la tienda</a>
           <a href="/cdn-cgi/access/logout" class="py-2 font-semibold underline underline-offset-4">Cerrar sesión</a>
         </div>
