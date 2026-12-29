@@ -7,14 +7,14 @@ import { descuento, envios, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 ---
-<Base titulo="Envíos y pagos" descripcion="Mensajero en el departamento de Guatemala y Forza en los demás departamentos. Pago en efectivo al recibir o por transferencia.">
+<Base titulo="Envíos y pagos" descripcion="Mensajero en la ciudad de Guatemala y Forza en los demás departamentos. Pago en efectivo al recibir o por transferencia.">
   <div class="ancho pt-4">
     <h1 class="text-4xl sm:text-5xl">Envíos y pagos</h1>
     <section class="mt-8 grid gap-4 md:grid-cols-2">
       <div class="rounded-[2rem] bg-orquidea p-6 text-white sm:p-8">
         <Icono nombre="moto" class="size-10" />
-        <h2 class="mt-3 text-2xl">Departamento de Guatemala</h2>
-        <p class="mt-2 text-lg">Entrega en moto en la capital y en todos los municipios del departamento.</p>
+        <h2 class="mt-3 text-2xl">Ciudad de Guatemala</h2>
+        <p class="mt-2 text-lg">Entrega en moto en la capital y también en los demás municipios del departamento de Guatemala.</p>
         <p class="mt-4 font-titulo text-2xl font-semibold">{envios.tarifas.mensajero !== null && quetzales(envios.tarifas.mensajero)}</p>
         <p class="mt-1 text-lg">{tiempoEntrega('mensajero', new Date())}</p>
       </div>

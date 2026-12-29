@@ -5,7 +5,7 @@
 export const tienda = {
   nombre: 'Squishgt',
   descripcion:
-    'Squishies en Guatemala, con entrega por mensajero en el departamento de Guatemala y por Forza en los demás departamentos.',
+    'Squishies en Guatemala, con entrega por mensajero en la ciudad de Guatemala y por Forza en los demás departamentos.',
 
   /**
    * true  = vista previa: los pedidos se guardan solo en el navegador,
