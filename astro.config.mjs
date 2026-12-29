@@ -48,7 +48,7 @@ const servidor = {
 };
 
 export default defineConfig({
-  site: process.env.SITE_URL || 'https://derekmorsantt.github.io',
+  site: process.env.SITE_URL || (nube ? 'https://squishiesgt.squishgt.workers.dev' : 'https://derekmorsantt.github.io'),
   // En GitHub Pages el sitio vive en una subcarpeta (/squishiesgt).
   base: nube ? '/' : process.env.BASE_PATH || '/',
   trailingSlash: 'always',

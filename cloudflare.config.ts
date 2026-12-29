@@ -11,7 +11,7 @@ export default defineConfig((ctx) => ({
     previewUrls: false,
     observability: { enabled: true },
     env: {
-      DB: bindings.d1({ name: 'squishiesgt', ...(ctx.mode === 'pruebas' ? { id: '00000000-0000-4000-8000-000000000001' } : {}) }),
+      DB: bindings.d1({ name: 'squishiesgt', id: ctx.mode === 'pruebas' ? '00000000-0000-4000-8000-000000000001' : '235f8b09-523d-494f-94c0-a45f13047877' }),
       FOTOS: bindings.r2({ name: 'squishiesgt-fotos' }),
       LIMITE: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
       /** Nombre del equipo de Cloudflare Access y etiqueta AUD de la aplicación /admin. */
