@@ -171,6 +171,14 @@ test.describe('pedidos', () => {
     await expect(page.getByRole('row').filter({ hasText: 'Caja Sorpresa' })).toContainText('Q100');
     await page.goto(`admin/pedidos/${pedido.referencia}/`);
     await expect(page.getByRole('heading', { name: 'Caja sorpresa' })).toBeVisible();
+    // Las cajas son ilimitadas: ni la venta en la página ni la externa ni una cancelación cambian el número.
+    expect((await request.post('admin/api/ventas/', { headers, data: { id: 'caja-sorpresa-50', cantidad: 3 } })).status()).toBe(200);
+    const quedan = async () => (await page.goto('producto/caja-sorpresa/'), page.locator('input[name="variante"]').first().getAttribute('data-existencias'));
+    expect(await quedan()).toBe('1000');
+    expect((await request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'cancelado' } })).status()).toBe(200);
+    expect(await quedan()).toBe('1000');
+    await page.goto('admin/productos/');
+    await expect(page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Caja Sorpresa', exact: true }) })).toContainText('sin límite');
   });
 
   test('avisa por correo una sola vez, sin datos personales del cliente', async ({ request }) => {

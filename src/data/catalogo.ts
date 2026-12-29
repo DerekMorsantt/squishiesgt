@@ -190,16 +190,16 @@ export const productos: Producto[] = [
       variante('nice-can-verde', 'Verde', 25, 12, 'productos/nice-can-verde.webp', 'productos/nice-can.webp'),
     ],
   },
-  // Unidades provisionales: cuántas cajas se pueden vender antes de revisar el inventario.
+  // Sin límite: el servidor no descuenta cajas. El número solo indica que hay; con 0 se deja de vender.
   {
-    slug: cajaSorpresa, nombre: 'Caja Sorpresa', categoria: 'objetos', activo: true, tipos: [], existenciasTotales: 10, destacado: false, nuevo: false,
+    slug: cajaSorpresa, nombre: 'Caja Sorpresa', categoria: 'objetos', activo: true, tipos: [], existenciasTotales: 1000, destacado: false, nuevo: false,
     portada: 'productos/caja-sorpresa.webp', edad: '', aviso: 'Puede contener piezas pequeñas. No apto para menores de 3 años.',
     descripcion: 'Usted elige cuánto gastar y nosotros escogemos los squishies. El contenido es una sorpresa.',
     variantes: [
-      variante('caja-sorpresa-50', 'Q50', 50, 10, 'productos/caja-sorpresa.webp'),
-      variante('caja-sorpresa-100', 'Q100', 100, 10, 'productos/caja-sorpresa.webp'),
-      variante('caja-sorpresa-150', 'Q150', 150, 10, 'productos/caja-sorpresa.webp'),
-      variante('caja-sorpresa-200', 'Q200', 200, 10, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-50', 'Q50', 50, 1000, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-100', 'Q100', 100, 1000, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-150', 'Q150', 150, 1000, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-200', 'Q200', 200, 1000, 'productos/caja-sorpresa.webp'),
     ],
   },
 ];

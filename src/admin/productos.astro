@@ -24,7 +24,7 @@ const vendido = Astro.url.searchParams.has('vendido');
           <img src={`/${miniatura(p.portada)}`} alt="" width="72" height="72" loading="lazy" class:list={['size-18 rounded-2xl object-cover', !p.activo && 'opacity-45']} />
           <div class="min-w-0">
             <a href={`/admin/productos/${p.slug}/`} class="font-titulo text-xl font-medium hover:underline">{p.nombre}</a>
-            <p class="text-tinta">{p.variantes.some((v) => v.precio === null) ? 'Precio por confirmar' : precio(Math.min(...p.variantes.map((v) => v.precio ?? 0)))}, {p.variantes.every(porConfirmar) ? 'unidades por confirmar' : unidades === 0 ? <strong class="text-alerta">agotado</strong> : unidades === 1 ? '1 unidad' : `${unidades} unidades`}{!p.activo && ', oculto en la tienda'}</p>
+            <p class="text-tinta">{p.variantes.some((v) => v.precio === null) ? 'Precio por confirmar' : precio(Math.min(...p.variantes.map((v) => v.precio ?? 0)))}, {p.variantes.every(porConfirmar) ? 'unidades por confirmar' : unidades === 0 ? <strong class="text-alerta">agotado</strong> : p.slug === cajaSorpresa ? 'sin límite' : unidades === 1 ? '1 unidad' : `${unidades} unidades`}{!p.activo && ', oculto en la tienda'}</p>
           </div>
           <div class="col-start-2 flex items-center gap-4 sm:col-start-3">
           <button type="button" class="order-last min-h-11 px-2 sm:order-none font-semibold underline underline-offset-4" data-espera disabled data-mostrar={p.slug} data-activo={p.activo ? '1' : ''} aria-label={`${p.activo ? 'Ocultar' : 'Mostrar'} ${p.nombre}`}>{p.activo ? 'Ocultar' : 'Mostrar'}</button>

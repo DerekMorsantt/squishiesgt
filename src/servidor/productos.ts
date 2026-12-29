@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { cajaSorpresa } from '@/data/catalogo';
 import { aSlug, type ProductoEditado } from '@/shared/producto';
 
 /** Guarda un producto. `slug` vacío = nuevo. Devuelve su slug, o null si no existe. */
@@ -50,7 +51,7 @@ export async function venderFuera(variante: string, cantidad: number, paraCaja =
   const r = await env.DB.batch([
     env.DB.prepare(`INSERT INTO ventas_fuera (producto, cantidad, precio, creado)
       SELECT p.slug, ?1, CASE WHEN ?4 THEN 0 ELSE v.precio END, ?3 FROM variantes v JOIN productos p ON p.slug = v.producto WHERE v.id = ?2 AND COALESCE(p.existencias_totales, v.existencias) >= ?1`).bind(cantidad, variante, new Date().toISOString(), +paraCaja),
-    env.DB.prepare('UPDATE productos SET existencias_totales = existencias_totales - ?1 WHERE slug = (SELECT producto FROM variantes WHERE id = ?2) AND existencias_totales >= ?1').bind(cantidad, variante),
+    env.DB.prepare('UPDATE productos SET existencias_totales = existencias_totales - ?1 WHERE slug = (SELECT producto FROM variantes WHERE id = ?2) AND existencias_totales >= ?1 AND slug <> ?3').bind(cantidad, variante, cajaSorpresa),
     env.DB.prepare('UPDATE variantes SET existencias = existencias - ?1 WHERE id = ?2 AND existencias >= ?1 AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL').bind(cantidad, variante),
   ]);
   return r.some((x) => x.meta.changes > 0);

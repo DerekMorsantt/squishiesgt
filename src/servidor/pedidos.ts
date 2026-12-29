@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { aArticulos } from '@/data/articulos';
+import { cajaSorpresa } from '@/data/catalogo';
 import { cambiosPermitidos } from '@/shared/estados';
 import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, nombreEstado, validarDatos } from '@/shared/reglas';
 import { nuevaReferencia } from '@/shared/referencia';
@@ -71,7 +72,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
       db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, descuento, recargo, envio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
         .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.descuento, c.recargo, c.envio),
       db.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(referencia, nombreEstado[estado], 'Cliente'),
-      ...c.lineas.map((l) => (compartido.has(l.id)
+      ...c.lineas.filter((l) => compartido.get(l.id) !== cajaSorpresa).map((l) => (compartido.has(l.id)
         ? db.prepare('UPDATE productos SET existencias_totales = existencias_totales - ? WHERE slug = ?').bind(l.cantidad, compartido.get(l.id))
         : db.prepare('UPDATE variantes SET existencias = existencias - ? WHERE id = ?').bind(l.cantidad, l.id))),
     ]);
@@ -95,7 +96,7 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
   const db = env.DB;
   const vigente = 'EXISTS (SELECT 1 FROM pedidos WHERE referencia = ? AND estado = ?)';
   // Cancelar devuelve las unidades, una sola vez aunque se pulse dos veces.
-  const devolver = destino !== 'cancelado' ? [] : p.lineas.flatMap((l) => [
+  const devolver = destino !== 'cancelado' ? [] : p.lineas.filter((l) => !l.id.startsWith(cajaSorpresa)).flatMap((l) => [
     db.prepare(`UPDATE productos SET existencias_totales = existencias_totales + ? WHERE existencias_totales IS NOT NULL AND slug = (SELECT producto FROM variantes WHERE id = ?) AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
     db.prepare(`UPDATE variantes SET existencias = existencias + ? WHERE id = ? AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
   ]);
