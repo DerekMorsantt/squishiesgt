@@ -1,7 +1,7 @@
-import { tienda } from '@/data/tienda';
+import { envios, tienda } from '@/data/tienda';
 import { departamentos } from '@/data/guatemala';
-import { precio, quetzales, textoEnvio } from '@/shared/dinero';
-import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombrePago, pagaAntes, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
+import { precio, quetzales, textoEnvio, textoMonto } from '@/shared/dinero';
+import { aceptaContraEntrega, cotizar, desglose, entregaPara, esCapital, nombreEntrega, nombrePago, pagaAntes, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
 import { catalogo, guardar, leer } from './carrito';
@@ -50,7 +50,7 @@ function marcar(errores: Errores): void {
 
 function pintar(): void {
   const entrega = entregaPara(depto.value, muni.value);
-  actual = cotizar(leer(), articulos, entrega);
+  actual = cotizar(leer(), articulos, entrega, 'contra-entrega');
   if (actual.avisos.length) {
     avisar(actual.avisos.join(' '));
     guardar(actual.lineas);
@@ -64,14 +64,16 @@ function pintar(): void {
   $('[data-entrega]', raiz).hidden = !entrega;
   if (entrega) {
     $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
-    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${textoEnvio(actual.envio)}. Entrega en moto en su domicilio.` : 'El costo varía según el destino. Se lo confirmaremos por WhatsApp.';
+    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${textoEnvio(actual.envio)}. Entrega en moto en su domicilio. ${envios.tiempos.mensajero}` : `El costo varía según el destino. Se lo confirmaremos por WhatsApp. ${envios.tiempos.forza}`;
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
   $('[data-datos-otra]', raiz).hidden = !otra.checked;
   const permitido = !otra.checked && (!entrega || aceptaContraEntrega(entrega, actual.total));
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
-  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total en efectivo cuando recibe el pedido.' : otra.checked ? 'No disponible cuando recibe otra persona.' : 'No disponible para este total. Puede pagar por transferencia.';
+  const conRecargo = actual.recargo;
+  actual = cotizar(leer(), articulos, entrega, metodo());
+  $('[data-nota-entrega]', raiz).textContent = permitido ? `Paga el total en efectivo cuando recibe el pedido.${conRecargo ? ` Con Forza se agrega el ${envios.recargoContraEntregaForza} % de su compra: ${quetzales(conRecargo)}.` : ''}` : otra.checked ? 'No disponible cuando recibe otra persona.' : 'No disponible para este total. Puede pagar por transferencia.';
 
   $('[data-titulo-transferencia]', raiz).textContent = nombrePago('transferencia', entrega, otra.checked);
   $('[data-nota-transferencia]', raiz).textContent = pagaAntes(entrega, otra.checked)
@@ -83,9 +85,13 @@ function pintar(): void {
       h('img', { src: l.imagen, alt: '', width: 56, height: 56, class: 'size-14 rounded-xl object-cover' }),
       h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${l.precio === null ? 'precio por confirmar' : quetzales(l.precio)}`)),
       h('span', { class: 'font-semibold' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad)))));
-  $('[data-subtotal]', raiz).textContent = precio(actual.faltanPrecios ? null : actual.subtotal);
-  $('[data-envio]', raiz).textContent = entrega ? textoEnvio(actual.envio) : 'Seleccione su departamento';
-  $('[data-total]', raiz).textContent = precio(actual.faltanPrecios || (entrega && actual.envio === null) ? null : actual.total);
+  for (const lista of raiz.querySelectorAll('[data-cobro]')) {
+    lista.replaceChildren(...desglose(actual).map((x) => {
+      const texto = x.clave === 'envio' && !entrega ? 'Seleccione su departamento' : actual.faltanPrecios && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.clave, x.monto);
+      return h('div', { class: `flex justify-between gap-4${x.clave === 'total' ? ' pt-1 font-titulo text-2xl font-semibold' : ''}` },
+        h('dt', {}, x.texto), h('dd', { class: x.clave === 'envio' ? 'text-right' : 'whitespace-nowrap', [`data-${x.clave}`]: true }, texto));
+    }));
+  }
 }
 
 function mostrar(paso: 'datos' | 'revision'): void {
@@ -114,7 +120,7 @@ form.addEventListener('submit', (e) => {
     ...(datos.recibe ? [['Recibe', `${datos.recibe}, ${datos.telefonoRecibe?.slice(0, 4)} ${datos.telefonoRecibe?.slice(4)}`] as [string, string]] : []),
     ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
     ['Referencias', datos.referencias],
-    ['Envío', nombreEntrega[entrega]],
+    ['Entrega', `${nombreEntrega[entrega]}. ${envios.tiempos[entrega]}${actual.lineas.some((l) => l.preventa) ? ' Los productos en preventa se envían cuando estén disponibles.' : ''}`],
     ['Pago', nombrePago(metodo(), entrega, otra.checked)],
   ];
   $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
@@ -146,6 +152,8 @@ form.addEventListener('input', () => { try { sessionStorage.setItem(BORRADOR, JS
 depto.addEventListener('change', () => { municipios(); pintar(); });
 muni.addEventListener('change', pintar);
 otra.addEventListener('change', pintar);
+contraEntrega.addEventListener('change', pintar);
+transferencia.addEventListener('change', pintar);
 window.addEventListener('carrito', () => { if (!confirmar.disabled) { pintar(); if (!pasoRevision.hidden) mostrar('datos'); } });
 
 try {

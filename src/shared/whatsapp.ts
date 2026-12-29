@@ -1,7 +1,8 @@
 import { envios, tienda } from '@/data/tienda';
 import { esperaTransferencia } from './estados';
-import { precio, textoEnvio } from './dinero';
-import { nombreEntrega, nombrePago, pagaAntes } from './reglas';
+import { precio, textoMonto } from './dinero';
+import { desglose, nombreEntrega, nombrePago, pagaAntes } from './reglas';
+import { llegadaForza } from './llegada';
 import type { Pedido } from './tipos';
 
 export const enlaceWhatsApp = (mensaje = '') =>
@@ -15,8 +16,8 @@ export function mensajePedido(p: Pedido): string {
   return [
     `Hola, deseo confirmar mi pedido ${p.referencia}.`, '',
     ...p.lineas.map((l) => `• ${l.cantidad} × ${[l.nombre, l.variante].filter(Boolean).join(', ')} (${precio(l.precio)})${l.preventa ? ` Preventa, llega: ${l.preventa}` : ''}`), '',
-    `Envío: ${nombreEntrega[p.entrega]} (${textoEnvio(p.envio)})`,
-    `Total: ${p.porConfirmar ? 'por confirmar' : precio(p.total)}`,
+    `Entrega: ${nombreEntrega[p.entrega]}`,
+    ...desglose(p).map((x) => `${x.texto}: ${textoMonto(x.clave, x.monto)}`),
     `Pago: ${nombrePago(p.metodo, p.entrega, !!p.datos.recibe)}`, '',
     ...(p.datos.recibe
       ? [`Compra: ${p.datos.nombre}, ${p.datos.telefono}`, `Recibe: ${p.datos.recibe}, ${p.datos.telefonoRecibe}`, 'Enviar sin mostrar el precio.']
@@ -33,7 +34,8 @@ export const mensajeComprobante = (p: Pedido): string =>
 const cobroPrevio = (p: Pedido) => pagaAntes(p.entrega, !!p.datos.recibe);
 
 /** Mensaje listo para que la tienda avise al cliente cómo va su pedido. */
-export function mensajeEstado(p: Pedido, seguimiento: string): string {
+export function mensajeEstado(p: Pedido, seguimiento: string, enviado?: Date): string {
+  const llega = p.entrega === 'forza' && enviado ? `\nLlega aproximadamente ${llegadaForza(enviado)}.` : '';
   const { banco, tipo, numero, titular } = tienda.cuenta;
   const pagar = `Total: ${precio(p.total)}\nCuenta: ${banco}, ${tipo} ${numero}, a nombre de ${titular}`;
   const transfiere = esperaTransferencia(p);
@@ -42,7 +44,7 @@ export function mensajeEstado(p: Pedido, seguimiento: string): string {
       : transfiere && cobroPrevio(p) ? `Recibimos su pedido. Para enviarlo, realice la transferencia y mándenos el comprobante.\n${pagar}` : `Recibimos su pedido. El total es ${precio(p.total)}.`,
     'pago-confirmado': 'Confirmamos su pago. Muchas gracias.',
     preparando: 'Estamos preparando su pedido.',
-    enviado: p.entrega === 'forza' ? `Su pedido ya fue enviado por Forza.${p.guia ? `\nGuía: ${p.guia}\nRastreo: ${envios.rastreoForza}` : ''}` : 'Su pedido ya va en camino con nuestro mensajero.',
+    enviado: p.entrega === 'forza' ? `Su pedido ya fue enviado por Forza.${p.guia ? `\nGuía: ${p.guia}\nRastreo: ${envios.rastreoForza}` : ''}${llega}` : 'Su pedido ya va en camino con nuestro mensajero.',
     'en-transito': p.guia ? `Su pedido está en tránsito.\nGuía: ${p.guia}\nRastreo: ${envios.rastreoForza}` : 'Su pedido está en tránsito.',
     entregado: 'Su pedido fue entregado. Esperamos que lo disfrute. Nos encantaría leer su opinión en la página del producto.',
     cancelado: 'Su pedido fue cancelado. Si tiene alguna duda, estamos para servirle.',

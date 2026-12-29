@@ -35,8 +35,8 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Guatemala', 'Guatemala');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
-  await expect(page.locator('[data-envio]')).toHaveText('Q30');
-  await expect(page.locator('[data-total]')).toHaveText('Q80');
+  await expect(page.locator('aside [data-envio]')).toHaveText('Q30');
+  await expect(page.locator('aside [data-total]')).toHaveText('Q80');
 
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.getByText('Seleccione su zona.')).toBeVisible();
@@ -67,7 +67,7 @@ test('otro municipio de Guatemala: mensajero por Q30, sin zona ni NIT', async ({
   await page.getByLabel('Departamento').selectOption('Guatemala');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
   await llenar(page, 'Guatemala', 'Mixco');
-  await expect(page.locator('[data-envio]')).toHaveText('Q30');
+  await expect(page.locator('aside [data-envio]')).toHaveText('Q30');
   await expect(page.locator('#zona')).toBeHidden();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.getByText('5a avenida 10-20, Mixco, Guatemala')).toBeVisible();
@@ -79,7 +79,7 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
-  await expect(page.locator('[data-envio]')).toHaveText('Por confirmar');
+  await expect(page.locator('aside [data-envio]')).toHaveText('Por confirmar');
   await expect(page.locator('#zona')).toBeHidden();
   await expect(page.locator('[data-nota-transferencia]')).toContainText('enviamos al verificar el pago');
   await page.getByText('Transferencia antes del envío').click();
@@ -115,27 +115,27 @@ test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) =
 
 test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page }) => {
   await page.goto('catalogo/');
-  await expect(page.locator('[data-conteo]')).toHaveText('21 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('22 productos');
   await page.getByLabel('Buscar', { exact: true }).fill('ÓSO amarillo');
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByLabel('Buscar', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Objetos' }).click();
   await page.getByLabel('Solo disponibles').check();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Caja Sorpresa']);
   await page.reload();
-  await expect(page.locator('[data-conteo]')).toHaveText('2 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('3 productos');
 });
 
 test('los osos comparten 5 unidades entre los tres colores', async ({ page }) => {
   await page.goto('producto/oso-gummy-bear/');
   await page.getByLabel('Cantidad').fill('4');
   await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
-  await expect(page.locator('[data-subtotal]')).toHaveText('Q100');
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q95'); // 4 unidades: 5 % menos
   await page.getByRole('button', { name: 'Cerrar carrito' }).click();
   await page.getByText('Celeste', { exact: true }).click();
   await page.getByLabel('Cantidad').fill('4');
   await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
-  await expect(page.locator('[data-subtotal]')).toHaveText('Q125');
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q118.75');
 });
 
 test('filtra por tipo y ordena por precio', async ({ page }) => {
@@ -159,7 +159,7 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await expect(page).toHaveURL(/tipo=jumbos/);
   await expect(page.locator('[data-producto]:visible')).toHaveCount(await page.locator('[data-tipos~="jumbos"]').count());
   await jumbos.click();
-  await expect(page.locator('[data-conteo]')).toHaveText('21 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('22 productos');
 });
 
 test('los productos nuevos se pueden comprar y no se muestra la edad', async ({ page }) => {
@@ -257,7 +257,7 @@ test('la nube parpadea en la portada y en las demás páginas', async ({ page })
 
 test('la portada muestra los más vendidos y los nuevos; las clasificaciones están en el catálogo', async ({ page }) => {
   await page.goto('');
-  await expect(page.getByRole('heading', { level: 2 }).filter({ visible: true })).toHaveText(['Los más vendidos', 'Nuevos', 'Entrega y pago']);
+  await expect(page.getByRole('heading', { level: 2 }).filter({ visible: true })).toHaveText(['Los más vendidos', 'Nuevos', 'Caja sorpresa', 'Entrega y pago']);
   const vendidos = page.locator('section', { has: page.getByRole('heading', { name: 'Los más vendidos' }) });
   await expect(vendidos.getByRole('article')).toHaveCount(4);
   await expect(page.locator('main [data-producto]')).toHaveCount(8);
@@ -268,7 +268,7 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   const clases = page.getByRole('group', { name: 'Clasificación' });
   await expect(clases.getByRole('button')).toHaveText(['Todos', 'Animales', 'Comida', 'Objetos']);
   await clases.getByRole('button', { name: 'Objetos' }).click();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy', 'Caja Sorpresa']);
 });
 
 test('con conexión lenta no se pierde el primer toque en Agregar', async ({ page }) => {
@@ -379,9 +379,9 @@ test('el carrito sugiere productos y avisa cuánto falta para el envío gratis',
   await expect(cajon.locator('[data-gratis-texto]')).toHaveText('Su envío es gratis en el departamento de Guatemala.');
   await cajon.getByRole('link', { name: 'Finalizar compra' }).click();
   await page.getByLabel('Departamento').selectOption('Guatemala');
-  await expect(page.locator('[data-envio]')).toHaveText('Gratis');
+  await expect(page.locator('aside [data-envio]')).toHaveText('Gratis');
   await page.getByLabel('Departamento').selectOption('Petén');
-  await expect(page.locator('[data-envio]')).not.toHaveText('Gratis');
+  await expect(page.locator('aside [data-envio]')).not.toHaveText('Gratis');
 });
 
 test('un pedido para otra persona se paga antes y lleva sus datos', async ({ page }) => {
@@ -430,4 +430,68 @@ test('el test recomienda según las respuestas y la guía lleva al catálogo', a
   await page.goto('guia/');
   await page.getByRole('link', { name: 'Ver squishies de tipo NeeDoh' }).click();
   await expect(page.locator('[data-tipo="needoh"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('la caja sorpresa cambia de precio al mover la barra', async ({ page, hasTouch }) => {
+  await page.goto('');
+  await page.getByRole('link', { name: 'Elegir mi caja' }).click();
+  const barra = page.getByRole('slider');
+  const precio = page.locator('p[data-precio]');
+  await expect(precio).toHaveText('Q50');
+  await barra.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const r = (await barra.boundingBox())!;
+  const y = r.y + r.height / 2;
+  const [desde, hasta] = [r.x + 20, r.x + r.width - 15];
+  if (hasTouch) {
+    // En el teléfono se arrastra con el dedo.
+    const cdp = await page.context().newCDPSession(page);
+    const tocar = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+    await tocar('touchStart', desde);
+    for (let i = 1; i <= 8; i++) await tocar('touchMove', desde + ((hasta - desde) * i) / 8);
+    await expect(precio).toHaveText('Q200');
+    await tocar('touchEnd');
+  } else {
+    await page.mouse.move(desde, y);
+    await page.mouse.down();
+    await page.mouse.move(hasta, y, { steps: 8 });
+    await expect(precio).toHaveText('Q200');
+    await page.mouse.up();
+  }
+  await barra.press('ArrowLeft');
+  await expect(precio).toHaveText('Q150');
+  await expect(barra).toHaveAttribute('aria-valuetext', 'Q150');
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  await expect(page.locator('[data-lineas]').first()).toContainText('Caja Sorpresa, Q150');
+});
+
+test('5 % desde 4 squishies y 4 % por Forza contra entrega, detallados antes de confirmar', async ({ page }) => {
+  await page.goto('producto/barra-de-chocolate-squishy/');
+  await page.locator('[data-cantidad]').fill('3');
+  await page.locator('[data-cantidad]').blur();
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  const cajon = page.getByRole('dialog');
+  await expect(cajon.locator('[data-promocion]')).toContainText('Agregue 1 squishy más');
+  await cajon.getByRole('button', { name: /Agregar una unidad/ }).click();
+  await expect(cajon.locator('[data-monto-descuento]')).toHaveText('−Q5');
+  await expect(cajon.locator('[data-subtotal]')).toHaveText('Q95');
+  await cajon.getByRole('link', { name: 'Finalizar compra' }).click();
+  await llenar(page, 'Petén', 'Flores');
+  await expect(page.locator('[data-entrega-detalle]')).toContainText('jueves o viernes, llega el lunes o martes');
+  await expect(page.locator('[data-nota-entrega]')).toContainText('4 % de su compra: Q3.80');
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  const cobro = page.locator('[data-paso="revision"] [data-cobro]');
+  await expect(cobro).toBeVisible();
+  for (const [clave, monto] of [['subtotal', 'Q100'], ['descuento', '−Q5'], ['recargo', 'Q3.80'], ['envio', 'Por confirmar'], ['total', 'Q98.80']]) await expect(cobro.locator(`[data-${clave}]`)).toHaveText(monto!);
+  // Al pagar por transferencia no hay recargo.
+  await page.getByRole('button', { name: 'Cambiar datos' }).click();
+  await page.locator('input[value="transferencia"]').check();
+  await expect(page.locator('aside [data-recargo]')).toHaveCount(0);
+  await expect(page.locator('aside [data-total]')).toHaveText('Q95');
+  await page.locator('input[value="contra-entrega"]').check();
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.locator('[data-pedido] [data-recargo]')).toHaveText('Q3.80');
+  const texto = new URL(await page.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') ?? '').searchParams.get('text');
+  expect(texto).toContain('Recargo del 4 % por pago contra entrega con Forza: Q3.80');
+  expect(texto).toContain('Total sin envío: Q98.80');
 });

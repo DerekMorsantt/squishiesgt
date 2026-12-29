@@ -8,7 +8,7 @@ import { productosActivos } from './fuente';
 
 interface Fila {
   referencia: string; clave: string; creado: string; estado: EstadoPedido; entrega: Pedido['entrega']; metodo: MetodoPago;
-  datos: string; lineas: string; subtotal: number; envio: number | null; guia: string;
+  datos: string; lineas: string; subtotal: number; descuento: number; recargo: number; envio: number | null; guia: string;
   comprobante: string | null; comprobante_archivo: string | null;
 }
 
@@ -16,7 +16,7 @@ function aPedido(f: Fila): Pedido {
   const lineas = JSON.parse(f.lineas) as LineaPedido[];
   return {
     referencia: f.referencia, claveUnica: f.clave, creado: f.creado, estado: f.estado, entrega: f.entrega, metodo: f.metodo,
-    datos: JSON.parse(f.datos), lineas, subtotal: f.subtotal, envio: f.envio, total: f.subtotal + (f.envio ?? 0),
+    datos: JSON.parse(f.datos), lineas, subtotal: f.subtotal, descuento: f.descuento, recargo: f.recargo, envio: f.envio, total: f.subtotal - f.descuento + f.recargo + (f.envio ?? 0),
     porConfirmar: f.envio === null || lineas.some((l) => l.precio === null),
     ...(f.guia ? { guia: f.guia } : {}), ...(f.comprobante ? { comprobante: f.comprobante } : {}),
   };
@@ -55,7 +55,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
 
   const pedidas = (Array.isArray(cuerpo.lineas) ? cuerpo.lineas : []).slice(0, 50).filter((l) => l && typeof l === 'object') as Linea[];
   const productos = await productosActivos();
-  const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega);
+  const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega, metodo);
   if (c.avisos.length || c.total !== cuerpo.totalVisto) return no('Cambió un precio o la disponibilidad. Revise su pedido otra vez.', 409);
   if (!c.lineas.length) return no('Su carrito está vacío.');
   if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total, !!datos.recibe)) return no('Este pedido solo se puede pagar por transferencia.');
@@ -68,8 +68,8 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
     // Todo o nada: si otro cliente tomó la última unidad, la regla
     // "existencias >= 0" rechaza el conjunto y no se guarda el pedido.
     await db.batch([
-      db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, envio) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.envio),
+      db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, descuento, recargo, envio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.descuento, c.recargo, c.envio),
       db.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(referencia, nombreEstado[estado], 'Cliente'),
       ...c.lineas.map((l) => (compartido.has(l.id)
         ? db.prepare('UPDATE productos SET existencias_totales = existencias_totales - ? WHERE slug = ?').bind(l.cantidad, compartido.get(l.id))

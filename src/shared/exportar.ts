@@ -14,8 +14,8 @@ export function aCsv(pedidos: Pedido[]): string {
     p.referencia, new Date(p.creado).toLocaleString('sv-SE', { timeZone: 'America/Guatemala' }), nombreEstado[p.estado],
     p.datos.nombre, p.datos.telefono, p.datos.correo, p.datos.recibe ?? '', p.datos.telefonoRecibe ?? '', nombreEntrega[p.entrega], direccionCompleta(p), p.datos.referencias,
     p.lineas.map((l) => `${l.cantidad} × ${[l.nombre, l.variante].filter(Boolean).join(', ')}`).join('; '), p.lineas.reduce((t, l) => t + l.cantidad, 0),
-    monto(p.subtotal), monto(p.envio), p.porConfirmar ? '' : monto(p.total), nombrePago(p.metodo, p.entrega, !!p.datos.recibe), p.guia ?? '',
+    monto(p.subtotal), monto(p.descuento), monto(p.recargo), monto(p.envio), p.porConfirmar ? '' : monto(p.total), nombrePago(p.metodo, p.entrega, !!p.datos.recibe), p.guia ?? '',
   ]);
-  const titulos = ['Pedido', 'Fecha', 'Estado', 'Cliente', 'Teléfono', 'Correo', 'Recibe', 'Teléfono de quien recibe', 'Entrega', 'Dirección', 'Referencias', 'Productos', 'Unidades', 'Subtotal', 'Envío', 'Total', 'Pago', 'Guía'];
+  const titulos = ['Pedido', 'Fecha', 'Estado', 'Cliente', 'Teléfono', 'Correo', 'Recibe', 'Teléfono de quien recibe', 'Entrega', 'Dirección', 'Referencias', 'Productos', 'Unidades', 'Subtotal', 'Descuento', 'Recargo contra entrega', 'Envío', 'Total', 'Pago', 'Guía'];
   return `\ufeff${[titulos, ...filas].map((f) => f.map(celda).join(',')).join('\r\n')}\r\n`;
 }

@@ -1,6 +1,7 @@
 ---
 import Personaje from '@/components/Personaje.astro';
 import Icono from './Icono.astro';
+import { descuento } from '@/data/tienda';
 import { ruta } from '@/shared/ruta';
 ---
 <dialog id="carrito" class="cajon" aria-labelledby="titulo-carrito">
@@ -27,7 +28,12 @@ import { ruta } from '@/shared/ruta';
         <p class="font-semibold" data-gratis-texto></p>
         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-lila-200" aria-hidden="true"><div class="h-full rounded-full bg-orquidea" data-gratis-barra></div></div>
       </div>
-      <p class="flex items-baseline justify-between font-titulo text-2xl font-semibold"><span>Subtotal</span><span data-subtotal></span></p>
+      <p class="mb-3 font-semibold text-ciruela" data-promocion></p>
+      <div class="mb-1 space-y-0.5" data-con-descuento hidden>
+        <p class="flex justify-between"><span>Subtotal</span><span data-antes-descuento></span></p>
+        <p class="flex justify-between"><span>Descuento del {descuento.porcentaje} %</span><span data-monto-descuento></span></p>
+      </div>
+      <p class="flex items-baseline justify-between font-titulo text-2xl font-semibold"><span data-subtotal-texto>Subtotal</span><span data-subtotal></span></p>
       <p class="mt-1 text-sm text-tinta">El envío se calcula según su departamento.</p>
       <a href={ruta('/checkout/')} class="boton mt-4 w-full">Finalizar compra</a>
       <button type="button" class="mt-2 min-h-11 w-full font-semibold underline underline-offset-4" data-cerrar-carrito>Seguir comprando</button>

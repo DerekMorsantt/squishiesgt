@@ -33,6 +33,21 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="variant
     fotos((r.dataset.fotos ?? '').split('|'));
   });
 }
+// Caja sorpresa: la barra elige el monto.
+const barra = document.querySelector<HTMLInputElement>('[data-monto]');
+if (barra) {
+  const montos = [...document.querySelectorAll<HTMLInputElement>('input[name="variante"]')];
+  const mostrar = () => { barra.setAttribute('aria-valuetext', montos[Number(barra.value)]?.dataset.precio ?? ''); };
+  barra.addEventListener('input', () => {
+    const elegido = montos[Number(barra.value)];
+    if (!elegido) return;
+    elegido.checked = true;
+    elegido.dispatchEvent(new Event('change'));
+    mostrar();
+  });
+  barra.value = String(Math.max(0, montos.findIndex((m) => m.checked)));
+  mostrar();
+}
 // El navegador puede recordar otra opción al volver atrás.
 document.querySelector<HTMLInputElement>('input[name="variante"]:checked')?.dispatchEvent(new Event('change'));
 

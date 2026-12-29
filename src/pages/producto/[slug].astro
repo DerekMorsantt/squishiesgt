@@ -7,8 +7,8 @@ import Marca from '@/components/Marca.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { imagenes, miniatura } from '@/data/articulos';
 import { productosActivos } from '@fuente';
-import { abarca, porConfirmar, principales, tipos } from '@/data/catalogo';
-import { envios, maximoPorArticulo, tienda } from '@/data/tienda';
+import { abarca, cajaSorpresa, porConfirmar, principales, tipos } from '@/data/catalogo';
+import { descuento, envios, maximoPorArticulo, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
@@ -66,8 +66,13 @@ const datos = {
         {p.suavidad && <p class="mt-1"><span class="font-semibold">Suavidad:</span> {nombreSuavidad(p.suavidad)}</p>}
         <p class="mt-1 text-tinta">{p.aviso}</p>
 
-        {p.variantes.length > 1 && (
-          <fieldset class="mt-6">
+        {p.variantes.length > 1 && (<>
+          {p.slug === cajaSorpresa && <div class="mt-6 max-w-md">
+            <label for="monto" class="font-semibold">Mueva la barra para elegir el monto</label>
+            <input id="monto" type="range" min="0" max={p.variantes.length - 1} step="1" value={p.variantes.indexOf(inicial)} class="barra mt-3" data-monto />
+            <div class="flex justify-between font-titulo text-lg font-medium" aria-hidden="true">{p.variantes.map((v) => <span class="w-12 text-center">{v.nombre}</span>)}</div>
+          </div>}
+          <fieldset class="mt-6" hidden={p.slug === cajaSorpresa}>
             <legend class="font-semibold">Color</legend>
             <div class="mt-2 flex flex-wrap gap-3">
               {p.variantes.map((v) => (
@@ -80,7 +85,7 @@ const datos = {
               ))}
             </div>
           </fieldset>
-        )}
+        </>)}
 
         <p class="mt-6 font-semibold" data-existencia aria-live="polite">{existencia(inicial)}</p>
         <div class="mt-3 flex gap-3" data-compra hidden={pendiente} data-fotos={imagenes(inicial).join('|')}>
@@ -96,6 +101,7 @@ const datos = {
         {inicial.precio === null && <a href={enlaceWhatsApp(consulta)} target="_blank" rel="noopener noreferrer" class={pendiente ? 'boton mt-3 min-h-14 gap-2 text-xl' : 'enlace mt-4 inline-flex min-h-11 items-center gap-2'}><Marca nombre="whatsapp" class="size-5" /> {pendiente ? 'Consultar por WhatsApp' : 'Consultar precio por WhatsApp'}</a>}
         <div class="mt-6 border-t-2 border-lila-200 pt-5 text-tinta">
           <p>Mensajero en el departamento de Guatemala{envios.gratisDesde.mensajero !== null && `, gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero)}`}. Forza en los demás departamentos.</p>
+          <p class="mt-1">{descuento.porcentaje} % de descuento al llevar {descuento.desde} squishies o más, iguales o distintos.</p>
           <p class="mt-1">Paga en efectivo al recibir, o por transferencia. <a href={ruta('/envios-y-pagos/')} class="enlace">Ver detalles</a></p>
         </div>
       </div>

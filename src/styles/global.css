@@ -141,6 +141,12 @@
 .pista.vista { opacity: 0; }
 @media (width >= 40rem) { .pista { left: -12%; bottom: calc(100% - 0.4rem); } .pista svg { left: 62%; width: 3.4rem; } }
 .favorito[aria-pressed='true'] svg { fill: currentColor; }
+.barra { display: block; width: 100%; height: 2.75rem; cursor: grab; touch-action: pan-y; accent-color: var(--color-orquidea); appearance: none; background: transparent; }
+.barra:active { cursor: grabbing; }
+.barra::-webkit-slider-runnable-track { height: 0.9rem; border-radius: 99px; background: var(--color-lila-300); }
+.barra::-moz-range-track { height: 0.9rem; border-radius: 99px; background: var(--color-lila-300); }
+.barra::-webkit-slider-thumb { appearance: none; width: 2.5rem; height: 2.5rem; margin-top: -0.8rem; border: 4px solid white; border-radius: 99px; background: var(--color-orquidea); box-shadow: 0 2px 8px rgb(51 41 74 / 0.35); }
+.barra::-moz-range-thumb { width: 2rem; height: 2rem; border: 4px solid white; border-radius: 99px; background: var(--color-orquidea); box-shadow: 0 2px 8px rgb(51 41 74 / 0.35); }
 .globo::after { content: ''; position: absolute; left: 24%; top: calc(100% - 1px); border: solid transparent; border-width: 0.6rem 0.75rem 0 0; border-top-color: var(--color-lavanda); }
 .lienzo-nube { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 

@@ -5,16 +5,19 @@ import Icono from '@/components/Icono.astro';
 import Personaje from '@/components/Personaje.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { masVendidos, productosActivos } from '@fuente';
+import { miniatura } from '@/data/articulos';
+import { cajaSorpresa } from '@/data/catalogo';
 import { envios } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
 const vendidos = await masVendidos(4);
+const caja = (await productosActivos()).find((p) => p.slug === cajaSorpresa && p.variantes.some((v) => v.existencias > 0));
 const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
 const entregas = [
-  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}. Gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero ?? 0)}.`, icono: 'moto', color: 'bg-orquidea text-white' },
-  { titulo: 'Demás departamentos', texto: 'Envío por Forza Delivery. El costo varía según el destino.', icono: 'camion', color: 'bg-lavanda' },
-  { titulo: 'Formas de pago', texto: 'En efectivo al recibir, o por transferencia. Con Forza, la transferencia es antes del envío.', icono: 'efectivo', color: 'bg-ciruela text-white' },
+  { titulo: 'Departamento de Guatemala', texto: `Entrega en moto en su domicilio por ${quetzales(envios.tarifas.mensajero ?? 0)}. Gratis en compras de más de ${quetzales(envios.gratisDesde.mensajero ?? 0)}. ${envios.tiempos.mensajero}`, icono: 'moto', color: 'bg-orquidea text-white' },
+  { titulo: 'Demás departamentos', texto: `Envío por Forza Delivery. El costo varía según el destino. ${envios.tiempos.forza}`, icono: 'camion', color: 'bg-lavanda' },
+  { titulo: 'Formas de pago', texto: `En efectivo al recibir, o por transferencia. Con Forza, la transferencia es antes del envío y el pago en efectivo lleva un recargo del ${envios.recargoContraEntregaForza} %.`, icono: 'efectivo', color: 'bg-ciruela text-white' },
 ] as const;
 ---
 <Base>
@@ -48,6 +51,17 @@ const entregas = [
       {nuevos.map((p) => <TarjetaProducto producto={p} insignia={false} />)}
     </div>
     <a href={ruta('/catalogo/')} class="boton boton-claro mt-10">Ver todo el catálogo</a>
+  </section>}
+
+  {caja && <section class="ancho pt-16">
+    <div class="flex flex-wrap items-center gap-x-12 gap-y-4 rounded-[2.1rem] bg-lavanda p-7 sm:p-10">
+      <img src={ruta(miniatura(caja.portada))} alt="" width="400" height="400" loading="lazy" class="squish mx-auto w-48 sm:mx-0 sm:w-60" />
+      <div class="min-w-0 flex-[1_1_18rem]">
+        <h2 class="text-3xl sm:text-4xl">Caja sorpresa</h2>
+        <p class="mt-2 max-w-md text-lg">Elija el monto, de Q50 a Q200, y nosotros escogemos los squishies.</p>
+        <a href={ruta(`/producto/${cajaSorpresa}/`)} class="boton mt-5">Elegir mi caja</a>
+      </div>
+    </div>
   </section>}
 
   <section class="mt-16 bg-lila-200 py-14">

@@ -2,10 +2,10 @@
 import Base from '@/layouts/Base.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { productosActivos } from '@fuente';
-import { principales, abarca } from '@/data/catalogo';
+import { cajaSorpresa, principales, abarca } from '@/data/catalogo';
 import { resumen } from '@/data/articulos';
 
-const productos = (await productosActivos()).filter((p) => { const r = resumen(p); return r.existencias > 0 && r.minimo !== null; });
+const productos = (await productosActivos()).filter((p) => { const r = resumen(p); return p.slug !== cajaSorpresa && r.existencias > 0 && r.minimo !== null; });
 const tacto = [['needoh', 'Blandito y elástico'], ['espuma', 'Esponjoso y liviano'], ['crunch', 'Que suene al apretarlo'], ['cera', 'Que se quiebre al apretarlo'], ['vaselina', 'Cremoso'], ['jumbos', 'Grande']]
   .filter(([t = '']) => productos.some((p) => p.tipos.includes(t)));
 const temas = principales.filter((c) => productos.some((p) => abarca(c.slug).includes(p.categoria)));

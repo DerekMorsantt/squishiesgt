@@ -86,7 +86,7 @@ test.describe('pedidos', () => {
   });
 
   test('la portada ordena los más vendidos según las ventas', async ({ request }) => {
-    expect((await pedir(request, { lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 4 }], totalVisto: 4 * 2500 + 3000 })).status()).toBe(201);
+    expect((await pedir(request, { lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 4 }], totalVisto: 9500 + 3000 })).status()).toBe(201);
     const html = await (await request.get('/')).text();
     const vendidos = html.slice(html.indexOf('Los más vendidos'), html.indexOf('Nuevos</h2>'));
     expect(vendidos.match(/producto\/([a-z-]+)\//)![1]).toBe('barra-de-chocolate-squishy');
@@ -147,6 +147,30 @@ test.describe('pedidos', () => {
     expect(pedido.datos).toMatchObject({ recibe: 'Luis Pérez', telefonoRecibe: '44441234' });
     const headers = await comoAdmin();
     expect((await request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'preparando' } })).status()).toBe(409);
+  });
+
+  test('Forza contra entrega exige el recargo del 4 % y lo guarda', async ({ request }) => {
+    const lejos = { ...datos, departamento: 'Sacatepéquez', municipio: 'Antigua Guatemala', zona: '' };
+    expect((await pedir(request, { datos: lejos, totalVisto: 2500 })).status()).toBe(409); // sin recargo no pasa
+    const { pedido } = await (await pedir(request, { datos: lejos, totalVisto: 2600 })).json();
+    expect(pedido).toMatchObject({ subtotal: 2500, descuento: 0, recargo: 100, total: 2600, porConfirmar: true });
+    const headers = await comoAdmin();
+    await request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { envio: 4000 } });
+    const visto = (await (await request.get(`api/pedidos/${pedido.referencia}/`, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido;
+    expect(visto).toMatchObject({ recargo: 100, total: 6600, porConfirmar: false });
+  });
+
+  test('la caja sorpresa se vende por monto y sus squishies no se cuentan dos veces', async ({ request, page }) => {
+    const { pedido } = await (await pedir(request, { lineas: [{ id: 'caja-sorpresa-100', cantidad: 1 }], totalVisto: 13_000 })).json();
+    expect(pedido.total).toBe(13_000);
+    const headers = await comoAdmin();
+    expect((await request.post('admin/api/ventas/', { headers, data: { id: 'pikachu-squishy', cantidad: 2, paraCaja: true } })).status()).toBe(200);
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+    await page.goto('admin/ventas/');
+    await expect(page.getByRole('row').filter({ hasText: 'Pikachu' })).toContainText('Q0');
+    await expect(page.getByRole('row').filter({ hasText: 'Caja Sorpresa' })).toContainText('Q100');
+    await page.goto(`admin/pedidos/${pedido.referencia}/`);
+    await expect(page.getByRole('heading', { name: 'Caja sorpresa' })).toBeVisible();
   });
 
   test('avisa por correo una sola vez, sin datos personales del cliente', async ({ request }) => {

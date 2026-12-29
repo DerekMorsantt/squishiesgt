@@ -2,7 +2,7 @@
  * Reglas de compra. No dependen del navegador, para que el servidor
  * use exactamente las mismas cuando exista.
  */
-import { envios, maximoPorArticulo } from '@/data/tienda';
+import { descuento as promocion, envios, maximoPorArticulo } from '@/data/tienda';
 import { departamentos, zonasCapital } from '@/data/guatemala';
 import type { Articulo, DatosEntrega, Entrega, EstadoPedido, Linea, LineaPedido, MetodoPago } from './tipos';
 
@@ -60,6 +60,8 @@ export interface Cotizacion {
   avisos: string[];
   /** Suma de los precios conocidos. */
   subtotal: number;
+  descuento: number;
+  recargo: number;
   envio: number | null;
   total: number;
   /** Hay productos sin precio definido. */
@@ -73,7 +75,7 @@ export function maximoDe(a: Articulo, lineas: readonly Linea[], catalogo: Readon
 }
 
 /** Calcula el pedido desde el catálogo. Nunca recibe precios del cliente. */
-export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, Articulo>, entrega: Entrega | null): Cotizacion {
+export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, Articulo>, entrega: Entrega | null, metodo: MetodoPago | null = null): Cotizacion {
   const avisos: string[] = [];
   const resultado: LineaPedido[] = [];
   for (const { id, cantidad } of limpiarLineas(lineas)) {
@@ -95,7 +97,22 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
   const subtotal = resultado.reduce((t, l) => t + (l.precio ?? 0) * l.cantidad, 0);
   const gratis = entrega ? envios.gratisDesde[entrega] : null;
   const envio = gratis !== null && subtotal > gratis ? 0 : entrega ? envios.tarifas[entrega] : null;
-  return { lineas: resultado, avisos, subtotal, envio, total: subtotal + (envio ?? 0), faltanPrecios: resultado.some((l) => l.precio === null) };
+  const unidades = resultado.reduce((t, l) => t + l.cantidad, 0);
+  const descuento = unidades >= promocion.desde ? Math.round((subtotal * promocion.porcentaje) / 100) : 0;
+  // Se calcula sobre los productos ya con descuento, sin el envío, que Forza cobra según el destino.
+  const recargo = entrega === 'forza' && metodo === 'contra-entrega' ? Math.round(((subtotal - descuento) * envios.recargoContraEntregaForza) / 100) : 0;
+  return { lineas: resultado, avisos, subtotal, descuento, recargo, envio, total: subtotal - descuento + recargo + (envio ?? 0), faltanPrecios: resultado.some((l) => l.precio === null) };
+}
+
+/** Renglones del cobro, con el mismo texto en toda la tienda. Montos en centavos; null = por confirmar. */
+export function desglose(c: Pick<Cotizacion, 'subtotal' | 'descuento' | 'recargo' | 'envio' | 'total'>): { clave: string; texto: string; monto: number | null }[] {
+  return [
+    { clave: 'subtotal', texto: 'Subtotal', monto: c.subtotal },
+    ...(c.descuento ? [{ clave: 'descuento', texto: `Descuento del ${promocion.porcentaje} %`, monto: -c.descuento }] : []),
+    ...(c.recargo ? [{ clave: 'recargo', texto: `Recargo del ${envios.recargoContraEntregaForza} % por pago contra entrega con Forza`, monto: c.recargo }] : []),
+    { clave: 'envio', texto: 'Envío', monto: c.envio },
+    { clave: 'total', texto: c.envio === null ? 'Total sin envío' : 'Total', monto: c.total },
+  ];
 }
 
 /** Deja 8 dígitos o devuelve null. Acepta +502, espacios y guiones. */

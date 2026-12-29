@@ -63,12 +63,8 @@ const telefono = tienda.whatsapp.replace(/^502(\d{4})(\d{4})$/, '$1 $2');
       <section class="mt-10">
         <h2 class="text-2xl">Resumen</h2>
         <ul class="mt-2 divide-y-2 divide-lila-200" data-lineas></ul>
-        <dl class="space-y-1.5 border-t-2 border-noche pt-4">
-          <div class="flex justify-between"><dt>Subtotal</dt><dd data-subtotal></dd></div>
-          <div class="flex justify-between"><dt data-entrega></dt><dd data-envio></dd></div>
-          <div class="flex justify-between font-titulo text-2xl font-semibold"><dt>Total</dt><dd data-monto></dd></div>
-        </dl>
-        <p class="mt-6 text-tinta"><span data-recibe></span>Entregamos en <span data-direccion></span></p>
+        <dl class="space-y-1.5 border-t-2 border-noche pt-4" data-cobro></dl>
+        <p class="mt-6 text-tinta"><span data-recibe></span>Entregamos en <span data-direccion></span>, por <span data-entrega></span>. <span data-tiempo></span></p>
       </section>
       <a href={ruta('/catalogo/')} class="boton boton-claro mt-10">Seguir comprando</a>
     </div>

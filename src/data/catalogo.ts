@@ -26,6 +26,9 @@ const variante = (id: string, nombre: string, quetzales: number | null, existenc
 const piezas = 'Contiene piezas pequeñas. No apto para menores de 3 años.';
 const noComestible = 'Este producto no es comestible.';
 
+/** El cliente elige el monto con una barra, y la tienda escoge los squishies. */
+export const cajaSorpresa = 'caja-sorpresa';
+
 export const productos: Producto[] = [
   {
     slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', categoria: 'animales', activo: true, tipos: ['needoh'], existenciasTotales: 5, destacado: true, nuevo: false,
@@ -185,6 +188,18 @@ export const productos: Producto[] = [
       variante('nice-can-azul', 'Azul', 25, 12, 'productos/nice-can-azul.webp', 'productos/nice-can.webp'),
       variante('nice-can-roja', 'Roja', 25, 12, 'productos/nice-can-roja.webp', 'productos/nice-can.webp'),
       variante('nice-can-verde', 'Verde', 25, 12, 'productos/nice-can-verde.webp', 'productos/nice-can.webp'),
+    ],
+  },
+  // Unidades provisionales: cuántas cajas se pueden vender antes de revisar el inventario.
+  {
+    slug: cajaSorpresa, nombre: 'Caja Sorpresa', categoria: 'objetos', activo: true, tipos: [], existenciasTotales: 10, destacado: false, nuevo: false,
+    portada: 'productos/caja-sorpresa.webp', edad: '', aviso: 'Puede contener piezas pequeñas. No apto para menores de 3 años.',
+    descripcion: 'Usted elige cuánto gastar y nosotros escogemos los squishies. El contenido es una sorpresa.',
+    variantes: [
+      variante('caja-sorpresa-50', 'Q50', 50, 10, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-100', 'Q100', 100, 10, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-150', 'Q150', 150, 10, 'productos/caja-sorpresa.webp'),
+      variante('caja-sorpresa-200', 'Q200', 200, 10, 'productos/caja-sorpresa.webp'),
     ],
   },
 ];

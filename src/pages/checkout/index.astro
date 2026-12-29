@@ -77,6 +77,8 @@ import { ruta } from '@/shared/ruta';
 
         <div data-paso="revision" hidden>
           <dl class="divide-y-2 divide-lila-200 rounded-[2rem] border-2 border-lila-300 bg-white px-6" data-resumen-datos></dl>
+          <h2 class="mt-8 text-2xl">Lo que pagará</h2>
+          <dl class="mt-3 space-y-1.5 rounded-[2rem] bg-lila-100 p-6" data-cobro></dl>
           {tienda.vistaPrevia && <p class="mt-5 rounded-2xl bg-sol/40 p-4 font-semibold">Al confirmar, podrá enviarnos el pedido por WhatsApp. Hasta entonces no lo recibiremos.</p>}
           <div class="mt-6 flex flex-wrap gap-3">
             <button type="button" class="boton min-h-14 grow text-xl sm:grow-0 sm:px-10" data-confirmar>Confirmar pedido</button>
@@ -91,10 +93,7 @@ import { ruta } from '@/shared/ruta';
           <button type="button" class="enlace min-h-11" data-abrir-carrito>Editar</button>
         </div>
         <ul class="mt-2 divide-y-2 divide-lila-200" data-resumen></ul>
-        <dl class="mt-3 space-y-1.5 border-t-2 border-noche pt-4" aria-live="polite">
-          <div class="flex justify-between"><dt>Subtotal</dt><dd data-subtotal></dd></div>
-          <div class="flex justify-between gap-4"><dt>Envío</dt><dd class="text-right" data-envio></dd></div>
-          <div class="flex justify-between pt-1 font-titulo text-2xl font-semibold"><dt data-total-texto>Total</dt><dd data-total></dd></div>
+        <dl class="mt-3 space-y-1.5 border-t-2 border-noche pt-4" aria-live="polite" data-cobro>
         </dl>
       </aside>
     </div>

@@ -120,6 +120,10 @@ export interface Pedido {
   datos: DatosEntrega;
   lineas: LineaPedido[];
   subtotal: number;
+  /** Se resta del subtotal. */
+  descuento: number;
+  /** Cobro adicional por pagar contra entrega con Forza. */
+  recargo: number;
   envio: number | null;
   /** Suma de los montos conocidos. */
   total: number;

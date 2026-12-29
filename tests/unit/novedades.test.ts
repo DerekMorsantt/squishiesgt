@@ -4,13 +4,14 @@ import { aCsv } from '@/shared/exportar';
 import { aceptaContraEntrega, cotizar } from '@/shared/reglas';
 import type { Articulo, Pedido } from '@/shared/tipos';
 import { resumirVentas } from '@/shared/ventas';
+import { llegadaForza } from '@/shared/llegada';
 import { mensajeEstado } from '@/shared/whatsapp';
 
 const catalogo = new Map<string, Articulo>([['a', { id: 'a', slug: 'a', nombre: 'A', variante: '', precio: 5000, existencias: 9, imagen: '' }]]);
 const pedido: Pedido = {
   referencia: 'SQ-ABCDEF', claveUnica: 'x', creado: '2026-12-29T03:00:00.000Z', estado: 'recibido', metodo: 'transferencia', entrega: 'forza',
   datos: { nombre: 'Ana López', telefono: '55551234', correo: '', departamento: 'Petén', municipio: 'Flores', zona: '', direccion: '=HYPERLINK("x")', referencias: '' },
-  lineas: [{ id: 'a', nombre: 'A', variante: '', imagen: '', precio: 5000, cantidad: 1 }], subtotal: 5000, envio: 4000, total: 9000, porConfirmar: false,
+  lineas: [{ id: 'a', nombre: 'A', variante: '', imagen: '', precio: 5000, cantidad: 1 }], subtotal: 5000, descuento: 0, recargo: 0, envio: 4000, total: 9000, porConfirmar: false,
 };
 
 describe('envío gratis', () => {
@@ -49,5 +50,25 @@ describe('panel', () => {
     expect(enviado).toContain('FD123');
     expect(enviado).toContain('https://rastreo.forzadelivery.com/');
     expect(enviado).not.toContain('7176943137');
+  });
+});
+
+describe('descuento, recargo y tiempos', () => {
+  const q = (n: number, e: 'mensajero' | 'forza' | null, m: 'contra-entrega' | 'transferencia' | null) => cotizar([{ id: 'a', cantidad: n }], catalogo, e, m);
+  it('descuenta 5 % desde 4 unidades', () => {
+    expect(q(3, 'mensajero', null)).toMatchObject({ descuento: 0, total: 18_000 });
+    expect(q(4, 'mensajero', null)).toMatchObject({ descuento: 1000, total: 22_000 });
+  });
+  it('cobra 4 % solo con Forza y contra entrega, después del descuento', () => {
+    expect(q(4, 'forza', 'contra-entrega')).toMatchObject({ recargo: 760, total: 19_760 });
+    expect(q(4, 'forza', 'transferencia').recargo).toBe(0);
+    expect(q(4, 'mensajero', 'contra-entrega').recargo).toBe(0);
+  });
+  it('calcula cuándo llega Forza', () => {
+    const el = (d: string) => llegadaForza(new Date(`${d}T18:00:00Z`));
+    expect(el('2026-12-28')).toBe('el miércoles 30 de diciembre'); // lunes
+    expect(el('2027-01-07')).toBe('el lunes 11 de enero o el martes 12 de enero'); // jueves
+    expect(el('2027-01-08')).toBe('el lunes 11 de enero o el martes 12 de enero'); // viernes
+    expect(llegadaForza(new Date('2027-01-09T03:00:00Z'))).toContain('lunes 11'); // todavía viernes en Guatemala
   });
 });

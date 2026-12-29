@@ -1,7 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Marca from '@/components/Marca.astro';
-import { envios, tienda } from '@/data/tienda';
+import { descuento, envios, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
@@ -10,13 +10,17 @@ const gratis = quetzales(envios.gratisDesde.mensajero ?? 0);
 const grupos = [
   { titulo: 'Compras', preguntas: [
     ['¿Cómo hago un pedido?', tienda.vistaPrevia ? 'Agregue sus squishies al carrito, escriba su dirección y elija cómo desea pagar. Al final, envíenos el pedido por WhatsApp con el botón que aparece en pantalla.' : 'Agregue sus squishies al carrito, escriba su dirección, elija cómo desea pagar y confirme.'],
+    ['¿Hay descuento por llevar varios?', `Sí. Con ${descuento.desde} squishies o más, iguales o distintos, obtiene ${descuento.porcentaje} % de descuento en el total de sus productos.`],
+    ['¿Qué es la caja sorpresa?', 'Usted elige el monto con una barra, de Q50 a Q200, y nosotros escogemos los squishies.'],
     ['¿Necesito crear una cuenta?', 'No. Puede comprar sin registrarse.'],
     ['¿Qué hago si un producto está agotado?', 'En la página del producto, use el botón «Avíseme cuando haya». Le escribiremos por WhatsApp cuando vuelva.'],
   ] },
   { titulo: 'Entrega y pago', preguntas: [
     ['¿Dónde entregan?', 'En todo el país. En el departamento de Guatemala entregamos en moto y en los demás departamentos enviamos por Forza Delivery.'],
     ['¿Cuánto cuesta el envío?', `En el departamento de Guatemala cuesta ${moto} y es gratis si sus productos suman más de ${gratis}. En los demás varía según el destino y se lo confirmamos por WhatsApp antes de enviar.`],
+    ['¿Cuánto tarda la entrega?', `En el departamento de Guatemala: ${envios.tiempos.mensajero.toLowerCase()} En los demás departamentos: ${envios.tiempos.forza.toLowerCase().replace('. si', '. Si')}`],
     ['¿Cómo puedo pagar?', 'En efectivo al recibir o por transferencia bancaria. Con mensajero, la transferencia se hace al recibir. Con Forza, se hace antes del envío.'],
+    ['¿Hay algún recargo?', `Solo si paga en efectivo al recibir con Forza: se agrega el ${envios.recargoContraEntregaForza} % del total de su compra. Verá el monto antes de confirmar. Por transferencia no hay recargo.`],
     ['¿Cómo consulto mi pedido?', 'Escríbanos por WhatsApp con su número de referencia, que empieza con SQ. Si su envío va por Forza, le daremos un número de guía para rastrearlo en su página.'],
     ['¿Puedo enviarlo a otra persona?', 'Sí. Al comprar, marque «Lo recibe otra persona» y escriba sus datos. Enviamos el paquete sin mostrar el precio y el pago se hace por transferencia, antes del envío.'],
   ] },

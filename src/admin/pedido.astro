@@ -1,9 +1,10 @@
 ---
 import Panel from './Panel.astro';
 import { historialDe, pedido } from '@/servidor/pedidos';
-import { precio, textoEnvio } from '@/shared/dinero';
+import { precio, textoMonto } from '@/shared/dinero';
+import { cajaSorpresa } from '@/data/catalogo';
 import { cambiosPermitidos } from '@/shared/estados';
-import { nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
+import { desglose, nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
 import { direccionCompleta, mensajeEstado } from '@/shared/whatsapp';
 
 const p = await pedido(Astro.params.ref ?? '');
@@ -14,7 +15,8 @@ const accion: Record<string, string> = {
   entregado: 'Marcar como entregado', devuelto: 'Registrar devolución', cancelado: 'Cancelar pedido',
 };
 const seguimiento = new URL(`/pedido/?ref=${p.referencia}&clave=${p.claveUnica}`, Astro.url.origin).href;
-const avisar = `https://wa.me/502${p.datos.telefono}?text=${encodeURIComponent(mensajeEstado(p, seguimiento))}`;
+const salida = historial.find((h) => h.cambio === nombreEstado.enviado)?.fecha;
+const avisar = `https://wa.me/502${p.datos.telefono}?text=${encodeURIComponent(mensajeEstado(p, seguimiento, salida ? new Date(`${salida.replace(' ', 'T')}Z`) : undefined))}`;
 const cambios = cambiosPermitidos(p);
 const fecha = (t: string) => new Date(t.includes('T') ? t : `${t.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
 const datos = [
@@ -42,9 +44,7 @@ const datos = [
           ))}
         </ul>
         <dl class="space-y-1 border-t-2 border-noche pt-3">
-          <div class="flex justify-between"><dt>Subtotal</dt><dd>{precio(p.subtotal)}</dd></div>
-          <div class="flex justify-between"><dt>Envío</dt><dd>{textoEnvio(p.envio)}</dd></div>
-          <div class="flex justify-between font-titulo text-2xl font-semibold"><dt>Total</dt><dd>{precio(p.porConfirmar ? null : p.total)}</dd></div>
+          {desglose(p).map((x) => <div class:list={['flex justify-between gap-4', x.clave === 'total' && 'font-titulo text-2xl font-semibold']}><dt>{x.texto}</dt><dd class="whitespace-nowrap">{textoMonto(x.clave, x.monto)}</dd></div>)}
         </dl>
       </section>
       <section>
@@ -69,6 +69,7 @@ const datos = [
             : <p class="mt-1 text-tinta">El cliente todavía no lo envía.</p>}
         </section>
       )}
+      {p.lineas.some((l) => l.id.startsWith(cajaSorpresa)) && <section><h2 class="text-xl">Caja sorpresa</h2><p class="mt-1 text-tinta">Elija los squishies y descuéntelos en Productos, con «Registrar venta externa» y la opción «Es para una caja sorpresa».</p></section>}
       {cambios.length > 0 && (
         <section class="space-y-3">
           <h2 class="text-xl">Siguiente paso</h2>

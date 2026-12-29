@@ -15,7 +15,7 @@ for (const f of document.querySelectorAll<HTMLFormElement>('[data-venta]')) {
     const boton = f.querySelector('button')!;
     const d = new FormData(f);
     boton.disabled = true;
-    if (await enviar('POST', '/admin/api/ventas/', { id: d.get('id'), cantidad: Number(d.get('cantidad')) })) location.assign('/admin/productos/?vendido');
+    if (await enviar('POST', '/admin/api/ventas/', { id: d.get('id'), cantidad: Number(d.get('cantidad')), paraCaja: d.has('caja') })) location.assign('/admin/productos/?vendido');
     else boton.disabled = false;
   });
 }

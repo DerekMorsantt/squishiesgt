@@ -11,6 +11,7 @@ export function resumirVentas(ventas: Venta[], costos: Map<string, number | null
     suma.set(v.producto, f);
   }
   const filas = [...suma.values()].map((f) => {
+    f.vendido = Math.round(f.vendido);
     const costo = costos.get(f.producto) ?? null;
     return { ...f, ganancia: costo === null ? null : f.vendido - costo * f.unidades };
   }).sort((a, b) => b.unidades - a.unidades || b.vendido - a.vendido);

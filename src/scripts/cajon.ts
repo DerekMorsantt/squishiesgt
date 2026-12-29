@@ -1,4 +1,4 @@
-import { envios } from '@/data/tienda';
+import { descuento, envios } from '@/data/tienda';
 import { cotizar, maximoDe } from '@/shared/reglas';
 import { precio, quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
@@ -92,7 +92,13 @@ async function pintar(): Promise<void> {
     if (foco) [...lista.querySelectorAll<HTMLElement>('[data-foco]')].find((b) => b.dataset.foco === foco)?.focus();
     sugerir(c.lineas, articulos);
     envioGratis(c.subtotal);
-    $('[data-subtotal]', cajon).textContent = c.faltanPrecios ? precio(null) : quetzales(c.subtotal);
+    $('[data-subtotal]', cajon).textContent = c.faltanPrecios ? precio(null) : quetzales(c.subtotal - c.descuento);
+    $('[data-subtotal-texto]', cajon).textContent = c.descuento ? 'Total sin envío' : 'Subtotal';
+    $('[data-con-descuento]', cajon).hidden = !c.descuento;
+    $('[data-antes-descuento]', cajon).textContent = quetzales(c.subtotal);
+    $('[data-monto-descuento]', cajon).textContent = `−${quetzales(c.descuento)}`;
+    const faltan = descuento.desde - c.lineas.reduce((t, l) => t + l.cantidad, 0);
+    $('[data-promocion]', cajon).textContent = faltan > 0 ? `Agregue ${faltan} ${faltan === 1 ? 'squishy' : 'squishies'} más y obtenga ${descuento.porcentaje} % de descuento en su compra.` : `Ya tiene ${descuento.porcentaje} % de descuento en su compra.`;
     pie.hidden = c.lineas.length === 0;
     vacio.hidden = c.lineas.length > 0;
   } catch {

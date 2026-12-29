@@ -2,7 +2,7 @@
 import Panel from './Panel.astro';
 import { miniatura } from '@/data/articulos';
 import { todosLosProductos } from '@/servidor/fuente';
-import { porConfirmar } from '@/data/catalogo';
+import { cajaSorpresa, porConfirmar } from '@/data/catalogo';
 import { precio } from '@/shared/dinero';
 const productos = await todosLosProductos();
 const guardado = Astro.url.searchParams.has('guardado');
@@ -38,6 +38,7 @@ const vendido = Astro.url.searchParams.has('vendido');
                   ? <label class="min-w-40 grow sm:grow-0"><span class="font-semibold">Color</span><select class="campo" name="id">{p.variantes.filter((v) => v.existencias > 0).map((v) => <option value={v.id}>{v.nombre} ({v.existencias})</option>)}</select></label>
                   : <input type="hidden" name="id" value={p.variantes[0].id} />}
                 <label class="w-36"><span class="font-semibold">Unidades vendidas</span><input class="campo" type="number" inputmode="numeric" name="cantidad" min="1" max={unidades} value="1" required /></label>
+                {p.slug !== cajaSorpresa && <label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" name="caja" class="size-5 accent-morado" /> Es para una caja sorpresa</label>}
                 <button class="boton min-h-12!" data-espera disabled>Descontar</button>
               </form>
             </details>

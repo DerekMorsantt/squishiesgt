@@ -35,9 +35,19 @@ export const envios = {
   gratisDesde: { mensajero: 20_000, forza: null } as Record<'mensajero' | 'forza', number | null>,
   /** Página oficial de Forza para consultar una guía. */
   rastreoForza: 'https://rastreo.forzadelivery.com/',
+  /** Recargo sobre los productos al pagar contra entrega con Forza, en porcentaje. */
+  recargoContraEntregaForza: 4,
+  /** Tiempo aproximado de entrega, en días. */
+  tiempos: {
+    mensajero: 'Llega en 1 a 2 días.',
+    forza: 'Llega unos 2 días después de enviarlo. Si se envía jueves o viernes, llega el lunes o martes.',
+  },
   /** Forza publica un cobro contra entrega máximo de Q5,000 por envío. */
   maximoContraEntregaForza: 500_000,
 } as const;
+
+/** Descuento en toda la compra a partir de cierta cantidad de unidades. */
+export const descuento = { desde: 4, porcentaje: 5 } as const;
 
 /** Máximo de unidades de un mismo producto por pedido. */
 export const maximoPorArticulo = 20;

@@ -1,6 +1,7 @@
-import { precio, textoEnvio } from '@/shared/dinero';
+import { envios } from '@/data/tienda';
+import { precio, textoMonto } from '@/shared/dinero';
 import { camino, esperaTransferencia } from '@/shared/estados';
-import { nombreEntrega, nombreEstado, nombrePago, pagaAntes } from '@/shared/reglas';
+import { desglose, nombreEntrega, nombreEstado, nombrePago, pagaAntes } from '@/shared/reglas';
 import type { Pedido } from '@/shared/tipos';
 import { direccionCompleta, enlaceWhatsApp, mensajeComprobante, mensajePedido } from '@/shared/whatsapp';
 import { $, h } from './dom';
@@ -21,8 +22,11 @@ function pintar(p: Pedido): void {
   poner('nombre', p.datos.nombre.split(' ')[0] ?? '');
   poner('referencia', p.referencia);
   poner('monto', precio(p.porConfirmar ? null : p.total));
-  poner('subtotal', precio(p.lineas.some((l) => l.precio === null) ? null : p.subtotal));
-  poner('envio', textoEnvio(p.envio));
+  const faltan = p.lineas.some((l) => l.precio === null);
+  $('[data-cobro]', raiz).replaceChildren(...desglose(p).map((x) =>
+    h('div', { class: `flex justify-between gap-4${x.clave === 'total' ? ' font-titulo text-2xl font-semibold' : ''}` },
+      h('dt', {}, x.texto), h('dd', { class: 'whitespace-nowrap', [`data-${x.clave}`]: true }, faltan && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.clave, x.monto)))));
+  poner('tiempo', ['entregado', 'cancelado', 'devuelto'].includes(p.estado) ? '' : envios.tiempos[p.entrega]);
   poner('entrega', nombreEntrega[p.entrega]);
   poner('direccion', direccionCompleta(p));
   $(`[data-${p.metodo}]`, raiz).hidden = p.metodo === 'transferencia' ? !esperaTransferencia(p) : !['recibido', 'preparando', 'enviado', 'en-transito'].includes(p.estado);
