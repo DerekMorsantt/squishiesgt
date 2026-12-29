@@ -12,6 +12,8 @@ declare module 'cloudflare:workers' {
     AVISO_CORREO?: string;
     AVISO_REMITENTE?: string;
     AVISO_URL_PRUEBA?: string;
+    TURNSTILE_CLAVE?: string;
+    TURNSTILE_URL_PRUEBA?: string;
   };
   export function waitUntil(promesa: Promise<unknown>): void;
 }

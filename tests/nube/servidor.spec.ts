@@ -1,10 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test as base, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { generateKeyPair, importPKCS8, SignJWT } from 'jose';
 
 const origen = 'http://localhost:4330';
+
+/** Imita a Turnstile en el navegador: entrega un pase sin salir a internet. */
+const conTurnstile = (c: BrowserContext, pase = 'pase-') => c.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
+  contentType: 'text/javascript', body: `window.turnstile = { render: (caja, o) => { setTimeout(() => ${pase ? `o.callback('${pase}' + o.action)` : "o['error-callback']()"}, 50); return 'w'; }, remove() {} };`,
+}));
+const test = base.extend({ context: async ({ context }, usar) => { await conTurnstile(context); await usar(context); } });
+
+/** Imita la comprobación de Cloudflare: acepta «pase-pedido» y «pase-opinion». */
+const comprobador = createServer((q, s) => {
+  let t = '';
+  q.on('data', (d) => { t += d; }).on('end', () => {
+    const { secret, response } = JSON.parse(t) as { secret: string; response: string };
+    const [marca, action, hostname = 'localhost'] = response.split('-');
+    if (action === 'caido') { s.statusCode = 503; s.end(); return; }
+    s.setHeader('Content-Type', 'application/json');
+    s.end(JSON.stringify({ success: secret === 'clave-robot-falsa' && marca === 'pase', action, hostname }));
+  });
+});
+test.beforeAll(() => new Promise<void>((si) => { comprobador.listen(4332, '127.0.0.1', si); }));
+test.afterAll(() => new Promise<void>((si) => { comprobador.close(() => si()); comprobador.closeAllConnections(); }));
 const llave = () => importPKCS8(readFileSync('tests/nube/.local/llave.pem', 'utf8'), 'RS256');
 interface Firma { correo?: string; aud?: string; emisor?: string; vence?: string; ajena?: boolean }
 async function firmar({ correo = 'admin@example.com', aud = 'panel-de-pruebas', emisor = 'pruebas', vence = '1h', ajena }: Firma = {}) {
@@ -14,13 +34,20 @@ async function firmar({ correo = 'admin@example.com', aud = 'panel-de-pruebas', 
 }
 const comoAdmin = async () => ({ Origin: origen, 'Cf-Access-Jwt-Assertion': await firmar() });
 
+const vigilar = (page: Page) => {
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+  return errores;
+};
+
 interface Articulo { id: string; precio: number; existencias: number; slug: string }
 const articulo = async (r: APIRequestContext, id: string) => ((await (await r.get('catalogo.json')).json()) as Articulo[]).find((a) => a.id === id);
 const datos = { nombre: 'Ana López', telefono: '55551234', correo: '', departamento: 'Guatemala', municipio: 'Guatemala', zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro' };
 let ip = 0;
 const pedir = (r: APIRequestContext, cambios: Record<string, unknown> = {}) => r.post('api/pedidos/', {
   headers: { Origin: origen, 'CF-Connecting-IP': `203.0.113.${++ip}` },
-  data: { claveUnica: randomUUID(), metodo: 'contra-entrega', datos, lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 1 }], totalVisto: 2500 + 3000, ...cambios },
+  data: { robot: 'pase-pedido', claveUnica: randomUUID(), metodo: 'contra-entrega', datos, lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 1 }], totalVisto: 2500 + 3000, ...cambios },
 });
 
 test.describe('acceso al panel', () => {
@@ -207,6 +234,49 @@ test.describe('pedidos', () => {
     } finally { await new Promise((si) => { buzon.close(si); buzon.closeAllConnections(); }); }
   });
 
+  test('rechaza a los robots en pedidos y opiniones', async ({ request }) => {
+    const antes = (await articulo(request, 'barra-de-chocolate-squishy'))!.existencias;
+    for (const robot of [undefined, '', 5, 'falso-pedido', 'pase-opinion', 'pase-pedido-otra.example', 'x'.repeat(3000)]) {
+      expect((await pedir(request, { robot })).status(), String(robot).slice(0, 30)).toBe(403);
+    }
+    expect((await articulo(request, 'barra-de-chocolate-squishy'))!.existencias).toBe(antes);
+    const opinion = { producto: 'cerezas-squishy', nombre: 'Ana', estrellas: '5', texto: 'Muy suaves' };
+    for (const extra of [{ robot: '' }, { robot: 'pase-pedido' }]) {
+      expect((await request.post('api/opiniones/', { headers: { Origin: origen, 'CF-Connecting-IP': '198.51.100.90' }, multipart: { ...opinion, ...extra } })).status()).toBe(403);
+    }
+    // Si Cloudflare no responde, la tienda sigue vendiendo.
+    expect((await pedir(request, { robot: 'pase-caido', lineas: [{ id: 'perrito-blanco', cantidad: 1 }] })).status()).toBe(201);
+  });
+
+  test('comprar desde el navegador con la comprobación contra robots', async ({ page, context }) => {
+    const errores = vigilar(page);
+    await page.goto('producto/perrito-blanco/');
+    await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+    await page.getByRole('link', { name: 'Finalizar compra' }).click();
+    await page.getByLabel('Nombre completo').fill('Ana López');
+    await page.getByLabel('Teléfono').fill('5555 1234');
+    await page.getByLabel('Departamento').selectOption('Guatemala');
+    await page.getByLabel('Municipio').selectOption('Guatemala');
+    await page.locator('#zona').selectOption('10');
+    await page.getByLabel('Dirección completa').fill('5a avenida 10-20');
+    await page.getByLabel('Referencias para encontrarla').fill('Portón negro');
+    await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+    await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+    await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
+    expect(errores).toEqual([]);
+
+    // Sin pase no se envía nada y el cliente sabe qué hacer.
+    await context.unroute('https://challenges.cloudflare.com/**');
+    await conTurnstile(context, '');
+    await page.goto('producto/perrito-blanco/');
+    await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+    await page.getByRole('link', { name: 'Finalizar compra' }).click();
+    await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+    await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+    await expect(page.getByText('No pudimos comprobar que eres una persona')).toBeVisible();
+    await expect(page).toHaveURL(/checkout/);
+  });
+
   test('limita los intentos repetidos', async ({ request }) => {
     const estados: number[] = [];
     for (let i = 0; i < 14; i++) estados.push((await request.post('api/pedidos/', { headers: { Origin: origen, 'CF-Connecting-IP': '198.51.100.7' }, data: {} })).status());
@@ -232,12 +302,6 @@ test.describe('pedidos', () => {
 });
 
 test.describe('panel en el celular', () => {
-  const vigilar = (page: Page) => {
-    const errores: string[] = [];
-    page.on('pageerror', (e) => errores.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-    return errores;
-  };
 
   test('subir un producto con foto, venderlo, editarlo y ocultarlo', async ({ page, browser }) => {
     const errores = vigilar(page);
@@ -261,6 +325,7 @@ test.describe('panel en el celular', () => {
     await expect(page.getByRole('status')).toContainText('Producto guardado');
 
     const contexto = await browser.newContext({ baseURL: origen });
+    await conTurnstile(contexto);
     const cliente = await contexto.newPage();
     const erroresCliente = vigilar(cliente);
     await cliente.goto('/producto/pan-tostado/');
@@ -364,6 +429,7 @@ test.describe('panel en el celular', () => {
   test('una opinión con foto se publica solo al aprobarla', async ({ page, browser }) => {
     const errores = vigilar(page);
     const contexto = await browser.newContext({ baseURL: origen });
+    await conTurnstile(contexto);
     const cliente = await contexto.newPage();
     await cliente.goto('/producto/cerezas-squishy/');
     await cliente.locator('label[for="estrella-5"]').click();
@@ -535,7 +601,7 @@ test.describe('panel en el celular', () => {
 
   test('las opiniones sin revisar tienen un tope', async ({ request }) => {
     const estados = new Set<number>();
-    for (let i = 0; i < 102; i++) estados.add((await request.post('api/opiniones/', { headers: { Origin: origen, 'CF-Connecting-IP': `192.0.2.${i}` }, multipart: { producto: 'cerezas-squishy', nombre: 'Ana', estrellas: '5', texto: 'Muy suaves' } })).status());
+    for (let i = 0; i < 102; i++) estados.add((await request.post('api/opiniones/', { headers: { Origin: origen, 'CF-Connecting-IP': `192.0.2.${i}` }, multipart: { robot: 'pase-opinion', producto: 'cerezas-squishy', nombre: 'Ana', estrellas: '5', texto: 'Muy suaves' } })).status());
     expect([...estados]).toEqual([201, 503]);
   });
 

@@ -8,7 +8,7 @@ import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
 import { catalogo, guardar, leer } from './carrito';
 import { $, h } from './dom';
-import { crear } from './pedidos';
+import { crear, preparar } from './pedidos';
 
 const raiz = $('[data-checkout]');
 const form = $<HTMLFormElement>('[data-formulario]', raiz);
@@ -149,13 +149,14 @@ form.addEventListener('submit', (e) => {
   $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
     h('div', { class: 'grid gap-x-4 py-3 sm:grid-cols-[9rem_1fr]' }, h('dt', { class: 'text-tinta' }, k), h('dd', { class: 'font-semibold break-words' }, v))));
   mostrar('revision');
+  preparar();
 });
 
 $('[data-volver]', raiz).addEventListener('click', () => mostrar('datos'));
 
 confirmar.addEventListener('click', () => {
   confirmar.disabled = true;
-  void crear({ claveUnica, lineas: leer(), datos: capturar(), metodo: metodo(), totalVisto: actual.total })
+  void crear({ claveUnica, lineas: leer(), datos: capturar(), metodo: metodo(), totalVisto: actual.total }, $('[data-robot]', raiz))
     .then((r) => {
       if (r.ok) {
         guardar([]);

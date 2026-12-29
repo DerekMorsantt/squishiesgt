@@ -48,9 +48,18 @@ export async function misPedidos(): Promise<Pedido[]> {
 }
 export const muestraEstado = conServidor;
 
-export async function crear(s: Solicitud): Promise<Resultado> {
+/** Adelanta la comprobación contra robots mientras el cliente revisa su pedido. */
+export function preparar(): void {
+  if (conServidor) void import('./robot').then((m) => m.preparar()).catch(() => { /* se reintenta al confirmar */ });
+}
+
+/** `caja`: dónde aparece la casilla si hay que confirmar que es una persona. */
+export async function crear(s: Solicitud, caja: HTMLElement): Promise<Resultado> {
   if (conServidor) {
-    const r = await fetch(ruta('/api/pedidos/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
+    const { pase, sinPase } = await import('./robot');
+    const robot = await pase('pedido', caja);
+    if (!robot) return { ok: false, mensaje: sinPase };
+    const r = await fetch(ruta('/api/pedidos/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...s, robot }) });
     if (!r.ok) return { ok: false, mensaje: await mensajeDe(r) };
     const { pedido } = (await r.json()) as { pedido: Pedido };
     recordar(pedido);

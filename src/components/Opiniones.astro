@@ -42,6 +42,7 @@ const promedio = opiniones.reduce((t, o) => t + o.estrellas, 0) / opiniones.leng
       {!tienda.vistaPrevia && <label class="block"><span class="font-semibold">Foto (opcional)</span><input type="file" name="foto" accept="image/*" class="mt-1.5 block w-full" /></label>}
       <p class="text-sm text-tinta">{tienda.vistaPrevia ? 'Se envía por WhatsApp, donde también puedes adjuntar una foto.' : 'Revisamos cada comentario antes de publicarlo. Tu nombre será visible.'}</p>
       <p class="error text-base!" role="alert" data-error-opinion hidden></p>
+      <div data-robot></div>
       <button class="boton" data-espera disabled>{tienda.vistaPrevia ? 'Enviar por WhatsApp' : 'Enviar comentario'}</button>
     </form>
     <p class="rounded-[2rem] bg-lila-100 p-6 text-lg font-semibold" role="status" data-gracias hidden>Gracias por tu comentario. Lo publicaremos después de revisarlo.</p>

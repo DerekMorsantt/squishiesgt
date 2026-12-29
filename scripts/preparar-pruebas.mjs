@@ -22,6 +22,8 @@ ADMIN_CORREOS=admin@example.com
 RESEND_CLAVE=clave-falsa
 AVISO_CORREO=avisos@example.com
 AVISO_URL_PRUEBA=http://127.0.0.1:4331/emails
+TURNSTILE_CLAVE=clave-robot-falsa
+TURNSTILE_URL_PRUEBA=http://127.0.0.1:4332/siteverify
 CERTIFICADOS_PRUEBA='${JSON.stringify(jwks)}'
 `);
 const correr = (...a) => execFileSync('npx', a, { stdio: 'inherit', env: { ...process.env, DESTINO: 'cloudflare', CLOUDFLARE_ENV: 'pruebas', CI: '1' } });

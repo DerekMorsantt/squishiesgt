@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { esPersona, mensajeRobot } from '@/servidor/robot';
 import { falla, json, leerFormulario, visitante } from '@/servidor/respuestas';
 import { tipoComprobante } from '@/shared/comprobante';
 import { validarOpinion } from '@/shared/opinion';
@@ -17,6 +18,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (form.get('sitio')) return json({ recibida: true }, 201); // campo invisible: solo lo llena un robot
   const r = validarOpinion(Object.fromEntries(['producto', 'nombre', 'estrellas', 'texto'].map((k) => [k, form.get(k)])));
   if ('mensaje' in r) return falla(r.mensaje);
+  if (!(await esPersona(form.get('robot'), 'opinion', request))) return falla(mensajeRobot, 403);
   const o = r.opinion;
   if (!(await env.DB.prepare('SELECT 1 FROM productos WHERE slug = ? AND activo = 1').bind(o.producto).first())) return falla('Ese producto ya no está disponible.', 404);
 

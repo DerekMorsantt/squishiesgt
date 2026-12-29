@@ -22,8 +22,10 @@ export default defineConfig((ctx) => ({
       /** Aviso de pedidos: clave de Resend y correo que lo recibe. */
       RESEND_CLAVE: bindings.secret(),
       AVISO_CORREO: bindings.secret(),
+      /** Clave privada de Turnstile, contra pedidos y opiniones de robots. */
+      TURNSTILE_CLAVE: bindings.secret(),
       // Llave pública de mentira para las pruebas locales. No existe en producción.
-      ...(ctx.mode === 'pruebas' ? { CERTIFICADOS_PRUEBA: bindings.secret(), AVISO_URL_PRUEBA: bindings.secret() } : {}),
+      ...(ctx.mode === 'pruebas' ? { CERTIFICADOS_PRUEBA: bindings.secret(), AVISO_URL_PRUEBA: bindings.secret(), TURNSTILE_URL_PRUEBA: bindings.secret() } : {}),
     },
   },
 }));

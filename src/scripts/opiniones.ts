@@ -30,6 +30,10 @@ form.addEventListener('submit', async (e) => {
       if (!imagen) { mostrar('No pudimos leer esa foto. Usa una imagen JPG o PNG.'); return; }
       datos.set('foto', await reducir(imagen, 1200), 'foto.jpg'); // reducida y sin ubicación
     }
+    const { pase, sinPase } = await import('./robot');
+    const robot = await pase('opinion', $('[data-robot]', form));
+    if (!robot) { mostrar(sinPase); return; }
+    datos.set('robot', robot);
     const resp = await fetch(ruta('/api/opiniones/'), { method: 'POST', body: datos });
     if (resp.ok) { form.hidden = true; $('[data-gracias]').hidden = false; return; }
     mostrar(((await resp.json().catch(() => ({}))) as { mensaje?: string }).mensaje ?? 'No pudimos enviar tu comentario. Intenta de nuevo.');

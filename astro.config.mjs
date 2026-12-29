@@ -53,9 +53,10 @@ export default defineConfig({
   base: nube ? '/' : process.env.BASE_PATH || '/',
   trailingSlash: 'always',
   // El navegador solo carga lo que sale de la propia tienda: nada de otros sitios.
-  security: { csp: { directives: [
+  // La versión con servidor suma a Cloudflare Turnstile, que distingue personas de robots.
+  security: { csp: { ...(nube ? { scriptDirective: { resources: ["'self'", 'https://challenges.cloudflare.com'] } } : {}), directives: [
     "default-src 'self'", "img-src 'self' data: blob:", "media-src 'self' blob:", "font-src 'self'", "connect-src 'self'",
-    "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'self'",
+    "object-src 'none'", nube ? 'frame-src https://challenges.cloudflare.com' : "frame-src 'none'", "base-uri 'none'", "form-action 'self'",
   ] } },
   ...(nube ? { output: 'server', outDir: './dist-nube', session: false, adapter: cloudflare({ imageService: 'passthrough' }), integrations: [servidor] } : {}),
   vite: {
