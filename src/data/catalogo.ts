@@ -39,6 +39,7 @@ export const productos: Producto[] = [
       variante('oso-gummy-bear-rosa', 'Rosa', 25, 2, 'productos/oso-gummy-rosa.webp', 'productos/oso-gummy.webp'),
       variante('oso-gummy-bear-celeste', 'Celeste', 25, 2, 'productos/oso-gummy-celeste.webp', 'productos/oso-gummy.webp'),
       variante('oso-gummy-bear-amarillo', 'Amarillo', 25, 1, 'productos/oso-gummy-amarillo.webp', 'productos/oso-gummy.webp'),
+      variante('oso-gummy-bear-morado', 'Morado', 25, 2, 'productos/oso-gummy-morado.webp', 'productos/oso-gummy.webp'),
     ],
   },
   {
@@ -194,6 +195,24 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'rebanada-de-sandia', nombre: 'Rebanada de Sandía Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/sandia.webp', edad: '', aviso: noComestible,
+    descripcion: 'Rebanada de sandía brillante con semillas en relieve, para apretar y soltar.',
+    variantes: [variante('rebanada-de-sandia', '', 25, 12, 'productos/sandia.webp')],
+  },
+  {
+    slug: 'kit-kat-squishy', nombre: 'Kit Kat Chunky Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    portada: 'productos/kit-kat.webp', edad: '', aviso: noComestible,
+    descripcion: 'Squishy suave con forma de barra de Kit Kat Chunky. Es un juguete, no contiene chocolate.',
+    variantes: [variante('kit-kat-squishy', '', 25, 12, 'productos/kit-kat.webp')],
+  },
+  {
+    slug: 'snickers-squishy', nombre: 'Snickers Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    portada: 'productos/snickers.webp', edad: '', aviso: noComestible,
+    descripcion: 'Squishy suave con forma de barra de Snickers. Es un juguete, no contiene chocolate.',
+    variantes: [variante('snickers-squishy', '', 25, 12, 'productos/snickers.webp')],
+  },
+  {
     slug: 'capibara-squishy', nombre: 'Capibara Squishy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
     portada: 'productos/capibara.webp', edad: '', aviso: '',
     descripcion: 'Capibara sentado de color café claro, suave para apretar y soltar.',
@@ -248,6 +267,7 @@ export const productos: Producto[] = [
       variante('gatito-squishy-amarillo', 'Amarillo', 25, 4, 'productos/gatito-amarillo.webp', 'productos/gatito.webp'),
       variante('gatito-squishy-rosado', 'Rosado', 25, 4, 'productos/gatito-rosado.webp', 'productos/gatito.webp'),
       variante('gatito-squishy-morado', 'Morado', 25, 4, 'productos/gatito-morado.webp', 'productos/gatito.webp'),
+      variante('gatito-squishy-turquesa', 'Turquesa', 25, 4, 'productos/gatito-turquesa.webp', 'productos/gatito.webp'),
     ],
   },
   {
