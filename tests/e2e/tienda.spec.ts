@@ -198,6 +198,25 @@ test('menú con Inicio y botón Regresar', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Regresar' })).toHaveCount(0);
 });
 
+test('compartir: copia el enlace y descarga el código QR', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('');
+  await page.locator('footer').getByRole('button', { name: 'Compartir la tienda' }).click();
+  const recuadro = page.getByRole('dialog', { name: 'Comparte Squishgt' });
+  await recuadro.getByRole('button', { name: 'Copiar enlace' }).click();
+  await expect(recuadro.getByRole('status')).toHaveText('Enlace copiado.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://squishgt.com');
+  await expect.poll(() => recuadro.getByRole('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1332);
+  const [archivo] = await Promise.all([page.waitForEvent('download'), recuadro.getByRole('link', { name: 'Descargar QR' }).click()]);
+  expect(archivo.suggestedFilename()).toBe('qr-squishgt.png');
+  // Si el navegador no deja copiar, el enlace queda seleccionado.
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error()); });
+  await recuadro.getByRole('button', { name: 'Copiar enlace' }).click();
+  await expect(recuadro.getByRole('status')).toContainText('cópialo desde ahí');
+  await page.keyboard.press('Escape');
+  await expect(recuadro).toBeHidden();
+});
+
 test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ page }) => {
   await page.goto('producto/cerezas-squishy/');
   await page.getByRole('link', { name: 'Escribir por WhatsApp' }).click();

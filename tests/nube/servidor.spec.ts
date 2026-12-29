@@ -416,6 +416,11 @@ test.describe('panel en el celular', () => {
     await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
     await expect(page.locator('[data-lineas]').first()).toContainText('Gato Dormilón, Con lentes');
 
+    await page.goto('admin/');
+    await page.getByRole('button', { name: 'Compartir' }).click();
+    await expect(page.getByRole('dialog', { name: 'Comparta su tienda' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
     // Volver a uno solo pide confirmación antes de quitar los demás.
     await page.goto('admin/productos/gato-dormilon/');
     await expect(page.getByRole('radio', { name: 'Sí, en estilos' })).toBeChecked();

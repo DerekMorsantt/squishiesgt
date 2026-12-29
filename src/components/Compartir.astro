@@ -1,0 +1,21 @@
+---
+/** Recuadro para compartir la tienda. Lo abre cualquier botón con `data-abrir-compartir`. */
+import Icono from './Icono.astro';
+import { ruta } from '@/shared/ruta';
+interface Props { /** En el panel se trata de usted. */ usted?: boolean }
+const { usted = false } = Astro.props;
+---
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-[2rem] bg-white p-6 text-noche backdrop:bg-noche/60" aria-labelledby="titulo-compartir" data-compartir-tienda>
+  <div class="flex items-center justify-between gap-4">
+    <h2 id="titulo-compartir" class="text-2xl">{usted ? 'Comparta su tienda' : 'Comparte Squishgt'}</h2>
+    <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-lila-100" aria-label="Cerrar" data-cerrar-compartir><Icono nombre="cerrar" /></button>
+  </div>
+  <img src={ruta('/brand/qr-squishgt.png')} alt="Código QR que abre squishgt.com" width="1332" height="1452" loading="lazy" class="mx-auto mt-3 w-60 rounded-2xl" />
+  <label class="mt-5 block"><span class="font-semibold">Enlace de la tienda</span><input class="campo text-center font-semibold" value="https://squishgt.com" readonly data-enlace-tienda /></label>
+  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <button type="button" class="boton" data-copiar-enlace>Copiar enlace</button>
+    <a href={ruta('/brand/qr-squishgt.png')} download="qr-squishgt.png" class="boton boton-claro">Descargar QR</a>
+  </div>
+  <p class="mt-3 min-h-6 text-center" role="status" data-aviso-compartir data-manual={usted ? 'No se pudo copiar solo. El enlace quedó seleccionado: cópielo desde ahí.' : 'No se pudo copiar solo. El enlace quedó seleccionado: cópialo desde ahí.'}></p>
+</dialog>
+<script>import '@/scripts/compartir';</script>
