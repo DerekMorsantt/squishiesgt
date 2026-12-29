@@ -1,5 +1,5 @@
 ---
-/** El personaje del logo, asomado sobre una línea. Parpadea; con `portada` además se asoma y respira. */
+/** Zoe, la nube del logo, asomado sobre una línea. Parpadea; con `portada` además se asoma, respira y saluda. */
 import { ruta } from '@/shared/ruta';
 interface Props { class?: string; portada?: boolean }
 const { portada = false } = Astro.props;
@@ -8,7 +8,10 @@ const { portada = false } = Astro.props;
   <div class:list={[portada && 'asoma']}>
     <div class:list={[portada && 'respira']}>
       <div class="squish relative origin-bottom" data-nube={portada ? "" : undefined}>
-        <img src={ruta('/brand/personaje-asomado.webp')} alt="" width="744" height="284" loading={portada ? 'eager' : 'lazy'} fetchpriority={portada ? 'high' : undefined} class="block w-full" draggable="false" />
+        {portada && <img src={ruta('/brand/zoe-brazo.webp')} alt="" width="260" height="360" class="zoe-brazo" draggable="false" />}
+        <img src={ruta('/brand/personaje-asomado.webp')} data-zoe alt="" width="744" height="284" loading={portada ? 'eager' : 'lazy'} fetchpriority={portada ? 'high' : undefined} class="block w-full" draggable="false" />
+        {portada && <><img src={ruta('/brand/zoe-cuerpo.webp')} alt="" width="744" height="284" class="zoe-cuerpo" draggable="false" />
+        <img src={ruta('/brand/zoe-mano.webp')} alt="" width="172" height="132" class="zoe-mano" draggable="false" /></>}
         {['parpado-izq', 'parpado-der'].map((c) => <svg class:list={['parpado', c]} viewBox="0 0 140 188"><ellipse cx="70" cy="94" rx="69" ry="93" fill="#eec3fd" /><path d="M17 108Q70 160 123 108" fill="none" stroke="#070130" stroke-width="9" stroke-linecap="round" /></svg>)}
       </div>
     </div>

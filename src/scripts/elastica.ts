@@ -177,6 +177,7 @@ function preparar(cuerpo: HTMLElement, panel: HTMLElement, imagen: HTMLImageElem
     const v = (ev.clientY - r.top) / r.height;
     if (u < 0 || u > 1 || v < 0 || v > 1 || !toca(u, v)) return;
     ev.preventDefault();
+    cuerpo.classList.remove('saludando');
     dedo = ev.pointerId;
     cuerpo.setPointerCapture(dedo);
     agarre = { u, v };
@@ -211,5 +212,16 @@ function preparar(cuerpo: HTMLElement, panel: HTMLElement, imagen: HTMLImageElem
 
 const cuerpo = document.querySelector<HTMLElement>('[data-nube]');
 const panel = cuerpo?.closest<HTMLElement>('[data-panel-nube]');
-const imagen = cuerpo?.querySelector('img');
+const imagen = cuerpo?.querySelector<HTMLImageElement>('[data-zoe]');
+/** Al entrar, Zoe levanta la mano derecha y saluda. */
+async function saludar(zoe: HTMLElement): Promise<void> {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  await Promise.all([...zoe.querySelectorAll('img')].map((i) => i.decode()));
+  await Promise.all(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'asoma').map((a) => a.finished));
+  if (zoe.classList.contains('estirando')) return;
+  zoe.classList.add('saludando');
+  zoe.querySelector('.zoe-mano')?.addEventListener('animationend', () => zoe.classList.remove('saludando'), { once: true });
+}
+if (cuerpo) void saludar(cuerpo).catch(() => { /* sin saludo, queda asomada */ });
+
 if (cuerpo && panel && imagen) void imagen.decode().then(() => preparar(cuerpo, panel, imagen)).catch(() => { /* queda el aplastado sencillo */ });

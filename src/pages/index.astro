@@ -25,8 +25,11 @@ const entregas = [
         <p class="mt-4 max-w-md text-lg text-lila-100 sm:text-xl">Elija su squishy y páguelo cuando lo reciba en su domicilio.</p>
         <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-7 text-xl">Ver los squishies</a>
       </div>
-      <div class="min-w-0 flex-[1_1_21rem] px-6 pt-4">
-        <Personaje portada class="mx-auto w-[84%] max-w-[27rem]" />
+      <div class="min-w-0 flex-[1_1_21rem] px-6 pt-9 sm:pt-4">
+        <div class="relative mx-auto w-[84%] max-w-[27rem]">
+          <p class="globo">Hola, soy <strong>Zoe</strong></p>
+          <Personaje portada />
+        </div>
       </div>
     </div>
   </section>

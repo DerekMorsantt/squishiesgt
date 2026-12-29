@@ -315,11 +315,11 @@ test('la nube de la portada se estira al agarrarla y vuelve a su forma', async (
   const nube = page.locator('[data-nube]');
   await expect(nube).toHaveClass(/elastica/);
   await nube.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1500); // termina de asomarse
+  await page.waitForTimeout(2200); // ya se asomó y apareció la burbuja
   const r = (await nube.boundingBox())!;
   const [x, y] = [r.x + r.width * 0.45, r.y + r.height * 0.3];
   // Un punto vacío, justo arriba de la nube.
-  const arriba = () => page.screenshot({ clip: { x: x - 3, y: r.y - r.width * 0.12, width: 6, height: 6 } });
+  const arriba = () => page.screenshot({ clip: { x: r.x + r.width * 0.4, y: r.y - r.width * 0.12, width: 6, height: 6 } });
   const vacio = await arriba();
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -329,5 +329,25 @@ test('la nube de la portada se estira al agarrarla y vuelve a su forma', async (
   await page.mouse.up();
   await expect(nube).not.toHaveClass(/estirando/);
   expect((await arriba()).equals(vacio)).toBe(true);
-  await expect(nube.locator('img')).toHaveCSS('opacity', '1');
+  await expect(nube.locator('[data-zoe]')).toHaveCSS('opacity', '1');
+});
+
+test('Zoe saluda al entrar y su nombre queda visible', async ({ page }) => {
+  await page.goto('');
+  const zoe = page.locator('[data-nube]');
+  await expect(zoe).toHaveClass(/saludando/);
+  await expect(page.locator('.zoe-brazo')).toBeVisible();
+  await expect(page.getByText('Hola, soy Zoe')).toBeVisible();
+  await expect(zoe).not.toHaveClass(/saludando/);
+  await expect(page.locator('.zoe-brazo')).toBeHidden();
+  await expect(page.locator('[data-nube] [data-zoe]')).toHaveCSS('opacity', '1');
+});
+
+test('sin movimiento: Zoe no saluda si el dispositivo pide menos animación', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('');
+  await expect(page.locator('[data-nube]')).toHaveClass(/elastica/);
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-nube]')).not.toHaveClass(/saludando/);
+  await expect(page.getByText('Hola, soy Zoe')).toBeVisible();
 });
