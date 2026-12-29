@@ -2,6 +2,7 @@ import { envios, tienda } from '@/data/tienda';
 import { esperaTransferencia } from './estados';
 import { precio, textoMonto } from './dinero';
 import { desglose, nombreEntrega, nombrePago, pagaAntes } from './reglas';
+import { textoHorario } from './horario';
 import { llegadaForza } from './llegada';
 import type { Pedido } from './tipos';
 
@@ -21,6 +22,7 @@ const detalle = (p: Pedido): string[] => [
     : [`Recibe: ${p.datos.nombre}, ${p.datos.telefono}`]),
   `Dirección: ${direccionCompleta(p)}`,
   `Referencias: ${p.datos.referencias}`,
+  ...(p.datos.horario ? [`Horario para recibir: ${textoHorario(p.datos.horario)}`] : []),
 ];
 
 /** Texto del pedido que el cliente envía a la tienda. */

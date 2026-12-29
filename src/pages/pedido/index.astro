@@ -63,6 +63,7 @@ import { ruta } from '@/shared/ruta';
         <ul class="mt-2 divide-y-2 divide-lila-200" data-lineas></ul>
         <dl class="space-y-1.5 border-t-2 border-noche pt-4" data-cobro></dl>
         <p class="mt-6 text-tinta"><span data-recibe></span>Entregamos en <span data-direccion></span>, por <span data-entrega></span>. <span data-tiempo></span></p>
+        <p class="mt-1 text-tinta" data-con-horario hidden>Horario para recibir: <span data-horario></span>.</p>
       </section>
       <div class="mt-10 flex flex-wrap gap-3"><a href={ruta('/mis-pedidos/')} class="boton">Mis pedidos</a><a href={ruta('/catalogo/')} class="boton boton-claro">Seguir comprando</a></div>
     </div>

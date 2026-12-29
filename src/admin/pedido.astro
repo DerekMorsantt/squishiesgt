@@ -3,6 +3,7 @@ import Panel from './Panel.astro';
 import { historialDe, pedido } from '@/servidor/pedidos';
 import { precio, textoMonto } from '@/shared/dinero';
 import { cajaSorpresa } from '@/data/catalogo';
+import { textoHorario } from '@/shared/horario';
 import { cambiosPermitidos } from '@/shared/estados';
 import { desglose, envioAparte, nombreEntrega, nombreEstado, nombrePago } from '@/shared/reglas';
 import { direccionCompleta, mensajeEstado } from '@/shared/whatsapp';
@@ -20,7 +21,7 @@ const avisar = `https://wa.me/502${p.datos.telefono}?text=${encodeURIComponent(m
 const cambios = cambiosPermitidos(p);
 const fecha = (t: string) => new Date(t.includes('T') ? t : `${t.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
 const datos = [
-  [p.datos.recibe ? 'Compra' : 'Recibe', p.datos.nombre], ['Recibe otra persona', p.datos.recibe && `${p.datos.recibe}, ${p.datos.telefonoRecibe}. Envíe el paquete sin mostrar el precio.`], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias],
+  [p.datos.recibe ? 'Compra' : 'Recibe', p.datos.nombre], ['Recibe otra persona', p.datos.recibe && `${p.datos.recibe}, ${p.datos.telefonoRecibe}. Envíe el paquete sin mostrar el precio.`], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias], ['Horario', textoHorario(p.datos.horario)],
   ['Envío', nombreEntrega[p.entrega]], ['Pago', nombrePago(p.metodo, p.entrega, !!p.datos.recibe)],
 ].filter(([, v]) => v);
 ---

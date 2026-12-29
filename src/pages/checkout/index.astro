@@ -5,8 +5,10 @@ import Cuenta from '@/components/Cuenta.astro';
 import Campo from '@/components/Campo.astro';
 import Icono from '@/components/Icono.astro';
 import { departamentos, zonasCapital } from '@/data/guatemala';
+import { hora, horas } from '@/shared/horario';
 import { tienda } from '@/data/tienda';
 import { ruta } from '@/shared/ruta';
+const rango = Array.from({ length: horas.hasta - horas.desde + 1 }, (_, i) => horas.desde + i);
 ---
 <Base titulo="Finalizar compra" privada>
   <div class="ancho pt-4" data-checkout>
@@ -60,17 +62,29 @@ import { ruta } from '@/shared/ruta';
             </div>
           </section>
 
+          <fieldset data-horario>
+            <legend class="font-titulo text-2xl font-semibold">¿En qué horario puedes recibir tu pedido?</legend>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="opcion"><input type="radio" name="cuando" value="todo" checked /><strong class="font-titulo text-lg font-medium">Disponible todo el día</strong></label>
+              <label class="opcion"><input type="radio" name="cuando" value="horario" /><strong class="font-titulo text-lg font-medium">Elegir un horario</strong></label>
+            </div>
+            <div class="mt-3 grid max-w-md grid-cols-2 gap-4" data-horas hidden>
+              <label for="desde"><span class="font-semibold">Desde las</span><select id="desde" class="campo">{rango.slice(0, -1).map((n) => <option value={n}>{hora(n)}</option>)}</select></label>
+              <label for="hasta"><span class="font-semibold">Hasta las</span><select id="hasta" class="campo">{rango.slice(1).map((n) => <option value={n} selected={n === horas.hasta}>{hora(n)}</option>)}</select></label>
+            </div>
+            <p class="mt-3 text-tinta">Lo tomaremos como referencia para coordinar la entrega.</p>
+          </fieldset>
+
           <fieldset>
             <legend class="font-titulo text-2xl font-semibold">¿Cómo deseas pagar?</legend>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
-              <label class="opcion">
-                <input type="radio" name="metodo" value="contra-entrega" checked />
-                <span><strong class="block font-titulo text-lg font-medium">Efectivo al recibir</strong><span class="text-tinta" data-nota-entrega>Pagas el total en efectivo cuando recibes el pedido.</span></span>
-              </label>
-              <label class="opcion">
-                <input type="radio" name="metodo" value="transferencia" />
-                <span><strong class="block font-titulo text-lg font-medium" data-titulo-transferencia>Transferencia al recibir</strong><span class="text-tinta" data-nota-transferencia>Transfieres a {tienda.cuenta.banco} cuando recibes el pedido.</span></span>
-              </label>
+              <label class="opcion"><input type="radio" name="metodo" value="contra-entrega" checked /><strong class="font-titulo text-lg font-medium">Efectivo al recibir</strong></label>
+              <label class="opcion"><input type="radio" name="metodo" value="transferencia" /><strong class="font-titulo text-lg font-medium" data-titulo-transferencia>Transferencia al recibir</strong></label>
+            </div>
+            <div class="mt-3 text-lg" aria-live="polite">
+              <p class="font-semibold" data-sin-efectivo hidden>El pago en efectivo no está disponible para este total.</p>
+              <p data-nota-entrega>Pagas el total en efectivo cuando recibes el pedido.</p>
+              <p data-nota-transferencia hidden></p>
             </div>
           </fieldset>
           <button type="submit" class="boton min-h-14 w-full text-xl sm:w-auto sm:px-10">Revisar mi pedido</button>

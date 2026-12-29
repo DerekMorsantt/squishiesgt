@@ -2,6 +2,7 @@ import { envios, tienda } from '@/data/tienda';
 import { departamentos } from '@/data/guatemala';
 import { precio, quetzales, textoMonto } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, desglose, entregaPara, esCapital, nombreEntrega, nombrePago, pagaAntes, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
+import { horarioValido, textoHorario, TODO_EL_DIA } from '@/shared/horario';
 import { tiempoEntrega } from '@/shared/llegada';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
@@ -32,7 +33,18 @@ let actual: Cotizacion;
 let claveUnica = '';
 
 const avisar = (texto: string) => { avisos.textContent = texto; avisos.hidden = !texto; };
-const capturar = () => Object.fromEntries(claves.map((k) => [k, otra.checked || !k.toLowerCase().includes('recibe') ? control(k).value : undefined])) as unknown as DatosEntrega;
+const cuando = $('[data-horario]', form);
+const desde = $<HTMLSelectElement>('#desde');
+const hasta = $<HTMLSelectElement>('#hasta');
+const porHoras = $<HTMLInputElement>('input[value="horario"]', cuando);
+const horario = () => (porHoras.checked ? `${desde.value}-${hasta.value}` : TODO_EL_DIA);
+/** La hora final siempre queda después de la inicial. */
+function pintarHorario(): void {
+  $('[data-horas]', cuando).hidden = !porHoras.checked;
+  for (const o of hasta.options) o.disabled = o.hidden = Number(o.value) <= Number(desde.value);
+  if (hasta.selectedOptions[0]?.disabled) hasta.value = hasta.options[hasta.options.length - 1]!.value;
+}
+const capturar = () => Object.fromEntries(claves.map((k) => [k, otra.checked || !k.toLowerCase().includes('recibe') ? control(k).value : undefined]).concat([['horario', horario()]])) as unknown as DatosEntrega;
 const metodo = () => new FormData(form).get('metodo') as MetodoPago;
 
 function municipios(): void {
@@ -74,13 +86,16 @@ function pintar(): void {
   if (!permitido) transferencia.checked = true;
   const conRecargo = actual.recargo;
   actual = cotizar(leer(), articulos, entrega, metodo());
-  $('[data-nota-entrega]', raiz).textContent = permitido ? `${otra.checked ? 'Quien recibe paga el total en efectivo.' : 'Pagas el total en efectivo cuando recibes el pedido.'}${conRecargo ? ` Con Forza se agrega el ${envios.recargoContraEntregaForza} % de su compra: ${quetzales(conRecargo)}.` : ''}` : 'No disponible para este total. Puedes pagar por transferencia.';
+  $('[data-sin-efectivo]', raiz).hidden = permitido;
+  $('[data-nota-entrega]', raiz).textContent = `${otra.checked ? 'Quien recibe paga el total en efectivo.' : 'Pagas el total en efectivo cuando recibes el pedido.'}${conRecargo ? ` Con Forza se agrega el ${envios.recargoContraEntregaForza} % de tu compra: ${quetzales(conRecargo)}.` : ''}`;
 
   $('[data-titulo-transferencia]', raiz).textContent = nombrePago('transferencia', entrega, otra.checked);
   $('[data-nota-transferencia]', raiz).textContent = pagaAntes(entrega, otra.checked)
-    ? `Transfieres a ${tienda.cuenta.banco}, nos envías el comprobante y preparamos tu pedido al verificar el pago.`
-    : `Transfieres a ${tienda.cuenta.banco} cuando recibes el pedido.`;
+    ? `Transfieres a ${tienda.cuenta.banco}, nos envías el comprobante de pago por WhatsApp y preparamos tu pedido al verificar el pago.`
+    : `Transfieres a ${tienda.cuenta.banco} cuando recibes el pedido y nos envías el comprobante de pago por WhatsApp.`;
   const transfiere = metodo() === 'transferencia';
+  $('[data-nota-entrega]', raiz).hidden = transfiere;
+  $('[data-nota-transferencia]', raiz).hidden = !transfiere;
   $('[data-aviso-transferencia]', raiz).hidden = !transfiere;
   $('[data-aviso-antes]', raiz).hidden = !pagaAntes(entrega, otra.checked);
   $('[data-aviso-recibir]', raiz).hidden = pagaAntes(entrega, otra.checked);
@@ -128,6 +143,7 @@ form.addEventListener('submit', (e) => {
     ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
     ['Referencias', datos.referencias],
     ['Entrega', `${nombreEntrega[entrega]}. ${tiempoEntrega(entrega, new Date())}${actual.lineas.some((l) => l.preventa) ? ' Los productos en preventa se envían cuando estén disponibles.' : ''}`],
+    ['Horario', textoHorario(datos.horario)],
     ['Pago', nombrePago(metodo(), entrega, otra.checked)],
   ];
   $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
@@ -158,6 +174,7 @@ confirmar.addEventListener('click', () => {
 form.addEventListener('input', () => { try { sessionStorage.setItem(BORRADOR, JSON.stringify(capturar())); } catch { /* sin almacenamiento */ } });
 depto.addEventListener('change', () => { municipios(); pintar(); });
 muni.addEventListener('change', pintar);
+cuando.addEventListener('input', pintarHorario); // antes de que el formulario guarde el borrador
 otra.addEventListener('change', pintar);
 contraEntrega.addEventListener('change', pintar);
 transferencia.addEventListener('change', pintar);
@@ -169,9 +186,14 @@ try {
     if (typeof previo[k] === 'string') control(k).value = previo[k] ?? '';
     if (k === 'departamento') municipios();
   }
+  if (previo.horario && previo.horario !== TODO_EL_DIA && horarioValido(previo.horario)) {
+    porHoras.checked = true;
+    [desde.value, hasta.value] = previo.horario.split('-') as [string, string];
+  }
   otra.checked = typeof previo.recibe === 'string';
 } catch { municipios(); }
 
+pintarHorario();
 catalogo()
   .then((c) => { articulos = c; pintar(); })
   .catch(() => avisar('No pudimos cargar tu pedido. Revisa tu conexión y recarga la página.'));

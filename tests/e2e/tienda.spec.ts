@@ -81,8 +81,10 @@ test('departamento: Forza, transferencia y comprobante por WhatsApp', async ({ p
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
   await expect(page.locator('aside [data-envio]')).toHaveText('Por confirmar');
   await expect(page.locator('#zona')).toBeHidden();
-  await expect(page.locator('[data-nota-transferencia]')).toContainText('preparamos tu pedido al verificar el pago');
+  await expect(page.locator('[data-nota-transferencia]')).toBeHidden();
   await page.getByText('Transferencia antes del envío').click();
+  await expect(page.locator('[data-nota-transferencia]')).toContainText('comprobante de pago');
+  await expect(page.locator('[data-nota-entrega]')).toBeHidden(); // solo se explica lo elegido
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   const aviso = page.locator('[data-aviso-transferencia]');
   await expect(aviso).toContainText('enviarnos el comprobante de pago');
@@ -314,7 +316,7 @@ test('las preguntas frecuentes se abren desde el pie de página', async ({ page 
   await page.goto('');
   await page.getByRole('navigation', { name: 'Pie de página' }).getByRole('link', { name: 'Preguntas frecuentes' }).click();
   await page.getByText('¿Cómo puedo pagar?').click();
-  await expect(page.getByText('Con Forza, se hace antes del envío.')).toBeVisible();
+  await expect(page.getByText('Con Forza, por transferencia antes del envío')).toBeVisible();
 });
 
 test('la nube de la portada se estira al agarrarla y vuelve a su forma', async ({ page }) => {
@@ -394,7 +396,7 @@ test('el carrito sugiere productos y el envío nunca es gratis', async ({ page }
 test('la tienda trata de tú', async ({ page }) => {
   for (const r of ['', 'catalogo/', 'producto/fresa-squishy/', 'producto/caja-sorpresa/', 'checkout/', 'pedido/?ref=nada', 'mis-pedidos/', 'envios-y-pagos/', 'preguntas/', 'guia/', 'test/', 'favoritos/']) {
     await page.goto(r);
-    expect(await page.locator('body').textContent(), r).not.toMatch(/\b(usted|elija|seleccione|escriba|revise|envíenos|escríbanos|avíseme|responda|apriete|desea pagar|le recomendamos|su carrito|su pedido)\b/i);
+    expect(await page.locator('body').textContent(), r).not.toMatch(/\b(usted|elija|seleccione|escriba|revise|envíenos|escríbanos|avíseme|responda|apriete|desea pagar|su compra|le recomendamos|su carrito|su pedido)\b/i);
   }
 });
 
@@ -405,6 +407,25 @@ test('el tiempo de Forza cambia según el día', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-05T18:00:00Z')); // martes
   await page.goto('envios-y-pagos/');
   await expect(page.locator('[data-tiempo-forza]')).toHaveText('Tiempo estimado de entrega: 2 días.');
+});
+
+test('el cliente elige el horario en que puede recibir', async ({ page }) => {
+  await agregar(page, 'vaca-pinch-toy');
+  await page.getByRole('link', { name: 'Finalizar compra' }).click();
+  await llenar(page, 'Guatemala', 'Mixco');
+  await expect(page.getByLabel('Desde las')).toBeHidden();
+  await page.getByText('Elegir un horario').click();
+  await page.getByLabel('Hasta las').selectOption('10');
+  await page.getByLabel('Desde las').selectOption('13'); // la hora final se corrige sola
+  await expect(page.getByLabel('Hasta las')).toHaveValue('17');
+  await page.reload();
+  await expect(page.getByLabel('Desde las')).toHaveValue('13');
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await expect(page.locator('[data-resumen-datos]')).toContainText('De 1:00 p. m. a 5:00 p. m.');
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.locator('[data-con-horario]')).toHaveText('Horario para recibir: de 1:00 p. m. a 5:00 p. m.');
+  const texto = new URL(await page.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') ?? '').searchParams.get('text');
+  expect(texto).toContain('Horario para recibir: De 1:00 p. m. a 5:00 p. m.');
 });
 
 test('Mis pedidos guarda los anteriores', async ({ page }) => {
@@ -525,7 +546,7 @@ test('5 % desde 4 squishies y 4 % por Forza contra entrega, detallados antes de 
   await cajon.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
   await expect(page.locator('[data-entrega-detalle]')).toContainText(/2 días|lunes o martes/);
-  await expect(page.locator('[data-nota-entrega]')).toContainText('4 % de su compra: Q3.80');
+  await expect(page.locator('[data-nota-entrega]')).toContainText('4 % de tu compra: Q3.80');
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   const cobro = page.locator('[data-paso="revision"] [data-cobro]');
   await expect(cobro).toBeVisible();

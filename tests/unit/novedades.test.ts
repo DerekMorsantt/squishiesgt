@@ -5,6 +5,7 @@ import { cotizar } from '@/shared/reglas';
 import type { Articulo, Pedido } from '@/shared/tipos';
 import { resumirVentas } from '@/shared/ventas';
 import { llegadaForza, tiempoEntrega } from '@/shared/llegada';
+import { horarioValido, textoHorario } from '@/shared/horario';
 import { mensajeEstado } from '@/shared/whatsapp';
 
 const catalogo = new Map<string, Articulo>([['a', { id: 'a', slug: 'a', nombre: 'A', variante: '', precio: 5000, existencias: 9, imagen: '' }]]);
@@ -75,5 +76,14 @@ describe('descuento, recargo y tiempos', () => {
     expect(el('2027-01-07')).toBe('el lunes 11 de enero o el martes 12 de enero'); // jueves
     expect(el('2027-01-08')).toBe('el lunes 11 de enero o el martes 12 de enero'); // viernes
     expect(llegadaForza(new Date('2027-01-09T03:00:00Z'))).toContain('lunes 11'); // todavía viernes en Guatemala
+  });
+});
+
+describe('horario para recibir', () => {
+  it('acepta todo el día o un rango dentro del horario', () => {
+    for (const v of ['todo', '8-17', '16-17']) expect(horarioValido(v), v).toBe(true);
+    for (const v of ['', '7-10', '12-12', '15-10', '9-18', '8-', '<b>']) expect(horarioValido(v), v).toBe(false);
+    expect(textoHorario('8-12')).toBe('De 8:00 a. m. a 12:00 p. m.');
+    expect(textoHorario(undefined)).toBe('');
   });
 });

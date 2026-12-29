@@ -4,6 +4,7 @@
  */
 import { descuento as promocion, envios, maximoPorArticulo } from '@/data/tienda';
 import { departamentos, zonasCapital } from '@/data/guatemala';
+import { horarioValido, TODO_EL_DIA } from './horario';
 import type { Articulo, DatosEntrega, Entrega, EstadoPedido, Linea, LineaPedido, MetodoPago } from './tipos';
 
 export const esCapital = (departamento: string, municipio: string) =>
@@ -148,6 +149,8 @@ export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errore
 
   if (datos.direccion.length < 8 || datos.direccion.length > 200) errores.direccion = 'Escribe la dirección completa: calle, avenida y número.';
   if (datos.referencias.length < 5 || datos.referencias.length > 200) errores.referencias = 'Agrega una referencia para ubicar la dirección.';
+
+  if (!horarioValido(datos.horario ??= TODO_EL_DIA)) errores.horario = 'Selecciona un horario válido.';
 
   // Que el campo venga, aunque vacío, significa que lo recibe otra persona: nunca se ignora.
   if (datos.recibe !== undefined || datos.telefonoRecibe !== undefined) {

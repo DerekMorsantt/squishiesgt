@@ -1,5 +1,6 @@
 import { precio, textoMonto } from '@/shared/dinero';
 import { camino, esperaTransferencia } from '@/shared/estados';
+import { textoHorario } from '@/shared/horario';
 import { tiempoEntrega } from '@/shared/llegada';
 import { desglose, envioAparte, nombreEntrega, nombreEstado, nombrePago, pagaAntes } from '@/shared/reglas';
 import type { Pedido } from '@/shared/tipos';
@@ -26,6 +27,8 @@ function pintar(p: Pedido): void {
   $('[data-cobro]', raiz).replaceChildren(...desglose(p).map((x) =>
     h('div', { class: `flex justify-between gap-4${x.clave === 'total' ? ' font-titulo text-2xl font-semibold' : ''}` },
       h('dt', {}, x.texto), h('dd', { class: 'whitespace-nowrap', [`data-${x.clave}`]: true }, faltan && ['subtotal', 'total'].includes(x.clave) ? precio(null) : textoMonto(x.monto)))));
+  poner('horario', textoHorario(p.datos.horario).replace(/^D/, 'd').replace(/\.$/, ''));
+  $('[data-con-horario]', raiz).hidden = !p.datos.horario;
   poner('tiempo', ['entregado', 'cancelado', 'devuelto'].includes(p.estado) ? '' : tiempoEntrega(p.entrega, new Date(p.creado)));
   poner('entrega', nombreEntrega[p.entrega]);
   poner('direccion', direccionCompleta(p));

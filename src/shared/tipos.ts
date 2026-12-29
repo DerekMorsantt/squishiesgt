@@ -94,6 +94,8 @@ export interface DatosEntrega {
   zona: string;
   direccion: string;
   referencias: string;
+  /** «todo» o «8-17». Ver horario.ts. */
+  horario?: string;
   /** Solo cuando el pedido lo recibe otra persona. */
   recibe?: string;
   telefonoRecibe?: string;

@@ -150,6 +150,14 @@ test.describe('pedidos', () => {
     expect((await request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'preparando' } })).status()).toBe(409);
   });
 
+  test('el horario se valida y llega al panel', async ({ request }) => {
+    expect((await pedir(request, { datos: { ...datos, horario: '20-23' } })).status()).toBe(400);
+    const linea = { lineas: [{ id: 'mantequilla-squishy', cantidad: 1 }] };
+    const { pedido } = await (await pedir(request, { ...linea, datos: { ...datos, horario: '8-12' } })).json();
+    const panel = await request.get(`admin/pedidos/${pedido.referencia}/`, { headers: await comoAdmin() });
+    expect(await panel.text()).toContain('De 8:00 a. m. a 12:00 p. m.');
+  });
+
   test('Forza contra entrega exige el recargo del 4 % y lo guarda', async ({ request }) => {
     const lejos = { ...datos, departamento: 'Sacatepéquez', municipio: 'Antigua Guatemala', zona: '' };
     expect((await pedir(request, { datos: lejos, totalVisto: 2500 })).status()).toBe(409); // sin recargo no pasa
