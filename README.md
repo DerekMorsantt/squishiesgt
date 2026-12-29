@@ -15,9 +15,9 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 
 ## Qué falta
 
-- Servidor, base de datos y panel de administración.
-- Recibir y guardar pedidos y comprobantes de verdad.
-- Descontar existencias al vender.
+- Poner en línea el servidor y el panel. Ya están programados y probados en local.
+- Protección contra robots en los pedidos (Turnstile).
+- Avisar al administrador cuando entra un pedido.
 - Pago con tarjeta y guías automáticas de Forza.
 
 ## Dónde se cambia cada cosa
@@ -35,6 +35,19 @@ Cada foto va en `public/productos/` en dos tamaños: `nombre.webp` (1000 px) y `
 
 Nunca se guardan contraseñas ni claves en este repositorio.
 
+## Servidor y panel
+
+El mismo código se compila de dos formas:
+
+- `npm run build`: páginas fijas para GitHub Pages. No incluye el panel.
+- `npm run build:nube`: tienda con servidor en Cloudflare, base de datos D1, fotos y comprobantes en R2 y panel en `/admin/`.
+
+Los clientes nunca inician sesión. Consultan su pedido con un enlace que lleva una clave propia. En `/admin/` entra solo quien Cloudflare Access identifica y cuyo correo está en `ADMIN_CORREOS`; el servidor lo comprueba en cada solicitud.
+
+Para publicarlo hacen falta estos tres valores, que se guardan en Cloudflare y nunca aquí: `ACCESS_EQUIPO`, `ACCESS_AUD` y `ADMIN_CORREOS`. Access debe proteger `/admin` y todo lo que cuelga de ahí.
+
+Con servidor, los productos se administran en el panel. `src/data/catalogo.ts` solo alimenta la vista previa, además de las categorías y los tipos.
+
 ## Trabajar en el proyecto
 
 Requiere Node.js 22.23.4 o superior.
@@ -46,6 +59,7 @@ Requiere Node.js 22.23.4 o superior.
 | `npm test` | Prueba las reglas de compra |
 | `npm run build` | Revisa los tipos y compila |
 | `npm run test:e2e` | Prueba compras completas en el navegador, sobre lo compilado |
+| `npm run test:nube` | Prueba el servidor y el panel con una base local nueva |
 
 ## Publicación
 

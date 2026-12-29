@@ -1,0 +1,87 @@
+---
+import Panel from './Panel.astro';
+import { historialDe, pedido } from '@/servidor/pedidos';
+import { precio } from '@/shared/dinero';
+import { cambiosPermitidos } from '@/shared/estados';
+import { nombreEntrega, nombreEstado, nombreMetodo } from '@/shared/reglas';
+import { direccionCompleta } from '@/shared/whatsapp';
+
+const p = await pedido(Astro.params.ref ?? '');
+if (!p) return new Response('No existe ese pedido.', { status: 404 });
+const historial = await historialDe(p.referencia);
+const accion: Record<string, string> = {
+  'pago-confirmado': 'Confirmar pago', preparando: 'Preparar pedido', enviado: 'Marcar como enviado', 'en-transito': 'Marcar en tránsito',
+  entregado: 'Marcar como entregado', devuelto: 'Registrar devolución', cancelado: 'Cancelar pedido',
+};
+const cambios = cambiosPermitidos(p);
+const fecha = (t: string) => new Date(t.includes('T') ? t : `${t.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
+const datos = [
+  ['Recibe', p.datos.nombre], ['Correo', p.datos.correo], ['Dirección', direccionCompleta(p)], ['Referencias', p.datos.referencias],
+  ['NIT', p.datos.nit], ['Envío', nombreEntrega[p.entrega]], ['Pago', nombreMetodo[p.metodo]],
+].filter(([, v]) => v);
+---
+<Panel titulo={p.referencia}>
+  <a href="/admin/" class="enlace inline-block py-2">Volver a pedidos</a>
+  <h1 class="mt-2 text-4xl">{p.referencia}</h1>
+  <p class="mt-1 text-lg"><strong>{nombreEstado[p.estado]}</strong> <span class="text-tinta">Hecho el {fecha(p.creado)}</span></p>
+  <p class="error text-base!" role="alert" data-error hidden></p>
+
+  <div class="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_22rem]" data-pedido={p.referencia}>
+    <div class="space-y-8">
+      <section>
+        <h2 class="text-2xl">Productos</h2>
+        <ul class="mt-2 divide-y-2 divide-lila-200">
+          {p.lineas.map((l) => (
+            <li class="flex items-center gap-3 py-3">
+              <img src={l.imagen} alt="" width="64" height="64" class="size-16 rounded-xl object-cover" />
+              <span class="grow"><strong class="font-semibold">{[l.nombre, l.variante].filter(Boolean).join(', ')}</strong> × {l.cantidad}</span>
+              <span class="font-semibold">{precio(l.precio === null ? null : l.precio * l.cantidad)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl class="space-y-1 border-t-2 border-noche pt-3">
+          <div class="flex justify-between"><dt>Subtotal</dt><dd>{precio(p.subtotal)}</dd></div>
+          <div class="flex justify-between"><dt>Envío</dt><dd>{precio(p.envio)}</dd></div>
+          <div class="flex justify-between font-titulo text-2xl font-semibold"><dt>Total</dt><dd>{precio(p.porConfirmar ? null : p.total)}</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h2 class="text-2xl">Entrega</h2>
+        <dl class="mt-2 divide-y-2 divide-lila-200">
+          {datos.map(([k, v]) => <div class="grid gap-x-4 py-2.5 sm:grid-cols-[8rem_1fr]"><dt class="text-tinta">{k}</dt><dd class="font-semibold break-words">{v}</dd></div>)}
+        </dl>
+        <a class="enlace mt-3 inline-block py-2" href={`https://wa.me/502${p.datos.telefono}`} target="_blank" rel="noopener noreferrer">Escribir al {p.datos.telefono.slice(0, 4)} {p.datos.telefono.slice(4)}</a>
+      </section>
+      <section>
+        <h2 class="text-2xl">Historial</h2>
+        <ul class="mt-2 space-y-2">{historial.map((h) => <li><strong class="font-semibold">{h.cambio}</strong> <span class="block text-sm text-tinta">{fecha(h.fecha)}, {h.quien}</span></li>)}</ul>
+      </section>
+    </div>
+
+    <aside class="order-first space-y-6 rounded-[2rem] bg-lila-100 p-6 lg:sticky lg:top-6 lg:order-none">
+      {p.metodo === 'transferencia' && (
+        <section>
+          <h2 class="text-xl">Comprobante</h2>
+          {p.comprobante
+            ? <><p class="mt-1 text-tinta">Verifique el depósito en su banco antes de confirmar el pago.</p><a class="enlace inline-block py-2" href={`/admin/api/comprobantes/${p.referencia}/`} target="_blank">Ver {p.comprobante}</a></>
+            : <p class="mt-1 text-tinta">El cliente todavía no lo envía.</p>}
+        </section>
+      )}
+      {cambios.length > 0 && (
+        <section class="space-y-3">
+          <h2 class="text-xl">Siguiente paso</h2>
+          {cambios.map((c) => <button type="button" class:list={['w-full', ['cancelado', 'devuelto'].includes(c) ? 'min-h-11 font-semibold text-alerta underline underline-offset-4' : 'boton']} data-estado={c}>{accion[c]}</button>)}
+          {cambios.includes('cancelado') && <p class="text-sm text-tinta">Al cancelar, las unidades vuelven a estar disponibles.</p>}
+          {cambios.includes('devuelto') && <p class="text-sm text-tinta">En una devolución, ajuste las unidades en el producto si puede venderlo de nuevo.</p>}
+        </section>
+      )}
+      <form data-envio novalidate class="border-t-2 border-lila-300 pt-5 first:border-0 first:pt-0">
+        <h2 class="text-xl">Envío</h2>
+        <label class="mt-2 block"><span class="font-semibold">Costo en quetzales</span><input class="campo" name="envio" inputmode="decimal" value={p.envio === null ? '' : p.envio / 100} /></label>
+        {p.entrega === 'forza' && <label class="mt-3 block"><span class="font-semibold">Número de guía</span><input class="campo" name="guia" maxlength="60" value={p.guia ?? ''} /></label>}
+        <button class="boton boton-claro mt-4 w-full">Guardar envío</button>
+      </form>
+    </aside>
+  </div>
+</Panel>
+<script>import '@/scripts/admin-pedido';</script>

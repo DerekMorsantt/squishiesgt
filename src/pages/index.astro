@@ -4,12 +4,12 @@ import Gota from '@/components/Gota.astro';
 import Icono from '@/components/Icono.astro';
 import Nubes from '@/components/Nubes.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
-import { activos } from '@/data/catalogo';
+import { productosActivos } from '@fuente';
 import { envios } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
-const destacados = activos.filter((p) => p.destacado).slice(0, 8);
+const destacados = (await productosActivos()).filter((p) => p.destacado).slice(0, 8);
 ---
 <Base>
   <section class="cielo relative overflow-hidden pt-12 text-center text-white sm:pt-16">

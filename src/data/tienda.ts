@@ -10,9 +10,9 @@ export const tienda = {
   /**
    * true  = vista previa: los pedidos se guardan solo en el navegador,
    *         el sitio lo avisa y los buscadores no lo indexan.
-   * No cambiar a false hasta tener el servidor (fase de Cloudflare).
+   * Se apaga sola al compilar con servidor (npm run build:nube).
    */
-  vistaPrevia: true,
+  vistaPrevia: import.meta.env.PUBLIC_SERVIDOR !== '1',
 
   /** Con código de país y sin espacios. */
   whatsapp: '50254599422',

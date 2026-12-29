@@ -1,0 +1,74 @@
+---
+import Panel from './Panel.astro';
+import { principales, tipos } from '@/data/catalogo';
+import { todosLosProductos } from '@/servidor/fuente';
+
+const slug = Astro.params.slug ?? '';
+const p = slug ? (await todosLosProductos()).find((x) => x.slug === slug) : undefined;
+if (slug && !p) return new Response('No existe ese producto.', { status: 404 });
+const inicial = {
+  slug, portada: p?.portada ?? '', totales: p?.existenciasTotales ?? null,
+  variantes: p?.variantes ?? [{ id: '', nombre: '', precio: null, existencias: 0, fotos: [] }],
+};
+const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
+---
+<Panel titulo={p?.nombre ?? 'Producto nuevo'}>
+  <a href="/admin/productos/" class="enlace inline-block py-2">Volver a productos</a>
+  <h1 class="mt-2 text-4xl">{p?.nombre ?? 'Producto nuevo'}</h1>
+  <form class="mt-6 max-w-3xl space-y-10" novalidate data-producto={JSON.stringify(inicial)}>
+    <section class="grid gap-5 sm:grid-cols-[13rem_1fr]">
+      <div>
+        <p class="font-semibold" id="t-portada">Foto principal</p>
+        <label class="relative mt-1.5 grid aspect-square w-full max-w-56 place-items-center overflow-hidden rounded-3xl border-2 border-dashed border-noche/40 bg-lila-100 text-center font-semibold has-focus-visible:outline-3 has-focus-visible:outline-morado">
+          <span data-portada-texto>Tomar o elegir foto</span>
+          <img alt="" class="absolute inset-0 size-full object-cover" data-portada hidden />
+          <input type="file" accept="image/*" class="sr-only" aria-labelledby="t-portada" data-subir-portada />
+        </label>
+        <p class="mt-1 text-sm text-tinta">Toque la foto para cambiarla.</p>
+      </div>
+      <div class="space-y-4">
+        <label class="block"><span class="font-semibold">Nombre</span><input class="campo" name="nombre" maxlength="80" value={p?.nombre} /></label>
+        <label class="block"><span class="font-semibold">Descripción</span><textarea class="campo" name="descripcion" rows="3" maxlength="600">{p?.descripcion}</textarea></label>
+        <label class="block"><span class="font-semibold">Categoría</span>
+          <select class="campo" name="categoria"><option value="">Seleccione una opción</option>{principales.map((c) => <option value={c.slug} selected={p?.categoria === c.slug}>{c.nombre}</option>)}</select>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-2xl">Precio y unidades</h2>
+      <p class="mt-1 text-tinta">Si el producto viene en varios colores, agregue uno por cada color.</p>
+      <div class="mt-4 space-y-4" data-variantes></div>
+      <button type="button" class="boton boton-claro mt-4" data-agregar-color>Agregar color</button>
+      <div class="mt-5" data-compartir hidden>
+        <label class={casilla}><input type="checkbox" class="size-5 accent-morado" data-compartidas /> Los colores comparten un solo total de unidades</label>
+        <label class="mt-2 block max-w-48" data-total hidden><span class="font-semibold">Total de unidades</span><input class="campo" inputmode="numeric" name="totales" /></label>
+      </div>
+    </section>
+
+    <fieldset>
+      <legend class="font-titulo text-2xl font-semibold">Tipo</legend>
+      <div class="mt-2 flex flex-wrap gap-x-6">
+        {tipos.map((t) => <label class={casilla}><input type="checkbox" name="tipos" value={t.slug} checked={p?.tipos.includes(t.slug)} class="size-5 accent-morado" /> {t.nombre}</label>)}
+      </div>
+    </fieldset>
+
+    <section class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+      <label class="block"><span class="font-semibold">Edad (opcional)</span><input class="campo" name="edad" maxlength="20" placeholder="3+" value={p?.edad} /></label>
+      <label class="block"><span class="font-semibold">Advertencia del empaque (opcional)</span><input class="campo" name="aviso" maxlength="300" value={p?.aviso} /></label>
+    </section>
+
+    <fieldset>
+      <legend class="font-titulo text-2xl font-semibold">En la tienda</legend>
+      <label class={casilla}><input type="checkbox" name="activo" checked={p?.activo ?? true} class="size-5 accent-morado" /> Mostrar a los clientes</label>
+      <label class={casilla}><input type="checkbox" name="destacado" checked={p?.destacado ?? true} class="size-5 accent-morado" /> Destacar en la portada</label>
+      <label class={casilla}><input type="checkbox" name="nuevo" checked={p?.nuevo ?? true} class="size-5 accent-morado" /> Marcar como nuevo</label>
+    </fieldset>
+
+    <div>
+      <p class="error mb-3 text-base!" role="alert" data-error hidden></p>
+      <button class="boton min-h-14 px-10 text-xl" data-guardar>Guardar producto</button>
+    </div>
+  </form>
+</Panel>
+<script>import '@/scripts/admin-producto';</script>

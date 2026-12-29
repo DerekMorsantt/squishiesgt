@@ -1,0 +1,40 @@
+---
+import Panel from './Panel.astro';
+import { listaPedidos } from '@/servidor/pedidos';
+import { precio } from '@/shared/dinero';
+import { nombreEntrega, nombreEstado } from '@/shared/reglas';
+import type { EstadoPedido } from '@/shared/tipos';
+
+const terminados: EstadoPedido[] = ['entregado', 'cancelado', 'devuelto'];
+const vistas = [
+  { clave: '', texto: 'Por atender', pasa: (e: EstadoPedido) => !terminados.includes(e) },
+  { clave: 'terminados', texto: 'Terminados', pasa: (e: EstadoPedido) => terminados.includes(e) },
+];
+const vista = vistas.find((v) => v.clave === Astro.url.searchParams.get('ver')) ?? vistas[0]!;
+const todos = await listaPedidos();
+const pedidos = todos.filter((p) => vista.pasa(p.estado));
+const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+---
+<Panel titulo="Pedidos">
+  <h1 class="text-4xl">Pedidos</h1>
+  <nav class="mt-5 flex gap-2" aria-label="Filtrar pedidos">
+    {vistas.map((v) => <a class="ficha" href={v.clave ? `/admin/?ver=${v.clave}` : '/admin/'} aria-current={v === vista ? 'page' : undefined}>{v.texto} ({todos.filter((p) => v.pasa(p.estado)).length})</a>)}
+  </nav>
+  {pedidos.length === 0 && <p class="mt-10 text-lg text-tinta">No hay pedidos en esta lista.</p>}
+  <ul class="mt-6 divide-y-2 divide-lila-200 border-y-2 border-lila-200">
+    {pedidos.map((p) => (
+      <li class="relative grid gap-x-6 gap-y-1 py-4 hover:bg-lila-100 sm:grid-cols-[8rem_1fr_auto] sm:items-center sm:px-3">
+        <a href={`/admin/pedidos/${p.referencia}/`} class="font-titulo text-lg font-semibold after:absolute after:inset-0">{p.referencia}</a>
+        <div>
+          <p class="font-semibold">{p.datos.nombre} <span class="font-normal text-tinta">{fecha(p.creado)}</span></p>
+          <p class="text-tinta">{p.lineas.map((l) => `${l.cantidad} × ${[l.nombre, l.variante].filter(Boolean).join(', ')}`).join('; ')}</p>
+          <p class="text-tinta">{nombreEntrega[p.entrega]}, {p.datos.municipio}</p>
+        </div>
+        <div class="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+          <strong class="font-titulo text-xl">{precio(p.total)}{p.porConfirmar && <span class="text-sm font-normal"> + envío</span>}</strong>
+          <span class="rounded-full bg-lila-200 px-3 py-0.5 text-sm font-semibold">{p.comprobante && p.estado === 'pago-pendiente' ? 'Comprobante por verificar' : nombreEstado[p.estado]}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Panel>

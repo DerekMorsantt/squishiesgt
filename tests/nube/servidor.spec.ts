@@ -1,0 +1,231 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { generateKeyPair, importPKCS8, SignJWT } from 'jose';
+
+const origen = 'http://localhost:4330';
+const llave = () => importPKCS8(readFileSync('tests/nube/.local/llave.pem', 'utf8'), 'RS256');
+interface Firma { correo?: string; aud?: string; emisor?: string; vence?: string; ajena?: boolean }
+async function firmar({ correo = 'admin@example.com', aud = 'panel-de-pruebas', emisor = 'pruebas', vence = '1h', ajena }: Firma = {}) {
+  return new SignJWT({ email: correo }).setProtectedHeader({ alg: 'RS256', kid: 'pruebas' }).setIssuedAt(Date.now() / 1000 - 7200 | 0)
+    .setIssuer(`https://${emisor}.cloudflareaccess.com`).setAudience(aud).setExpirationTime(vence)
+    .sign(ajena ? (await generateKeyPair('RS256')).privateKey : await llave());
+}
+const comoAdmin = async () => ({ Origin: origen, 'Cf-Access-Jwt-Assertion': await firmar() });
+
+interface Articulo { id: string; precio: number; existencias: number; slug: string }
+const articulo = async (r: APIRequestContext, id: string) => ((await (await r.get('catalogo.json')).json()) as Articulo[]).find((a) => a.id === id);
+const datos = { nombre: 'Ana López', telefono: '55551234', correo: '', nit: '', departamento: 'Guatemala', municipio: 'Guatemala', zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro' };
+let ip = 0;
+const pedir = (r: APIRequestContext, cambios: Record<string, unknown> = {}) => r.post('api/pedidos/', {
+  headers: { Origin: origen, 'CF-Connecting-IP': `203.0.113.${++ip}` },
+  data: { claveUnica: randomUUID(), metodo: 'contra-entrega', datos, lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 1 }], totalVisto: 2500 + 3000, ...cambios },
+});
+
+test.describe('acceso al panel', () => {
+  const casos: [string, Firma | null][] = [
+    ['sin identificarse', null], ['correo no autorizado', { correo: 'otra@example.com' }], ['firma de otra aplicación', { aud: 'otra' }],
+    ['firma de otro equipo', { emisor: 'otro' }], ['firma vencida', { vence: '-1m' }], ['firma falsificada', { ajena: true }],
+  ];
+  for (const [nombre, firma] of casos) {
+    test(`rechaza: ${nombre}`, async ({ request }) => {
+      const headers: Record<string, string> = { Origin: origen, ...(firma ? { 'Cf-Access-Jwt-Assertion': await firmar(firma) } : {}) };
+      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
+        expect((await request.get(ruta, { headers })).status(), ruta).toBe(403);
+      }
+      for (const ruta of ['admin/api/productos/', 'admin/api/fotos/', 'admin/api/pedidos/SQ-AAAAAA/']) {
+        expect((await request.post(ruta, { headers, data: {} })).status(), ruta).toBe(403);
+      }
+    });
+  }
+  test('rechaza cambios enviados desde otra página', async ({ request }) => {
+    const headers = { ...(await comoAdmin()), Origin: 'https://otra.example' };
+    expect((await request.patch('admin/api/productos/', { headers, data: { slug: 'vaca-pinch-toy', activo: false } })).status()).toBe(403);
+    expect((await request.post('api/pedidos/', { headers: { Origin: 'https://otra.example' }, data: {} })).status()).toBe(403);
+  });
+});
+
+test.describe('pedidos', () => {
+  test('descuenta existencias una sola vez aunque se repita el envío', async ({ request }) => {
+    const antes = (await articulo(request, 'barra-de-chocolate-squishy'))!.existencias;
+    const claveUnica = randomUUID();
+    const [a, b] = await Promise.all([pedir(request, { claveUnica }), pedir(request, { claveUnica })]);
+    expect((await a.json()).pedido.referencia).toBe((await b.json()).pedido.referencia);
+    expect((await articulo(request, 'barra-de-chocolate-squishy'))!.existencias).toBe(antes - 1);
+  });
+
+  test('no acepta precios, cantidades ni datos alterados', async ({ request }) => {
+    expect((await pedir(request, { totalVisto: 100 })).status()).toBe(409);
+    expect((await pedir(request, { lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: 999 }], totalVisto: 999 * 2500 + 3000 })).status()).toBe(409);
+    expect((await pedir(request, { lineas: [{ id: 'barra-de-chocolate-squishy', cantidad: -1 }], totalVisto: 500 })).status()).toBeGreaterThanOrEqual(400);
+    expect((await pedir(request, { lineas: [] , totalVisto: 3000 })).status()).toBe(400);
+    expect((await pedir(request, { metodo: 'gratis' })).status()).toBe(400);
+    expect((await pedir(request, { datos: { ...datos, telefono: '1' } })).status()).toBe(400);
+  });
+
+  test('dos clientes no pueden comprar la misma última unidad', async ({ request }) => {
+    const compra = { lineas: [{ id: 'cerezas-squishy', cantidad: 2 }], totalVisto: 10_000 + 3000 }; // hay 3
+    const estados = (await Promise.all([pedir(request, compra), pedir(request, compra)])).map((r) => r.status()).sort();
+    expect(estados).toEqual([201, 409]);
+    expect((await articulo(request, 'cerezas-squishy'))!.existencias).toBe(1);
+  });
+
+  test('los colores comparten el total y cancelar lo devuelve una vez', async ({ request }) => {
+    const r = await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }, { id: 'oso-gummy-bear-celeste', cantidad: 1 }], totalVisto: 7500 + 3000 });
+    const { pedido } = await r.json();
+    expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(2);
+    const headers = await comoAdmin();
+    const cancelar = () => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'cancelado' } });
+    await Promise.all([cancelar(), cancelar()]);
+    expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(5);
+  });
+
+  test('solo se consulta con la clave, y el comprobante no confirma el pago', async ({ request }) => {
+    const { pedido } = await (await pedir(request, { metodo: 'transferencia' })).json();
+    const ruta = `api/pedidos/${pedido.referencia}/`;
+    expect((await request.get(ruta)).status()).toBe(404);
+    expect((await request.get(ruta, { headers: { 'X-Clave': randomUUID() } })).status()).toBe(404);
+    const headers = { Origin: origen, 'X-Clave': pedido.claveUnica, 'Content-Type': 'application/octet-stream' };
+    expect((await request.post(`${ruta}comprobante/`, { headers: { ...headers, 'X-Clave': 'x' }, data: Buffer.from('%PDF-1.4') })).status()).toBe(404);
+    expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('<script>') })).status()).toBe(400);
+    expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4 prueba') })).status()).toBe(200);
+    expect((await (await request.get(ruta, { headers })).json()).pedido.estado).toBe('pago-pendiente');
+
+    const admin = await comoAdmin();
+    const archivo = await request.get(`admin/api/comprobantes/${pedido.referencia}/`, { headers: admin });
+    expect(await archivo.text()).toBe('%PDF-1.4 prueba');
+    const cambiar = (estado: string) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers: admin, data: { estado } });
+    expect((await cambiar('entregado')).status()).toBe(409);
+    expect((await cambiar('pago-confirmado')).status()).toBe(200);
+  });
+
+  test('con Forza no se confirma el pago hasta indicar el envío', async ({ request }) => {
+    const { pedido } = await (await pedir(request, { metodo: 'transferencia', totalVisto: 2500, datos: { ...datos, departamento: 'Sacatepéquez', municipio: 'Antigua Guatemala', zona: '' } })).json();
+    const headers = await comoAdmin();
+    const enviar = (data: unknown) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data });
+    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(409);
+    expect((await enviar({ envio: -5 })).status()).toBe(400);
+    expect((await enviar({ envio: 4000, guia: 'GT-1' })).status()).toBe(200);
+    expect((await enviar({ estado: 'pago-confirmado' })).status()).toBe(200);
+    const visto = (await (await request.get(`api/pedidos/${pedido.referencia}/`, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido;
+    expect(visto).toMatchObject({ total: 6500, porConfirmar: false, guia: 'GT-1' });
+  });
+
+  test('limita los intentos repetidos', async ({ request }) => {
+    const estados: number[] = [];
+    for (let i = 0; i < 14; i++) estados.push((await request.post('api/pedidos/', { headers: { Origin: origen, 'CF-Connecting-IP': '198.51.100.7' }, data: {} })).status());
+    expect(estados).toContain(429);
+  });
+});
+
+test.describe('panel en el celular', () => {
+  const vigilar = (page: Page) => {
+    const errores: string[] = [];
+    page.on('pageerror', (e) => errores.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+    return errores;
+  };
+
+  test('subir un producto con foto, venderlo, editarlo y ocultarlo', async ({ page, browser }) => {
+    const errores = vigilar(page);
+    // Solo el administrador lleva la identificación; el cliente entra sin nada.
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+    await page.goto('admin/productos/');
+    await page.getByRole('link', { name: 'Agregar producto' }).click();
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Escriba el nombre del producto.');
+    expect(errores.splice(0)).toHaveLength(1); // el 400 esperado
+
+    await page.getByLabel('Nombre').fill('Pan Tostado');
+    await page.getByLabel('Descripción').fill('Pan suave con carita.');
+    await page.getByLabel('Categoría').selectOption('comida');
+    await page.locator('[data-subir-portada]').setInputFiles('public/brand/personaje.webp');
+    await expect(page.locator('[data-portada]')).toHaveAttribute('src', /^\/fotos\/.+-m\.jpg$/);
+    await page.getByLabel('Precio en quetzales').fill('45.50');
+    await page.getByLabel('Unidades', { exact: true }).fill('4');
+    await page.getByLabel('Jumbos').check();
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('status')).toContainText('Producto guardado');
+
+    const contexto = await browser.newContext({ baseURL: origen });
+    const cliente = await contexto.newPage();
+    const erroresCliente = vigilar(cliente);
+    await cliente.goto('/producto/pan-tostado/');
+    await expect(cliente.getByText('Q45.50').first()).toBeVisible();
+    const foto = cliente.locator('main img[src^="/fotos/"]').first();
+    await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await cliente.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+    await cliente.goto('/checkout/');
+    await cliente.getByLabel('Nombre completo').fill('Ana López');
+    await cliente.getByLabel('Teléfono').fill('5555 1234');
+    await cliente.getByLabel('Departamento').selectOption('Guatemala');
+    await cliente.getByLabel('Municipio').selectOption('Guatemala');
+    await cliente.getByLabel('Zona').selectOption('10');
+    await cliente.getByLabel('Dirección completa').fill('5a avenida 10-20');
+    await cliente.getByLabel('Referencias para encontrarla').fill('Portón negro');
+    await cliente.getByRole('button', { name: /revisar/i }).click();
+    await cliente.getByRole('button', { name: /confirmar/i }).click();
+    await expect(cliente).toHaveURL(/\/pedido\/\?ref=SQ-/);
+    await expect(cliente.getByRole('heading', { name: 'Recibimos su pedido' })).toBeVisible();
+    await expect(cliente.getByText('vista previa', { exact: false })).toHaveCount(0);
+    const referencia = new URL(cliente.url()).searchParams.get('ref')!;
+
+    await page.goto('admin/');
+    await page.getByRole('link', { name: referencia }).click();
+    await page.getByRole('button', { name: 'Preparar pedido' }).click();
+    await expect(page.getByRole('button', { name: 'Marcar como enviado' })).toBeVisible();
+    await cliente.reload();
+    await expect(cliente.locator('[data-pasos] [aria-current]')).toContainText(/prepara/i);
+
+    await page.goto('admin/productos/pan-tostado/');
+    await expect(page.getByLabel('Unidades', { exact: true })).toHaveValue('3');
+    await page.getByRole('button', { name: 'Agregar color' }).click();
+    await page.getByLabel('Color').nth(0).fill('Dorado');
+    await page.getByLabel('Color').nth(1).fill('Café');
+    await page.getByLabel('Unidades', { exact: true }).nth(1).fill('0');
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('status')).toBeVisible();
+    await cliente.goto('/producto/pan-tostado/');
+    await expect(cliente.getByText('Café', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Ocultar Pan Tostado' }).click();
+    await expect(page.getByRole('button', { name: 'Mostrar Pan Tostado' })).toBeVisible();
+    expect((await cliente.goto('/producto/pan-tostado/'))!.status()).toBe(404);
+    expect(errores).toEqual([]);
+    expect(erroresCliente.filter((e) => !e.includes('404'))).toEqual([]);
+    await contexto.close();
+  });
+
+  test('una venta hecha mientras se edita no se pierde', async ({ request }) => {
+    const headers = await comoAdmin();
+    const a = (await articulo(request, 'barra-de-chocolate-squishy'))!;
+    await pedir(request);
+    const r = await request.post('admin/api/productos/', { headers, data: {
+      slug: 'barra-de-chocolate-squishy', nombre: 'Barra de Chocolate Squishy', descripcion: 'Suave.', categoria: 'comida', tipos: ['espuma'], portada: 'productos/chocolate.webp',
+      activo: true, destacado: true, nuevo: false, totales: null, totalesAntes: null,
+      variantes: [{ id: a.id, nombre: '', precio: 2500, existencias: a.existencias + 10, existenciasAntes: a.existencias, fotos: ['productos/chocolate.webp'] }],
+    } });
+    expect(r.status()).toBe(200);
+    expect((await articulo(request, a.id))!.existencias).toBe(a.existencias + 10 - 1);
+  });
+
+  test('separar un total compartido después de una venta', async ({ request }) => {
+    await pedir(request, { lineas: [{ id: 'oso-gummy-bear-rosa', cantidad: 2 }], totalVisto: 5000 + 3000 });
+    const color = (id: string, nombre: string, existencias: number) => ({ id: `oso-gummy-bear-${id}`, nombre, precio: 2500, existencias, existenciasAntes: 3, fotos: [`productos/oso-gummy-${id}.webp`] });
+    const base = { slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', descripcion: 'Oso.', categoria: 'animales', tipos: ['needoh'], portada: 'productos/oso-gummy.webp', activo: true, destacado: true };
+    const headers = await comoAdmin();
+    const r = await request.post('admin/api/productos/', { headers, data: { ...base, totales: null, totalesAntes: 3, variantes: [color('rosa', 'Rosa', 1), color('celeste', 'Celeste', 2), color('amarillo', 'Amarillo', 0)] } });
+    expect(r.status()).toBe(200);
+    expect((await articulo(request, 'oso-gummy-bear-rosa'))!.existencias).toBe(1);
+    expect((await articulo(request, 'oso-gummy-bear-celeste'))!.existencias).toBe(2);
+    expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(0);
+  });
+
+  for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/oso-gummy-bear/']) {
+    test(`no se desborda: ${ruta}`, async ({ page }) => {
+      await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+      await page.goto(ruta);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+  }
+});

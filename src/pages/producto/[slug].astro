@@ -3,16 +3,19 @@ import Base from '@/layouts/Base.astro';
 import Marca from '@/components/Marca.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { imagenes, miniatura } from '@/data/articulos';
-import { abarca, activos, principales, tipos } from '@/data/catalogo';
+import { productosActivos } from '@fuente';
+import { abarca, principales, tipos } from '@/data/catalogo';
 import { maximoPorArticulo, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 import type { Producto } from '@/shared/tipos';
 
-export const getStaticPaths = () => activos.map((p) => ({ params: { slug: p.slug }, props: { producto: p } }));
-interface Props { producto: Producto }
-const { producto: p } = Astro.props;
+export const getStaticPaths = async () => (await productosActivos()).map((p) => ({ params: { slug: p.slug }, props: { producto: p } }));
+interface Props { producto?: Producto }
+const activos = await productosActivos();
+const p = Astro.props.producto ?? activos.find((x) => x.slug === Astro.params.slug);
+if (!p) return Astro.rewrite('/404/');
 const inicial = p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0];
 const superior = principales.find((c) => abarca(c.slug).includes(p.categoria));
 const familia = superior ? abarca(superior.slug) : [];

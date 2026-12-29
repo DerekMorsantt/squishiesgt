@@ -4,13 +4,15 @@ import { nombreEntrega, nombreEstado } from '@/shared/reglas';
 import type { EstadoPedido, Pedido } from '@/shared/tipos';
 import { direccionCompleta, enlaceWhatsApp, mensajePedido } from '@/shared/whatsapp';
 import { $, h } from './dom';
-import { anotarComprobante, buscar } from './pedidos';
+import { buscar, enviarComprobante } from './pedidos';
 
 const raiz = $('[data-pedido]');
-const pedido = buscar(new URLSearchParams(location.search).get('ref') ?? '');
-$('[data-no-existe]', raiz).hidden = !!pedido;
-$('[data-existe]', raiz).hidden = !pedido;
-if (pedido) pintar(pedido);
+const consulta = new URLSearchParams(location.search);
+void buscar(consulta.get('ref') ?? '', consulta.get('clave') ?? '').catch(() => undefined).then((pedido) => {
+  $('[data-no-existe]', raiz).hidden = !!pedido;
+  $('[data-existe]', raiz).hidden = !pedido;
+  if (pedido) pintar(pedido);
+});
 
 function pintar(p: Pedido): void {
   const poner = (clave: string, texto: string) => {
@@ -23,13 +25,15 @@ function pintar(p: Pedido): void {
   poner('envio', precio(p.envio));
   poner('entrega', nombreEntrega[p.entrega]);
   poner('direccion', direccionCompleta(p));
-  $(`[data-${p.metodo}]`, raiz).hidden = false;
+  $(`[data-${p.metodo}]`, raiz).hidden = !['recibido', 'pago-pendiente', 'preparando'].includes(p.estado) || (p.metodo === 'transferencia' && p.estado !== 'pago-pendiente');
   $<HTMLAnchorElement>('[data-enviar-pedido]', raiz).href = enlaceWhatsApp(mensajePedido(p));
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-por-confirmar]')) el.hidden = !p.porConfirmar;
   for (const el of raiz.querySelectorAll<HTMLElement>('[data-confirmado]')) el.hidden = p.porConfirmar;
 
   const inicio: EstadoPedido[] = p.metodo === 'transferencia' ? ['pago-pendiente', 'pago-confirmado'] : ['recibido'];
   const camino: EstadoPedido[] = [...inicio, 'preparando', 'enviado', 'en-transito', 'entregado'];
+  if (!camino.includes(p.estado)) camino.splice(1, Infinity, p.estado); // cancelado o devuelto
+  $('[data-guia]', raiz).textContent = p.guia ? `Número de guía: ${p.guia}` : '';
   const aqui = camino.indexOf(p.estado);
   $('[data-pasos]', raiz).replaceChildren(...camino.map((e, i) =>
     h('li', { class: 'flex items-center gap-3 py-1.5', ...(i === aqui ? { 'aria-current': 'step' } : {}) },
@@ -52,7 +56,8 @@ function pintar(p: Pedido): void {
     const falla = archivo.size > maximoComprobante ? 'El archivo pesa más de 5 MB. Puede enviar una captura de pantalla.'
       : tipoComprobante(new Uint8Array(await archivo.slice(0, 16).arrayBuffer())) ? '' : 'Ese archivo no es una imagen ni un PDF válido.';
     if (falla) { estado.textContent = falla; entrada.value = ''; return; }
-    anotarComprobante(p.referencia, archivo.name);
-    recibido(archivo.name);
+    estado.textContent = 'Enviando…';
+    const error = await enviarComprobante(p, archivo).catch(() => 'No pudimos enviarlo. Revise su conexión e intente de nuevo.');
+    if (error) { estado.textContent = error; entrada.value = ''; } else recibido(archivo.name);
   });
 }

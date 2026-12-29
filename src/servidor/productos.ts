@@ -1,0 +1,43 @@
+import { env } from 'cloudflare:workers';
+import { aSlug, type ProductoEditado } from '@/shared/producto';
+
+/** Guarda un producto. `slug` vacío = nuevo. Devuelve su slug, o null si no existe. */
+export async function guardarProducto(slug: string, p: ProductoEditado): Promise<string | null> {
+  const db = env.DB;
+  const existe = (s: string) => db.prepare('SELECT 1 FROM productos WHERE slug = ?').bind(s).first();
+  const nuevo = !slug;
+  if (nuevo) {
+    const base = aSlug(p.nombre);
+    slug = base === 'nuevo' ? 'nuevo-producto' : base;
+    for (let i = 2; await existe(slug); i++) slug = `${base}-${i}`;
+  } else if (!(await existe(slug))) return null;
+
+  const actuales = new Set((await db.prepare('SELECT id FROM variantes WHERE producto = ?').bind(slug).all<{ id: string }>()).results.map((v) => v.id));
+  const usados = new Set(actuales);
+  const variantes = p.variantes.map((v) => {
+    if (actuales.has(v.id)) return { ...v, nueva: false };
+    const base = [slug, aSlug(v.nombre)].filter(Boolean).join('-');
+    let id = base;
+    for (let i = 2; usados.has(id); i++) id = `${base}-${i}`;
+    usados.add(id);
+    return { ...v, id, nueva: true };
+  });
+  const quedan = new Set(variantes.map((v) => v.id));
+  const comunes = [p.nombre, p.descripcion, p.categoria, JSON.stringify(p.tipos), p.edad, p.aviso, p.portada, +p.destacado, +p.nuevo, +p.activo];
+
+  // Al dejar de compartir el total, cada color empieza con lo que se escribió.
+  const separar = p.totales === null && p.totalesAntes !== null;
+
+  await db.batch([
+    nuevo
+      ? db.prepare('INSERT INTO productos (nombre, descripcion, categoria, tipos, edad, aviso, portada, destacado, nuevo, activo, existencias_totales, slug) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(...comunes, p.totales, slug)
+      // Las unidades se guardan como diferencia, para no borrar una venta hecha mientras se editaba.
+      : db.prepare(`UPDATE productos SET nombre=?, descripcion=?, categoria=?, tipos=?, edad=?, aviso=?, portada=?, destacado=?, nuevo=?, activo=?,
+          existencias_totales = CASE WHEN ?11 IS NULL THEN NULL WHEN existencias_totales IS NULL OR ?12 IS NULL THEN ?11 ELSE MAX(0, existencias_totales + ?11 - ?12) END WHERE slug = ?13`).bind(...comunes, p.totales, p.totalesAntes, slug),
+    ...[...actuales].filter((id) => !quedan.has(id)).map((id) => db.prepare('DELETE FROM variantes WHERE id = ?').bind(id)),
+    ...variantes.map((v, orden) => (v.nueva
+      ? db.prepare('INSERT INTO variantes (nombre, precio, fotos, orden, existencias, id, producto) VALUES (?,?,?,?,?,?,?)').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, v.existencias, v.id, slug)
+      : db.prepare('UPDATE variantes SET nombre=?, precio=?, fotos=?, orden=?, existencias = CASE WHEN ? THEN ? ELSE MAX(0, existencias + ? - ?) END WHERE id = ? AND producto = ?').bind(v.nombre, v.precio, JSON.stringify(v.fotos), orden, +separar, v.existencias, v.existencias, v.existenciasAntes, v.id, slug))),
+  ]);
+  return slug;
+}

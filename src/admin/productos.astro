@@ -1,0 +1,35 @@
+---
+import Panel from './Panel.astro';
+import { miniatura } from '@/data/articulos';
+import { todosLosProductos } from '@/servidor/fuente';
+import { precio } from '@/shared/dinero';
+const productos = await todosLosProductos();
+const guardado = Astro.url.searchParams.has('guardado');
+---
+<Panel titulo="Productos">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-4xl">Productos</h1>
+    <a href="/admin/productos/nuevo/" class="boton">Agregar producto</a>
+  </div>
+  {guardado && <p class="mt-5 rounded-2xl bg-lima/40 p-4 font-semibold" role="status">Producto guardado. Ya está actualizado en la tienda.</p>}
+  <p class="error" role="alert" data-error hidden></p>
+  <ul class="mt-6 divide-y-2 divide-lila-200 border-y-2 border-lila-200">
+    {productos.map((p) => {
+      const unidades = p.existenciasTotales ?? p.variantes.reduce((t, v) => t + v.existencias, 0);
+      return (
+        <li class="grid grid-cols-[4.5rem_1fr] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[4.5rem_1fr_auto]">
+          <img src={`/${miniatura(p.portada)}`} alt="" width="72" height="72" loading="lazy" class:list={['size-18 rounded-2xl object-cover', !p.activo && 'opacity-45']} />
+          <div class="min-w-0">
+            <a href={`/admin/productos/${p.slug}/`} class="font-titulo text-xl font-medium hover:underline">{p.nombre}</a>
+            <p class="text-tinta">{precio(Math.min(...p.variantes.map((v) => v.precio ?? 0)))}, {unidades === 0 ? <strong class="text-alerta">agotado</strong> : unidades === 1 ? '1 unidad' : `${unidades} unidades`}{!p.activo && ', oculto en la tienda'}</p>
+          </div>
+          <div class="col-start-2 flex items-center gap-4 sm:col-start-3">
+          <button type="button" class="order-last min-h-11 px-2 sm:order-none font-semibold underline underline-offset-4" data-mostrar={p.slug} data-activo={p.activo ? '1' : ''} aria-label={`${p.activo ? 'Ocultar' : 'Mostrar'} ${p.nombre}`}>{p.activo ? 'Ocultar' : 'Mostrar'}</button>
+          <a href={`/admin/productos/${p.slug}/`} class="boton boton-claro min-h-11! px-5!" aria-label={`Editar ${p.nombre}`}>Editar</a>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</Panel>
+<script>import '@/scripts/admin-productos';</script>

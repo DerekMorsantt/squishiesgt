@@ -1,0 +1,32 @@
+import { env } from 'cloudflare:workers';
+import type { Producto, Variante } from '@/shared/tipos';
+
+interface FilaProducto {
+  slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;
+  portada: string; destacado: number; nuevo: number; activo: number; existencias_totales: number | null;
+}
+interface FilaVariante { id: string; producto: string; nombre: string; precio: number | null; existencias: number; fotos: string }
+
+export async function todosLosProductos(): Promise<Producto[]> {
+  const [p, v] = await env.DB.batch([
+    env.DB.prepare('SELECT * FROM productos ORDER BY creado DESC, rowid'),
+    env.DB.prepare('SELECT * FROM variantes ORDER BY producto, orden'),
+  ]);
+  const porProducto = Map.groupBy((v?.results ?? []) as FilaVariante[], (x) => x.producto);
+  return ((p?.results ?? []) as FilaProducto[]).flatMap((f) => {
+    const totales = f.existencias_totales;
+    const variantes = (porProducto.get(f.slug) ?? []).map((x): Variante => ({
+      id: x.id, nombre: x.nombre, precio: x.precio, existencias: totales ?? x.existencias, fotos: JSON.parse(x.fotos),
+    }));
+    const [primera, ...resto] = variantes;
+    if (!primera) return [];
+    return [{
+      slug: f.slug, nombre: f.nombre, descripcion: f.descripcion, categoria: f.categoria, tipos: JSON.parse(f.tipos),
+      edad: f.edad, aviso: f.aviso, portada: f.portada, destacado: !!f.destacado, nuevo: !!f.nuevo, activo: !!f.activo,
+      ...(totales === null ? {} : { existenciasTotales: totales }),
+      variantes: [primera, ...resto] as [Variante, ...Variante[]],
+    }];
+  });
+}
+
+export const productosActivos = async () => (await todosLosProductos()).filter((p) => p.activo);

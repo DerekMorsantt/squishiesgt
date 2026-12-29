@@ -28,7 +28,9 @@ export const fijar = (id: string, cantidad: number) =>
 
 let pendiente: Promise<Map<string, Articulo>> | undefined;
 
-export function catalogo(): Promise<Map<string, Articulo>> {
+/** `nuevo` vuelve a pedir precios y existencias. */
+export function catalogo(nuevo = false): Promise<Map<string, Articulo>> {
+  if (nuevo) pendiente = undefined;
   pendiente ??= fetch(ruta('/catalogo.json'))
     .then((r) => { if (!r.ok) throw new Error('catálogo'); return r.json() as Promise<Articulo[]>; })
     .then((lista) => new Map(lista.map((a) => [a.id, a])))

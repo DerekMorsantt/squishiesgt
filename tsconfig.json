@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"],
-  "compilerOptions": { "noUncheckedIndexedAccess": true, "paths": { "@/*": ["./src/*"] } }
+  "exclude": ["dist", "dist-nube", ".cloudflare"],
+  "compilerOptions": { "noUncheckedIndexedAccess": true, "paths": { "@/*": ["./src/*"], "@fuente": ["./src/data/fuente.ts"] } }
 }

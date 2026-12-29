@@ -121,9 +121,10 @@ confirmar.addEventListener('click', () => {
     .then((r) => {
       if (r.ok) {
         guardar([]);
-        location.assign(ruta(`/pedido/?ref=${encodeURIComponent(r.pedido.referencia)}`));
+        location.assign(ruta(`/pedido/?ref=${encodeURIComponent(r.pedido.referencia)}&clave=${r.pedido.claveUnica}`));
       } else {
         avisar(r.mensaje);
+        void catalogo(true).then((c) => { articulos = c; pintar(); }).catch(() => {});
         confirmar.disabled = false;
         mostrar('datos');
       }

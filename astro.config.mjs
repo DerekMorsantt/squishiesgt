@@ -1,16 +1,56 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { fileURLToPath } from 'node:url';
+import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'astro/config';
 
-// En GitHub Pages el sitio vive en una subcarpeta (/squishiesgt).
-// El flujo de publicación define BASE_PATH; en un dominio propio queda en "/".
+/**
+ * Dos formas de compilar el mismo sitio:
+ * - normal: páginas fijas para GitHub Pages, sin panel ni servidor.
+ * - DESTINO=cloudflare: con servidor, base de datos y panel en /admin.
+ */
+const nube = process.env.DESTINO === 'cloudflare';
+process.env.PUBLIC_SERVIDOR = nube ? '1' : '';
+const local = (/** @type {string} */ camino) => fileURLToPath(new URL(camino, import.meta.url));
+
+/** @type {import('astro').AstroIntegration} */
+const servidor = {
+  name: 'squishiesgt:servidor',
+  hooks: {
+    'astro:config:setup': ({ injectRoute, addMiddleware }) => {
+      addMiddleware({ order: 'pre', entrypoint: local('./src/servidor/middleware.ts') });
+      const rutas = {
+        '/api/pedidos': 'api/pedidos.ts',
+        '/api/pedidos/[ref]': 'api/pedido.ts',
+        '/api/pedidos/[ref]/comprobante': 'api/comprobante.ts',
+        '/fotos/[nombre].jpg': 'api/foto.ts',
+        '/admin': 'admin/pedidos.astro',
+        '/admin/pedidos/[ref]': 'admin/pedido.astro',
+        '/admin/productos': 'admin/productos.astro',
+        '/admin/productos/nuevo': 'admin/producto.astro',
+        '/admin/productos/[slug]': 'admin/producto.astro',
+        '/admin/api/fotos': 'admin/api/fotos.ts',
+        '/admin/api/productos': 'admin/api/productos.ts',
+        '/admin/api/pedidos/[ref]': 'admin/api/pedido.ts',
+        '/admin/api/comprobantes/[ref]': 'admin/api/comprobante.ts',
+      };
+      for (const [pattern, archivo] of Object.entries(rutas)) {
+        injectRoute({ pattern, entrypoint: local(`./src/${archivo}`), prerender: false });
+      }
+    },
+  },
+};
+
 export default defineConfig({
   site: process.env.SITE_URL || 'https://derekmorsantt.github.io',
-  base: process.env.BASE_PATH || '/',
+  // En GitHub Pages el sitio vive en una subcarpeta (/squishiesgt).
+  base: nube ? '/' : process.env.BASE_PATH || '/',
   trailingSlash: 'always',
   security: { csp: true },
+  ...(nube ? { output: 'server', outDir: './dist-nube', session: false, adapter: cloudflare({ imageService: 'passthrough' }), integrations: [servidor] } : {}),
   vite: {
     plugins: [/** @type {any} */ (tailwindcss())],
+    resolve: { alias: nube ? { '@fuente': local('./src/servidor/fuente.ts') } : {} },
     build: { assetsInlineLimit: 0 },
   },
 });
