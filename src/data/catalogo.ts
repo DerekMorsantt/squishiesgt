@@ -194,6 +194,17 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'osito-brillante', nombre: 'Osito Brillante Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/osito-brillante.webp', edad: '', aviso: '',
+    descripcion: 'Osito transparente lleno de brillos de colores, para apretar y soltar.',
+    variantes: [
+      variante('osito-brillante-morado', 'Morado', 25, 3, 'productos/osito-brillante-morado.webp', 'productos/osito-brillante.webp'),
+      variante('osito-brillante-celeste', 'Celeste', 25, 3, 'productos/osito-brillante-celeste.webp', 'productos/osito-brillante.webp'),
+      variante('osito-brillante-rosado', 'Rosado', 25, 3, 'productos/osito-brillante-rosado.webp', 'productos/osito-brillante.webp'),
+      variante('osito-brillante-amarillo', 'Amarillo', 25, 3, 'productos/osito-brillante-amarillo.webp', 'productos/osito-brillante.webp'),
+    ],
+  },
+  {
     slug: 'medusa-squishy', nombre: 'Medusa Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/medusa.webp', edad: '', aviso: '',
     descripcion: 'Medusa transparente con corazones brillantes en su interior y tentáculos flexibles.',
