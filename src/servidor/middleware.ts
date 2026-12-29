@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
 import { verificarAdmin } from './acceso';
+import { direccionPrincipal } from './direccion';
 import { falla } from './respuestas';
 
 const negar = (texto: string) => new Response(texto, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -10,6 +11,8 @@ const ajustes = { ...env, CERTIFICADOS_PRUEBA: import.meta.env.MODE === 'pruebas
 
 export const onRequest = defineMiddleware(async (contexto, seguir) => {
   const { request, url, routePattern, locals } = contexto;
+  const otra = direccionPrincipal(url);
+  if (otra && ['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 301, headers: { Location: otra } });
   const privada = /^\/admin(\/|$)/i.test(routePattern) || /^\/admin(\/|$)/i.test(url.pathname);
 
   // Otra página no puede enviar cambios en nombre de quien visita.

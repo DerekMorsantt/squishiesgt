@@ -1,4 +1,4 @@
-# Revisa cada cambio y publica la vista previa en GitHub Pages.
+# Revisa cada cambio y publica la tienda en Cloudflare. GitHub Pages solo lleva a squishgt.com.
 name: Revisar y publicar
 
 on:
@@ -36,10 +36,11 @@ jobs:
       - run: npm run test:e2e -- --trace off
       # Servidor y panel, solo en local: aquí no se publica nada en Cloudflare.
       - run: npm run test:nube -- --trace off
+      - run: cp redireccion/index.html redireccion/404.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.ref == 'refs/heads/main'
         with:
-          path: dist
+          path: redireccion
 
   publicar:
     needs: revisar
