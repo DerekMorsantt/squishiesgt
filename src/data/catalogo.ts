@@ -193,6 +193,12 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'queso-vaselina', nombre: 'Queso de Vaselina Squishy', categoria: 'comida', activo: true, tipos: ['vaselina'], destacado: false, nuevo: true,
+    portada: 'productos/queso-vaselina.webp', edad: '', aviso: noComestible,
+    descripcion: 'Cubo de queso con agujeros, tipo vaselina, para apretar y soltar.',
+    variantes: [variante('queso-vaselina', '', 25, 10, 'productos/queso-vaselina.webp')],
+  },
+  {
     slug: 'kit-slime', nombre: 'Kit para Hacer Slime', categoria: 'otros', activo: true, tipos: [], destacado: false, nuevo: true,
     portada: 'productos/kit-slime.webp', edad: '', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Haz tu propio slime y aprende cómo se hace. Incluye goma, activador, brillantina, paleta e instructivo, para que lo personalices a tu gusto.',
