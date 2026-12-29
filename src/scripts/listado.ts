@@ -31,7 +31,8 @@ if (raiz) {
     }
     const signo = orden?.value === 'mayor' ? -1 : 1;
     rejilla.append(...[...tarjetas].sort((a, b) =>
-      (orden?.value ? signo * (num(a, 'precio') - num(b, 'precio')) : 0) || num(a, 'orden') - num(b, 'orden')));
+      // Los que no tienen precio van al final en ambos órdenes.
+      (orden?.value ? Number(!a.dataset.precio) - Number(!b.dataset.precio) || signo * (num(a, 'precio') - num(b, 'precio')) : 0) || num(a, 'orden') - num(b, 'orden')));
     for (const f of fichas) f.setAttribute('aria-pressed', String(f.dataset.ficha === categoria));
     for (const b of botonesTipo) b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo));
     conteo.textContent = total === 1 ? '1 producto' : `${total} productos`;

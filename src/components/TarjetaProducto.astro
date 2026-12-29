@@ -1,7 +1,7 @@
 ---
 import type { Producto } from '@/shared/tipos';
 import { miniatura } from '@/data/articulos';
-import { abarca, principales, tipos } from '@/data/catalogo';
+import { abarca, porConfirmar, principales, tipos } from '@/data/catalogo';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
@@ -11,8 +11,11 @@ const visible = p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0];
 const existencias = p.variantes.reduce((t, v) => t + v.existencias, 0);
 const precios = p.variantes.map((v) => v.precio).filter((x) => x !== null);
 const minimo = precios.length ? Math.min(...precios) : null;
+const pendiente = p.variantes.every(porConfirmar);
+const agotado = existencias < 1 && !pendiente;
 const superior = principales.find((c) => abarca(c.slug).includes(p.categoria));
 const nombresTipo = tipos.filter((t) => p.tipos.includes(t.slug)).map((t) => t.nombre);
+const detalles = [...nombresTipo, p.edad && `edad ${p.edad}`, p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', ');
 const texto = [...nombresTipo, p.nombre, p.descripcion, superior?.nombre, ...p.variantes.map((v) => v.nombre)].join(' ');
 ---
 <article
@@ -21,13 +24,13 @@ const texto = [...nombresTipo, p.nombre, p.descripcion, superior?.nombre, ...p.v
   data-categorias={[p.categoria, superior?.slug].join(' ')}
   data-tipos={p.tipos.join(' ')}
   data-disponible={existencias > 0}
-  data-precio={minimo ?? 0}
+  data-precio={minimo ?? ''}
   data-orden={orden}
   data-texto={texto}
 >
   <div class="relative flex aspect-square items-center justify-center overflow-hidden rounded-[2rem]">
-    <img src={ruta(miniatura(p.portada))} alt="" width="480" height="480" loading={urgente ? 'eager' : 'lazy'} class:list={['size-full object-cover transition-transform duration-300 group-hover:scale-105', existencias < 1 && 'opacity-45']} />
-    {existencias < 1
+    <img src={ruta(miniatura(p.portada))} alt="" width="480" height="480" loading={urgente ? 'eager' : 'lazy'} class:list={['size-full object-cover transition-transform duration-300 group-hover:scale-105', agotado && 'opacity-45']} />
+    {agotado
       ? <span class="absolute left-3 top-3 rounded-full bg-noche px-3 py-1 text-sm font-semibold text-white">Agotado</span>
       : p.nuevo && <span class="absolute left-3 top-3 rounded-full border-2 border-noche bg-lima px-3 py-0.5 text-sm font-bold">Nuevo</span>}
   </div>
@@ -35,7 +38,7 @@ const texto = [...nombresTipo, p.nombre, p.descripcion, superior?.nombre, ...p.v
     <h3 class="text-lg leading-tight sm:text-xl">
       <a href={ruta(`/producto/${p.slug}/`)} class="after:absolute after:inset-0">{p.nombre}</a>
     </h3>
-    <p class="mt-0.5 text-sm text-tinta">{nombresTipo.map((n) => `${n}, `)}edad {p.edad}{p.variantes.length > 1 && `, ${p.variantes.length} colores`}</p>
+    <p class="mt-0.5 text-sm text-tinta">{detalles}</p>
     <div class="mt-1 flex min-h-11 items-center justify-between gap-2">
       {minimo === null
         ? <p class="text-sm font-semibold sm:text-base">Precio por confirmar</p>

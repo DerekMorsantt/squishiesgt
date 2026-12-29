@@ -111,7 +111,7 @@ test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) =
 
 test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page }) => {
   await page.goto('catalogo/');
-  await expect(page.locator('[data-conteo]')).toHaveText('4 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('21 productos');
   await page.getByLabel('Buscar', { exact: true }).fill('ÓSO amarillo');
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByLabel('Buscar', { exact: true }).fill('');
@@ -139,17 +139,33 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await page.getByLabel('Ordenar por').selectOption('mayor');
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Vaca Pinch Toy');
   for (const t of ['Crunch', 'NeeDoh', 'Espuma', 'Cera', 'Vaselina', 'Jumbos']) await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible();
+  await page.getByLabel('Ordenar por').selectOption('menor'); // los que no tienen precio van al final
+  await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Oso Gummy Bear');
+  await expect(page.locator('[data-producto]:visible').last()).toContainText('Precio por confirmar');
+  await page.getByLabel('Ordenar por').selectOption('mayor');
+  await page.getByLabel('Solo disponibles').check();
   await page.getByRole('button', { name: 'NeeDoh', exact: true }).click();
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByRole('button', { name: 'Espuma', exact: true }).click();
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Vaca Pinch Toy', 'Cerezas Squishy', 'Barra de Chocolate Squishy']);
+  await page.getByLabel('Solo disponibles').uncheck();
   const jumbos = page.getByRole('button', { name: 'Jumbos' });
   await jumbos.click();
   await expect(jumbos).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/tipo=jumbos/);
   await expect(page.locator('[data-producto]:visible')).toHaveCount(await page.locator('[data-tipos~="jumbos"]').count());
   await jumbos.click();
-  await expect(page.locator('[data-conteo]')).toHaveText('4 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('21 productos');
+});
+
+test('un producto sin precio ni unidades se consulta por WhatsApp y no se puede comprar', async ({ page }) => {
+  await page.goto('producto/colcha-squishy/');
+  await expect(page.locator('p[data-precio]')).toHaveText('Precio por confirmar');
+  await expect(page.locator('[data-compra]')).toBeHidden();
+  await expect(page.locator('[data-existencia]')).toContainText('Consulte');
+  await page.getByText('Durazno', { exact: true }).click();
+  await expect(page.locator('[data-foto]')).toHaveAttribute('src', /colcha-durazno/);
+  await expect(page.getByRole('link', { name: 'Consultar por WhatsApp' })).toHaveAttribute('href', /wa\.me\/50254599422.*Colcha/);
 });
 
 test('menú con Inicio y botón Regresar', async ({ page }) => {

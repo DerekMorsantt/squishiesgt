@@ -1,4 +1,4 @@
-import { enviar } from './admin-comun';
+import { enviar, listo } from './admin-comun';
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-mostrar]')) {
   b.addEventListener('click', async () => {
@@ -18,3 +18,5 @@ for (const f of document.querySelectorAll<HTMLFormElement>('[data-venta]')) {
     else boton.disabled = false;
   });
 }
+
+listo();

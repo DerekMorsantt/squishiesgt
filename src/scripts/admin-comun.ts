@@ -22,6 +22,11 @@ export async function enviar<T>(metodo: 'POST' | 'PATCH', url: string, datos: un
   return null;
 }
 
+/** Los botones llegan deshabilitados y se habilitan cuando ya responden. */
+export function listo(): void {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-espera]')) b.disabled = false;
+}
+
 /** "25", "25.50" o "Q1,250" en centavos. null si no es un monto. */
 export function aCentavos(texto: string): number | null {
   const limpio = texto.replace(/[Q\s,]/gi, '');

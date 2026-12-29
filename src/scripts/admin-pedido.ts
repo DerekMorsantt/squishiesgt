@@ -1,5 +1,5 @@
 import { $ } from './dom';
-import { aCentavos, enviar, mostrarError } from './admin-comun';
+import { aCentavos, enviar, listo, mostrarError } from './admin-comun';
 
 const ref = $('[data-pedido]').dataset.pedido;
 const url = `/admin/api/pedidos/${ref}/`;
@@ -23,3 +23,4 @@ form.addEventListener('submit', async (e) => {
   if (envio === null) { mostrarError('Escriba el costo del envío en quetzales. Por ejemplo: 35.'); return; }
   if (await enviar('POST', url, { envio, guia: d.get('guia') ?? '' })) location.reload();
 });
+listo();

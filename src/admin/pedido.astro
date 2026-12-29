@@ -70,7 +70,7 @@ const datos = [
       {cambios.length > 0 && (
         <section class="space-y-3">
           <h2 class="text-xl">Siguiente paso</h2>
-          {cambios.map((c) => <button type="button" class:list={['w-full', ['cancelado', 'devuelto'].includes(c) ? 'min-h-11 font-semibold text-alerta underline underline-offset-4' : 'boton']} data-estado={c}>{accion[c]}</button>)}
+          {cambios.map((c) => <button type="button" class:list={['w-full', ['cancelado', 'devuelto'].includes(c) ? 'min-h-11 font-semibold text-alerta underline underline-offset-4' : 'boton']} data-estado={c} data-espera disabled>{accion[c]}</button>)}
           {cambios.includes('cancelado') && <p class="text-sm text-tinta">Al cancelar, las unidades vuelven a estar disponibles.</p>}
           {cambios.includes('devuelto') && <p class="text-sm text-tinta">En una devolución, ajuste las unidades en el producto si puede venderlo de nuevo.</p>}
         </section>
@@ -79,7 +79,7 @@ const datos = [
         <h2 class="text-xl">Envío</h2>
         <label class="mt-2 block"><span class="font-semibold">Costo en quetzales</span><input class="campo" name="envio" inputmode="decimal" value={p.envio === null ? '' : p.envio / 100} /></label>
         {p.entrega === 'forza' && <label class="mt-3 block"><span class="font-semibold">Número de guía</span><input class="campo" name="guia" maxlength="60" value={p.guia ?? ''} /></label>}
-        <button class="boton boton-claro mt-4 w-full">Guardar envío</button>
+        <button class="boton boton-claro mt-4 w-full" data-espera disabled>Guardar envío</button>
       </form>
     </aside>
   </div>

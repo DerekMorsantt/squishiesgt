@@ -1,4 +1,4 @@
-import { aCentavos, enviar, mostrarError } from './admin-comun';
+import { aCentavos, enviar, mostrarError, listo } from './admin-comun';
 import { $, h } from './dom';
 
 interface Variante { id: string; nombre: string; precio: number | null; existencias: number; fotos: string[] }
@@ -130,3 +130,4 @@ pintarPortada();
 if (inicial.totales !== null) { compartidas.checked = true; totales.value = String(inicial.totales); }
 for (const v of inicial.variantes) agregar(v);
 if (inicial.totales !== null) { compartidas.checked = true; ajustar(); }
+listo();

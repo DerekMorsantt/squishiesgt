@@ -39,7 +39,7 @@ const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
       <h2 class="text-2xl">Precio y unidades</h2>
       <p class="mt-1 text-tinta">Si el producto viene en varios colores, agregue uno por cada color.</p>
       <div class="mt-4 space-y-4" data-variantes></div>
-      <button type="button" class="boton boton-claro mt-4" data-agregar-color>Agregar color</button>
+      <button type="button" class="boton boton-claro mt-4" data-agregar-color data-espera disabled>Agregar color</button>
       <div class="mt-5" data-compartir hidden>
         <label class={casilla}><input type="checkbox" class="size-5 accent-morado" data-compartidas /> Los colores comparten un solo total de unidades</label>
         <label class="mt-2 block max-w-48" data-total hidden><span class="font-semibold">Total de unidades</span><input class="campo" inputmode="numeric" name="totales" /></label>
@@ -67,7 +67,7 @@ const casilla = 'flex min-h-11 items-center gap-2.5 font-semibold';
 
     <div>
       <p class="error mb-3 text-base!" role="alert" data-error hidden></p>
-      <button class="boton min-h-14 px-10 text-xl" data-guardar>Guardar producto</button>
+      <button class="boton min-h-14 px-10 text-xl" data-guardar data-espera disabled>Guardar producto</button>
     </div>
   </form>
 </Panel>

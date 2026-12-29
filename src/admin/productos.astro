@@ -2,6 +2,7 @@
 import Panel from './Panel.astro';
 import { miniatura } from '@/data/articulos';
 import { todosLosProductos } from '@/servidor/fuente';
+import { porConfirmar } from '@/data/catalogo';
 import { precio } from '@/shared/dinero';
 const productos = await todosLosProductos();
 const guardado = Astro.url.searchParams.has('guardado');
@@ -23,10 +24,10 @@ const vendido = Astro.url.searchParams.has('vendido');
           <img src={`/${miniatura(p.portada)}`} alt="" width="72" height="72" loading="lazy" class:list={['size-18 rounded-2xl object-cover', !p.activo && 'opacity-45']} />
           <div class="min-w-0">
             <a href={`/admin/productos/${p.slug}/`} class="font-titulo text-xl font-medium hover:underline">{p.nombre}</a>
-            <p class="text-tinta">{precio(Math.min(...p.variantes.map((v) => v.precio ?? 0)))}, {unidades === 0 ? <strong class="text-alerta">agotado</strong> : unidades === 1 ? '1 unidad' : `${unidades} unidades`}{!p.activo && ', oculto en la tienda'}</p>
+            <p class="text-tinta">{p.variantes.some((v) => v.precio === null) ? 'Precio por confirmar' : precio(Math.min(...p.variantes.map((v) => v.precio ?? 0)))}, {p.variantes.every(porConfirmar) ? 'unidades por confirmar' : unidades === 0 ? <strong class="text-alerta">agotado</strong> : unidades === 1 ? '1 unidad' : `${unidades} unidades`}{!p.activo && ', oculto en la tienda'}</p>
           </div>
           <div class="col-start-2 flex items-center gap-4 sm:col-start-3">
-          <button type="button" class="order-last min-h-11 px-2 sm:order-none font-semibold underline underline-offset-4" data-mostrar={p.slug} data-activo={p.activo ? '1' : ''} aria-label={`${p.activo ? 'Ocultar' : 'Mostrar'} ${p.nombre}`}>{p.activo ? 'Ocultar' : 'Mostrar'}</button>
+          <button type="button" class="order-last min-h-11 px-2 sm:order-none font-semibold underline underline-offset-4" data-espera disabled data-mostrar={p.slug} data-activo={p.activo ? '1' : ''} aria-label={`${p.activo ? 'Ocultar' : 'Mostrar'} ${p.nombre}`}>{p.activo ? 'Ocultar' : 'Mostrar'}</button>
           <a href={`/admin/productos/${p.slug}/`} class="boton boton-claro min-h-11! px-5!" aria-label={`Editar ${p.nombre}`}>Editar</a>
           </div>
           {unidades > 0 && (
@@ -37,7 +38,7 @@ const vendido = Astro.url.searchParams.has('vendido');
                   ? <label class="min-w-40 grow sm:grow-0"><span class="font-semibold">Color</span><select class="campo" name="id">{p.variantes.filter((v) => v.existencias > 0).map((v) => <option value={v.id}>{v.nombre} ({v.existencias})</option>)}</select></label>
                   : <input type="hidden" name="id" value={p.variantes[0].id} />}
                 <label class="w-36"><span class="font-semibold">Unidades vendidas</span><input class="campo" type="number" inputmode="numeric" name="cantidad" min="1" max={unidades} value="1" required /></label>
-                <button class="boton min-h-12!">Descontar</button>
+                <button class="boton min-h-12!" data-espera disabled>Descontar</button>
               </form>
             </details>
           )}
