@@ -34,7 +34,7 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await expect(page.locator('[data-lineas]').first()).toContainText('Oso Gummy Bear, Celeste');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Guatemala', 'Guatemala');
-  await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
+  await expect(page.locator('[data-entrega-nombre]')).toHaveText('Servicio a domicilio');
   await expect(page.locator('aside [data-envio]')).toHaveText('Q30');
   await expect(page.locator('aside [data-total]')).toHaveText('Q80');
 
@@ -65,7 +65,7 @@ test('otro municipio de Guatemala: mensajero por Q30, sin zona ni NIT', async ({
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await expect(page.getByLabel(/NIT/)).toHaveCount(0);
   await page.getByLabel('Departamento').selectOption('Guatemala');
-  await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
+  await expect(page.locator('[data-entrega-nombre]')).toHaveText('Servicio a domicilio');
   await llenar(page, 'Guatemala', 'Mixco');
   await expect(page.locator('aside [data-envio]')).toHaveText('Q30');
   await expect(page.locator('#zona')).toBeHidden();

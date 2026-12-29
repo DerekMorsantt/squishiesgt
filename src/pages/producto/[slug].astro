@@ -103,7 +103,7 @@ const datos = {
         {inicial.precio === null && <a href={enlaceWhatsApp(consulta)} target="_blank" rel="noopener noreferrer" class={pendiente ? 'boton mt-3 min-h-14 gap-2 text-xl' : 'enlace mt-4 inline-flex min-h-11 items-center gap-2'}><Marca nombre="whatsapp" class="size-5" /> {pendiente ? 'Consultar por WhatsApp' : 'Consultar precio por WhatsApp'}</a>}
         {inicial.precio !== null && <a href={informacion(inicial)} target="_blank" rel="noopener noreferrer" class="boton boton-claro mt-3 w-full sm:max-w-sm" data-mas-informacion><Marca nombre="whatsapp" class="size-5" /> Más información por WhatsApp</a>}
         <div class="mt-6 border-t-2 border-lila-200 pt-5 text-tinta">
-          <p>Mensajero en la ciudad de Guatemala y Forza en los demás departamentos.</p>
+          <p>Servicio a domicilio en la ciudad de Guatemala y envíos por Forza en los demás departamentos.</p>
           <p class="mt-1">{descuento.porcentaje} % de descuento al llevar {descuento.desde} squishies o más, iguales o distintos.</p>
           <p class="mt-1">Pagas en efectivo al recibir, o por transferencia. <a href={ruta('/envios-y-pagos/')} class="enlace">Ver detalles</a></p>
         </div>

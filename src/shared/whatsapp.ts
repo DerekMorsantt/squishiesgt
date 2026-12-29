@@ -47,7 +47,7 @@ export function mensajeEstado(p: Pedido, seguimiento: string, enviado?: Date): s
       : p.porConfirmar ? 'Recibimos tu pedido. Pronto te confirmaremos el total con el envío.' : `Recibimos tu pedido. El total es ${precio(p.total)}.`,
     'pago-confirmado': 'Confirmamos tu pago. Muchas gracias.',
     preparando: 'Estamos preparando tu pedido.',
-    enviado: p.entrega === 'forza' ? `Tu pedido ya fue enviado por Forza.${p.guia ? `\nGuía: ${p.guia}\nRastreo: ${envios.rastreoForza}` : ''}${llega}` : 'Tu pedido ya va en camino con nuestro mensajero.',
+    enviado: p.entrega === 'forza' ? `Tu pedido ya fue enviado por Forza.${p.guia ? `\nGuía: ${p.guia}\nRastreo: ${envios.rastreoForza}` : ''}${llega}` : 'Tu pedido ya va en camino a tu domicilio.',
     'en-transito': p.guia ? `Tu pedido está en tránsito.\nGuía: ${p.guia}\nRastreo: ${envios.rastreoForza}` : 'Tu pedido está en tránsito.',
     entregado: 'Tu pedido fue entregado. Esperamos que lo disfrutes. Nos encantaría leer tu opinión en la página del producto.',
     cancelado: 'Tu pedido fue cancelado. Si tienes alguna duda, con gusto te ayudamos.',

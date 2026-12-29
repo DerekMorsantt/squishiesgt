@@ -18,7 +18,7 @@ export function entregaPara(departamento: string, municipio: string): Entrega | 
 }
 
 export const nombreEntrega: Record<Entrega, string> = {
-  mensajero: 'Mensajero a domicilio',
+  mensajero: 'Servicio a domicilio',
   forza: 'Forza Delivery',
 };
 
