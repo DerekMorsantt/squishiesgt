@@ -1,3 +1,4 @@
+import { barraSuave, opcionDe } from './barra';
 import { $, listo } from './dom';
 
 /** Cuestionario: una pregunta a la vez. Al responder, los squishies que no encajan se apagan. */
@@ -21,7 +22,7 @@ const respuestas: Record<string, string> = {};
 let paso = 0;
 let ocupado = false;
 
-const tope = () => (paso === 2 ? topes[Number(barra.value)] ?? Infinity : Infinity);
+const tope = () => (paso === 2 ? topes[opcionDe(barra)] ?? Infinity : Infinity);
 
 /** El presupuesto se respeta siempre; el tacto pesa más que la figura. */
 function buscar(): { exactos: HTMLElement[]; parecidos: HTMLElement[] } {
@@ -38,7 +39,7 @@ function pintar(): void {
   for (const m of raiz.querySelectorAll<HTMLElement>('[data-mini]')) m.classList.toggle('fuera', !siguen.has(m.dataset.mini));
   $('[data-quedan]', raiz).textContent = exactos.length ? `${exactos.length} ${exactos.length === 1 ? 'squishy' : 'squishies'} en juego`
     : parecidos.length ? 'Los más parecidos' : 'Ninguno en ese precio';
-  const n = topes[Number(barra.value)] ?? Infinity;
+  const n = topes[opcionDe(barra)] ?? Infinity;
   const texto = n === Infinity ? 'Sin límite' : `Hasta Q${n}`;
   $('[data-tope]', raiz).textContent = texto;
   barra.setAttribute('aria-valuetext', texto);
@@ -79,7 +80,7 @@ pasos.forEach((seccion, n) => seccion.addEventListener('click', (e) => {
   void espera(650).then(() => { ocupado = false; ir(n + 1); });
 }));
 
-barra.addEventListener('input', pintar);
+barraSuave(barra, pintar);
 
 anterior.addEventListener('click', () => {
   if (ocupado) return;
@@ -114,6 +115,7 @@ $('[data-repetir]', resultado).addEventListener('click', () => {
   for (const k of Object.keys(respuestas)) delete respuestas[k];
   for (const p of pasos) marcar(p, null);
   barra.value = '1';
+  barra.dispatchEvent(new Event('input'));
   dice.textContent = saludo;
   resultado.hidden = true;
   raiz.hidden = false;

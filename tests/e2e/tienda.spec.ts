@@ -500,11 +500,25 @@ test('el test recomienda según las respuestas y la guía lleva al catálogo', a
   await page.getByRole('button', { name: 'Esponjoso y liviano' }).click();
   expect(await juego.count()).toBeLessThan(total);
   await page.getByRole('button', { name: 'Animales' }).click();
-  await page.getByLabel('Mueve la barra para elegir').fill('2');
+  // La barra sigue al ratón y, al soltarla, queda en el monto más cercano.
+  const barra = page.getByLabel('Mueve la barra para elegir');
+  await expect(barra).toBeVisible();
+  await barra.press('ArrowRight');
+  await expect(page.locator('[data-tope]')).toHaveText('Hasta Q75');
+  await barra.press('ArrowLeft');
+  await barra.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const r = (await barra.boundingBox())!;
+  const en = (parte: number) => r.x + 20 + (r.width - 40) * parte;
+  await page.mouse.move(en(1 / 3), r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(en(0.6), r.y + r.height / 2, { steps: 5 });
+  expect(Number(await barra.inputValue())).toBeCloseTo(1.8, 0.5);
+  await page.mouse.up();
+  await expect(barra).toHaveValue('2');
   await expect(page.locator('[data-tope]')).toHaveText('Hasta Q75');
   const antes = page.viewportSize()!;
   await page.setViewportSize({ width: 360, height: 800 }); // nada se sale del recuadro en teléfonos angostos
-  expect(await page.locator('[data-test]').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await expect.poll(() => page.locator('[data-test]').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   await page.setViewportSize(antes);
   await page.getByRole('button', { name: 'Ver mi resultado' }).click();
   await expect(page.locator('[data-titulo-resultado]')).toContainText('contigo');

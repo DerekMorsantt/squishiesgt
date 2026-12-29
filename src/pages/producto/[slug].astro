@@ -69,7 +69,7 @@ const datos = {
         {p.variantes.length > 1 && (<>
           {p.slug === cajaSorpresa && <div class="mt-6 max-w-md">
             <label for="monto" class="font-semibold">Mueve la barra para elegir el monto</label>
-            <input id="monto" type="range" min="0" max={p.variantes.length - 1} step="1" value={p.variantes.indexOf(inicial)} class="barra mt-3" data-monto />
+            <input id="monto" type="range" min="0" max={p.variantes.length - 1} step="any" value={p.variantes.indexOf(inicial)} class="barra mt-3" data-monto />
             <div class="flex justify-between font-titulo text-lg font-medium" aria-hidden="true">{p.variantes.map((v) => <span class="w-12 text-center">{v.nombre}</span>)}</div>
           </div>}
           <fieldset class="mt-6" hidden={p.slug === cajaSorpresa}>
