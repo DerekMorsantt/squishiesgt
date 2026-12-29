@@ -1,7 +1,10 @@
 export const json = (datos: unknown, status = 200) => Response.json(datos, { status });
 export const falla = (mensaje: string, status = 400) => json({ mensaje }, status);
 
-/** Lee el cuerpo y deja de recibir en cuanto pasa del máximo, diga lo que diga el navegador. */
+/**
+ * Lee el cuerpo sin guardar nunca más del máximo, diga lo que diga el navegador.
+ * Lo que sobra se descarta hasta el final: cortar la conexión impediría que llegue el mensaje de error.
+ */
 export async function leerBytes(request: Request, maximo: number): Promise<Uint8Array<ArrayBuffer> | null> {
   if (Number(request.headers.get('Content-Length')) > maximo) return null;
   const partes: Uint8Array[] = [];
@@ -11,9 +14,10 @@ export async function leerBytes(request: Request, maximo: number): Promise<Uint8
     const { done, value } = await lector.read();
     if (done) break;
     total += value.byteLength;
-    if (total > maximo) { await lector.cancel().catch(() => {}); return null; }
-    partes.push(value);
+    if (total > maximo) partes.length = 0;
+    else partes.push(value);
   }
+  if (total > maximo) return null;
   const todo = new Uint8Array(total);
   let i = 0;
   for (const p of partes) { todo.set(p, i); i += p.byteLength; }

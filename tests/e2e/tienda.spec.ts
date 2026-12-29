@@ -314,7 +314,7 @@ test('la nube de la portada se estira al agarrarla y vuelve a su forma', async (
   await page.goto('');
   const nube = page.locator('[data-nube]');
   await expect(nube).toHaveClass(/elastica/);
-  await nube.scrollIntoViewIfNeeded();
+  await nube.evaluate((e) => e.scrollIntoView({ block: 'center' })); // respira siempre: no hay que esperar a que quede quieta
   await page.waitForTimeout(2200); // ya se asomó y apareció la burbuja
   const r = (await nube.boundingBox())!;
   const [x, y] = [r.x + r.width * 0.45, r.y + r.height * 0.3];

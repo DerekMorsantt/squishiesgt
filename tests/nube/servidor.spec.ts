@@ -56,8 +56,8 @@ test('cabeceras de seguridad y tamaño máximo de lo que se recibe', async ({ re
   const enviar = (kilos: number) => fetch(`${origen}/api/pedidos/`, {
     method: 'POST', headers: { Origin: origen, 'Content-Type': 'application/json', 'CF-Connecting-IP': `198.51.100.${kilos % 250}` }, duplex: 'half',
     body: new ReadableStream({ start(c) { for (let i = 0; i < kilos; i++) c.enqueue(new TextEncoder().encode(' '.repeat(1024))); c.enqueue(new TextEncoder().encode('{}')); c.close(); } }),
-  } as RequestInit).then((x) => x.status, () => 400);
-  expect(await enviar(300)).toBe(400);
+  } as RequestInit).then((x) => x.status);
+  for (const kilos of [60, 300, 2000]) expect(await enviar(kilos)).toBe(400);
 });
 
 test.describe('pedidos', () => {
