@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { departamentos } from '@/data/guatemala';
+import { categorias, productos } from '@/data/catalogo';
+import { quetzales } from '@/shared/dinero';
+import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarNit, normalizarTelefono, validarDatos } from '@/shared/reglas';
+import type { Articulo, DatosEntrega } from '@/shared/tipos';
+
+const art = (id: string, precio: number, existencias: number): [string, Articulo] =>
+  [id, { id, slug: id, nombre: id, variante: '', precio, existencias, imagen: '' }];
+const catalogo = new Map([art('a', 5000, 10), art('b', 3550, 2), art('agotado', 1000, 0)]);
+
+const datos: DatosEntrega = {
+  nombre: 'Ana López', telefono: '5555 1234', correo: '', nit: '', departamento: 'Guatemala', municipio: 'Guatemala',
+  zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro',
+};
+
+describe('territorio', () => {
+  it('tiene 22 departamentos y 340 municipios sin repetir', () => {
+    expect(Object.keys(departamentos)).toHaveLength(22);
+    expect(Object.values(departamentos).flat()).toHaveLength(340);
+    for (const m of Object.values(departamentos)) expect(new Set(m).size).toBe(m.length);
+  });
+  it('usa mensajero solo en la capital y Forza en lo demás', () => {
+    expect(entregaPara('Guatemala', 'Guatemala')).toBe('mensajero');
+    expect(entregaPara('Guatemala', 'Mixco')).toBe('forza');
+    expect(entregaPara('Petén', 'Flores')).toBe('forza');
+    expect(entregaPara('Petén', 'Mixco')).toBeNull();
+    expect(entregaPara('constructor', 'x')).toBeNull();
+  });
+});
+
+describe('cotización', () => {
+  it('suma con precios del catálogo y agrega el envío', () => {
+    const c = cotizar([{ id: 'a', cantidad: 2 }, { id: 'b', cantidad: 1 }], catalogo, 'mensajero');
+    expect(c.subtotal).toBe(13550);
+    expect(c.total).toBe(13550 + (c.envio ?? 0));
+    expect(c.avisos).toEqual([]);
+  });
+  it('ajusta a las existencias y avisa', () => {
+    const c = cotizar([{ id: 'b', cantidad: 9 }, { id: 'agotado', cantidad: 1 }, { id: 'nada', cantidad: 1 }], catalogo, null);
+    expect(c.lineas).toHaveLength(1);
+    expect(c.lineas[0]?.cantidad).toBe(2);
+    expect(c.avisos).toHaveLength(3);
+    expect(c.envio).toBeNull();
+  });
+  it('ignora cantidades manipuladas y une repetidos', () => {
+    expect(limpiarLineas([{ id: 'a', cantidad: -3 }, { id: 'a', cantidad: 1.5 }, { id: 'a', cantidad: NaN }])).toEqual([]);
+    expect(limpiarLineas([{ id: 'a', cantidad: 1 }, { id: 'a', cantidad: 2 }])).toEqual([{ id: 'a', cantidad: 3 }]);
+  });
+  it('limita contra entrega de Forza a Q5,000', () => {
+    expect(aceptaContraEntrega('forza', 500_000)).toBe(true);
+    expect(aceptaContraEntrega('forza', 500_001)).toBe(false);
+    expect(aceptaContraEntrega('mensajero', 900_000)).toBe(true);
+  });
+});
+
+describe('datos del comprador', () => {
+  it('normaliza teléfonos', () => {
+    expect(normalizarTelefono('+502 5555-1234')).toBe('55551234');
+    expect(normalizarTelefono('50212345')).toBe('50212345');
+    expect(normalizarTelefono('1234')).toBeNull();
+  });
+  it('verifica el NIT', () => {
+    expect(normalizarNit('')).toBe('CF');
+    expect(normalizarNit('c/f')).toBe('CF');
+    expect(normalizarNit('576937-K')).toBe('576937K');
+    expect(normalizarNit('576937-1')).toBeNull();
+  });
+  it('acepta datos completos y pide zona solo en la capital', () => {
+    expect(validarDatos(datos).errores).toEqual({});
+    expect(validarDatos({ ...datos, zona: '' }).errores.zona).toBeDefined();
+    expect(validarDatos({ ...datos, municipio: 'Mixco', zona: '' }).errores).toEqual({});
+  });
+  it('señala lo que falta', () => {
+    const vacio = Object.fromEntries(Object.keys(datos).map((k) => [k, ''])) as unknown as DatosEntrega;
+    expect(Object.keys(validarDatos(vacio).errores).sort()).toEqual(['departamento', 'direccion', 'nombre', 'referencias', 'telefono']);
+  });
+});
+
+describe('catálogo', () => {
+  it('no repite identificadores y usa categorías existentes', () => {
+    const ids = productos.flatMap((p) => p.variantes.map((v) => v.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(productos.map((p) => p.slug)).size).toBe(productos.length);
+    for (const p of productos) expect(categorias.find((c) => c.slug === p.categoria)?.superior).toBeDefined();
+  });
+  it('muestra quetzales', () => {
+    expect(quetzales(4500)).toBe('Q45');
+    expect(quetzales(123450)).toBe('Q1,234.50');
+  });
+});

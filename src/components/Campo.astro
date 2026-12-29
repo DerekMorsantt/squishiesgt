@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+interface Props extends HTMLAttributes<'input'> { nombre: string; etiqueta: string; nota?: string; oculto?: boolean }
+const { nombre, etiqueta, nota, oculto = false, class: clase, ...resto } = Astro.props;
+const lista = Astro.slots.has('default');
+const describe = [nota && `nota-${nombre}`, `error-${nombre}`].filter(Boolean).join(' ');
+---
+<div class={clase} data-campo={nombre} hidden={oculto}>
+  <label for={nombre} class="font-semibold">{etiqueta}</label>
+  {lista
+    ? <select id={nombre} name={nombre} class="campo" aria-describedby={describe}><slot /></select>
+    : <input id={nombre} name={nombre} class="campo" aria-describedby={describe} {...resto} />}
+  {nota && <p id={`nota-${nombre}`} class="mt-1 text-sm text-tinta">{nota}</p>}
+  <p id={`error-${nombre}`} class="error" hidden></p>
+</div>

@@ -1,0 +1,44 @@
+---
+import Base from '@/layouts/Base.astro';
+import Icono from '@/components/Icono.astro';
+import { envios, tienda } from '@/data/tienda';
+import { quetzales } from '@/shared/dinero';
+import { ruta } from '@/shared/ruta';
+---
+<Base titulo="Envíos y pagos" descripcion="Mensajero en la Ciudad de Guatemala y Forza en los departamentos. Pago al recibir o por transferencia.">
+  <div class="ancho pt-10">
+    <h1 class="text-4xl sm:text-5xl">Envíos y pagos</h1>
+    <section class="mt-8 grid gap-4 md:grid-cols-2">
+      <div class="rounded-[2rem] border-2 border-noche bg-white p-6 sm:p-8">
+        <Icono nombre="moto" class="size-10 text-morado" />
+        <h2 class="mt-3 text-2xl">Ciudad de Guatemala</h2>
+        <p class="mt-2 text-lg">Entrega con mensajero en todas las zonas de la capital.</p>
+        <p class="mt-4 font-titulo text-2xl font-semibold">{quetzales(envios.tarifas.mensajero)}</p>
+      </div>
+      <div class="rounded-[2rem] border-2 border-noche bg-white p-6 sm:p-8">
+        <Icono nombre="camion" class="size-10 text-morado" />
+        <h2 class="mt-3 text-2xl">Departamentos y otros municipios</h2>
+        <p class="mt-2 text-lg">Enviamos por Forza Delivery. Recibís tu número de guía para rastrear el paquete.</p>
+        <p class="mt-4 font-titulo text-2xl font-semibold">{quetzales(envios.tarifas.forza)}</p>
+      </div>
+    </section>
+    {tienda.vistaPrevia && <p class="mt-3 text-tinta">Tarifas de ejemplo, por confirmar.</p>}
+
+    <h2 class="mt-14 text-3xl">Dos formas de pagar</h2>
+    <div class="mt-6 grid gap-10 md:grid-cols-2">
+      <div>
+        <h3 class="flex items-center gap-3 text-2xl"><Icono nombre="efectivo" class="size-8 text-morado" /> Al recibir</h3>
+        <p class="mt-3 max-w-prose text-lg">Pagás el total cuando el mensajero o Forza te entrega el paquete. Con Forza aplica para pedidos de hasta {quetzales(envios.maximoContraEntregaForza)}.</p>
+      </div>
+      <div>
+        <h3 class="flex items-center gap-3 text-2xl"><Icono nombre="banco" class="size-8 text-morado" /> Transferencia antes del envío</h3>
+        <ol class="mt-3 max-w-prose list-decimal space-y-2 pl-5 text-lg">
+          <li>Al confirmar tu pedido te damos una referencia y los datos de la cuenta en {tienda.cuenta.banco}.</li>
+          <li>Transferís el monto exacto y adjuntás el comprobante.</li>
+          <li>Verificamos el depósito en el banco y preparamos tu envío.</li>
+        </ol>
+      </div>
+    </div>
+    <a href={ruta('/catalogo/')} class="boton mt-12">Ver los squishies</a>
+  </div>
+</Base>

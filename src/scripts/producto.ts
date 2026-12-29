@@ -1,0 +1,36 @@
+import { $, h } from './dom';
+
+const foto = $<HTMLImageElement>('[data-foto]');
+const galeria = $('[data-galeria]');
+const compra = $('[data-compra]');
+const cantidad = $<HTMLInputElement>('[data-cantidad]', compra);
+const boton = $<HTMLButtonElement>('[data-agregar]', compra);
+
+function fotos(lista: string[]): void {
+  foto.src = lista[0] ?? '';
+  galeria.hidden = lista.length < 2;
+  galeria.replaceChildren(...lista.map((src, i) =>
+    h('button', { type: 'button', class: 'size-18 overflow-hidden rounded-2xl border-2 border-noche/20 bg-lila-100', 'aria-label': `Ver foto ${i + 1}`, click: () => { foto.src = src; } },
+      h('img', { src, alt: '', class: 'size-full object-cover' }))));
+}
+
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="variante"]')) {
+  r.addEventListener('change', () => {
+    const existencias = Number(r.dataset.existencias);
+    $('p[data-precio]').textContent = r.dataset.precio ?? '';
+    $('[data-existencia]').textContent = r.dataset.texto ?? '';
+    boton.dataset.agregar = r.value;
+    boton.disabled = cantidad.disabled = existencias < 1;
+    boton.textContent = existencias < 1 ? 'Agotado' : 'Agregar al carrito';
+    cantidad.max = String(Math.max(1, Math.min(existencias, 20)));
+    cantidad.value = '1';
+    fotos((r.dataset.fotos ?? '').split('|'));
+  });
+}
+// El navegador puede recordar otra opción al volver atrás.
+document.querySelector<HTMLInputElement>('input[name="variante"]:checked')?.dispatchEvent(new Event('change'));
+
+cantidad.addEventListener('change', () => {
+  cantidad.value = String(Math.min(Number(cantidad.max), Math.max(1, Math.trunc(Number(cantidad.value)) || 1)));
+});
+if (!document.querySelector('input[name="variante"]')) fotos((compra.dataset.fotos ?? '').split('|'));

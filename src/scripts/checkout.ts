@@ -1,0 +1,150 @@
+import { departamentos } from '@/data/guatemala';
+import { quetzales } from '@/shared/dinero';
+import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombreMetodo, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
+import { ruta } from '@/shared/ruta';
+import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
+import { catalogo, guardar, leer } from './carrito';
+import { $, h } from './dom';
+import { crear } from './pedidos';
+
+const raiz = $('[data-checkout]');
+const form = $<HTMLFormElement>('[data-formulario]', raiz);
+const avisos = $('[data-avisos]', raiz);
+const titulo = $('[data-titulo]', raiz);
+const pasoDatos = $('[data-paso="datos"]', raiz);
+const pasoRevision = $('[data-paso="revision"]', raiz);
+const confirmar = $<HTMLButtonElement>('[data-confirmar]', raiz);
+const depto = $<HTMLSelectElement>('#departamento');
+const muni = $<HTMLSelectElement>('#municipio');
+const contraEntrega = $<HTMLInputElement>('input[value="contra-entrega"]', form);
+const transferencia = $<HTMLInputElement>('input[value="transferencia"]', form);
+
+const BORRADOR = 'squishiesgt:datos';
+const claves = ['nombre', 'telefono', 'correo', 'nit', 'departamento', 'municipio', 'zona', 'direccion', 'referencias'] as const satisfies readonly (keyof DatosEntrega)[];
+const control = (k: string) => $<HTMLInputElement | HTMLSelectElement>(`#${k}`);
+
+let articulos: Map<string, Articulo>;
+let actual: Cotizacion;
+let claveUnica = '';
+
+const avisar = (texto: string) => { avisos.textContent = texto; avisos.hidden = !texto; };
+const capturar = () => Object.fromEntries(claves.map((k) => [k, control(k).value])) as unknown as DatosEntrega;
+const metodo = () => new FormData(form).get('metodo') as MetodoPago;
+
+function municipios(): void {
+  const lista = departamentos[depto.value] ?? [];
+  muni.replaceChildren(h('option', { value: '' }, lista.length ? 'Elegí uno' : 'Primero elegí el departamento'), ...lista.map((m) => h('option', { value: m }, m)));
+}
+
+function marcar(errores: Errores): void {
+  for (const k of claves) {
+    const p = $(`#error-${k}`);
+    p.textContent = errores[k] ?? '';
+    p.hidden = !errores[k];
+    control(k).setAttribute('aria-invalid', String(!!errores[k]));
+  }
+}
+
+function pintar(): void {
+  const entrega = entregaPara(depto.value, muni.value);
+  actual = cotizar(leer(), articulos, entrega);
+  if (actual.avisos.length) {
+    avisar(actual.avisos.join(' '));
+    guardar(actual.lineas);
+    return;
+  }
+  const vacio = actual.lineas.length === 0;
+  $('[data-vacio]', raiz).hidden = !vacio;
+  $('[data-contenido]', raiz).hidden = vacio;
+
+  $('[data-campo="zona"]', raiz).hidden = !esCapital(depto.value, muni.value);
+  $('[data-entrega]', raiz).hidden = !entrega;
+  if (entrega) {
+    $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
+    $('[data-entrega-detalle]', raiz).textContent = `${quetzales(actual.envio ?? 0)}. ${entrega === 'mensajero' ? 'Llega hasta tu puerta en la ciudad.' : 'Te damos el número de guía para rastrearlo.'}`;
+    for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
+  }
+  const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
+  contraEntrega.disabled = !permitido;
+  if (!permitido) transferencia.checked = true;
+  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Pagás el total cuando te entregan el pedido.' : 'No disponible: Forza cobra hasta Q5,000 por envío.';
+
+  $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
+    h('li', { class: 'flex items-center gap-3 py-3' },
+      h('img', { src: l.imagen, alt: '', width: 56, height: 48, class: 'w-14' }),
+      h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${quetzales(l.precio)}`)),
+      h('span', { class: 'font-semibold' }, quetzales(l.precio * l.cantidad)))));
+  $('[data-subtotal]', raiz).textContent = quetzales(actual.subtotal);
+  $('[data-envio]', raiz).textContent = actual.envio === null ? 'Elegí tu municipio' : quetzales(actual.envio);
+  $('[data-total]', raiz).textContent = quetzales(actual.total);
+}
+
+function mostrar(paso: 'datos' | 'revision'): void {
+  pasoDatos.hidden = paso !== 'datos';
+  pasoRevision.hidden = paso !== 'revision';
+  titulo.textContent = paso === 'datos' ? 'Finalizar compra' : 'Revisá tu pedido';
+  titulo.focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (pasoDatos.hidden) return;
+  avisar('');
+  const { datos, errores } = validarDatos(capturar());
+  marcar(errores);
+  const primero = claves.find((k) => errores[k]);
+  if (primero) { control(primero).focus(); return; }
+  const entrega = entregaPara(datos.departamento, datos.municipio);
+  if (!entrega) return;
+  claveUnica = crypto.randomUUID();
+  const filas: [string, string][] = [
+    ['Recibe', datos.nombre],
+    ['Teléfono', `${datos.telefono.slice(0, 4)} ${datos.telefono.slice(4)}`],
+    ...(datos.correo ? [['Correo', datos.correo] as [string, string]] : []),
+    ['Dirección', [datos.direccion, datos.zona && `zona ${datos.zona}`, datos.municipio, datos.departamento].filter(Boolean).join(', ')],
+    ['Referencias', datos.referencias],
+    ['Factura', datos.nit],
+    ['Envío', nombreEntrega[entrega]],
+    ['Pago', nombreMetodo[metodo()]],
+  ];
+  $('[data-resumen-datos]', raiz).replaceChildren(...filas.map(([k, v]) =>
+    h('div', { class: 'grid gap-x-4 py-3 sm:grid-cols-[9rem_1fr]' }, h('dt', { class: 'text-tinta' }, k), h('dd', { class: 'font-semibold break-words' }, v))));
+  mostrar('revision');
+});
+
+$('[data-volver]', raiz).addEventListener('click', () => mostrar('datos'));
+
+confirmar.addEventListener('click', () => {
+  confirmar.disabled = true;
+  void crear({ claveUnica, lineas: leer(), datos: capturar(), metodo: metodo(), totalVisto: actual.total })
+    .then((r) => {
+      if (r.ok) {
+        guardar([]);
+        location.assign(ruta(`/pedido/?ref=${encodeURIComponent(r.pedido.referencia)}`));
+      } else {
+        avisar(r.mensaje);
+        confirmar.disabled = false;
+        mostrar('datos');
+      }
+    })
+    .catch(() => { avisar('No pudimos crear el pedido. Revisá tu conexión e intentá de nuevo.'); confirmar.disabled = false; });
+});
+
+// Los datos sobreviven a una recarga, pero se borran al cerrar la pestaña.
+form.addEventListener('input', () => { try { sessionStorage.setItem(BORRADOR, JSON.stringify(capturar())); } catch { /* sin almacenamiento */ } });
+depto.addEventListener('change', () => { municipios(); pintar(); });
+muni.addEventListener('change', pintar);
+window.addEventListener('carrito', () => { if (!confirmar.disabled) { pintar(); if (!pasoRevision.hidden) mostrar('datos'); } });
+
+try {
+  const previo = JSON.parse(sessionStorage.getItem(BORRADOR) ?? '{}') as Partial<DatosEntrega>;
+  for (const k of claves) {
+    if (typeof previo[k] === 'string') control(k).value = previo[k];
+    if (k === 'departamento') municipios();
+  }
+} catch { municipios(); }
+
+catalogo()
+  .then((c) => { articulos = c; pintar(); })
+  .catch(() => avisar('No pudimos cargar tu pedido. Revisá tu conexión y recargá la página.'));

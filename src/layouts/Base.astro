@@ -1,0 +1,91 @@
+---
+import '@fontsource-variable/figtree';
+import '@fontsource-variable/fredoka';
+import '@/styles/global.css';
+import Carrito from '@/components/Carrito.astro';
+import Icono from '@/components/Icono.astro';
+import { principales } from '@/data/catalogo';
+import { tienda } from '@/data/tienda';
+import { ruta } from '@/shared/ruta';
+
+interface Props { titulo?: string; descripcion?: string; imagen?: string; privada?: boolean }
+const { titulo, descripcion = tienda.descripcion, imagen = ruta('/brand/banner-social.jpg'), privada = false } = Astro.props;
+const completo = titulo ? `${titulo} | ${tienda.nombre}` : `${tienda.nombre}: squishies en Guatemala`;
+const canonica = new URL(Astro.url.pathname, Astro.site);
+const menu = [
+  { texto: 'Catálogo', href: ruta('/catalogo/') },
+  ...principales.map((c) => ({ texto: c.nombre, href: ruta(`/categoria/${c.slug}/`) })),
+  { texto: 'Envíos y pagos', href: ruta('/envios-y-pagos/') },
+];
+const redes = ([['Instagram', tienda.instagram], ['Facebook', tienda.facebook], ['TikTok', tienda.tiktok]] as [string, string][]).filter(([, url]) => url);
+const whatsapp: string = tienda.whatsapp;
+---
+<!doctype html>
+<html lang="es-GT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{completo}</title>
+    <meta name="description" content={descripcion} />
+    {(tienda.vistaPrevia || privada) && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#6214c0" />
+    <link rel="canonical" href={canonica} />
+    <link rel="icon" href={ruta('/favicon.png')} type="image/png" />
+    <link rel="apple-touch-icon" href={ruta('/apple-touch-icon.png')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_GT" />
+    <meta property="og:site_name" content={tienda.nombre} />
+    <meta property="og:title" content={completo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonica} />
+    <meta property="og:image" content={new URL(imagen, Astro.site)} />
+    <slot name="head" />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a href="#contenido" class="sr-only z-50 rounded-full bg-noche px-4 py-2 text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Saltar al contenido</a>
+    {tienda.vistaPrevia && (
+      <p class="bg-noche px-4 py-2 text-center text-sm font-medium text-white">Vista previa: productos y precios de ejemplo. Todavía no recibimos pedidos.</p>
+    )}
+    <header class="sticky top-0 z-30 border-b-2 border-noche bg-white">
+      <div class="ancho flex items-center gap-3 py-2">
+        <a href={ruta('/')} class="flex items-center gap-2.5" aria-label="Squishiesgt, inicio">
+          <img src={ruta('/brand/logo-160.webp')} alt="" width="160" height="160" class="squish size-13" />
+          <span class="font-titulo text-2xl font-semibold">Squishiesgt</span>
+        </a>
+        <nav class="ml-6 hidden gap-1 lg:flex" aria-label="Principal">
+          {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
+        </nav>
+        <div class="ml-auto flex items-center gap-1">
+          <a href={ruta('/catalogo/?buscar')} class="grid size-11 place-items-center rounded-full hover:bg-lila-100" aria-label="Buscar productos"><Icono nombre="buscar" /></a>
+          <button type="button" class="relative grid size-11 place-items-center rounded-full hover:bg-lila-100" data-abrir-carrito aria-label="Abrir carrito">
+            <Icono nombre="carrito" />
+            <span class="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-noche bg-sol px-1 text-xs font-bold" data-unidades hidden></span>
+          </button>
+        </div>
+      </div>
+      <nav class="sin-barra flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Principal">
+        {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
+      </nav>
+    </header>
+    <main id="contenido" class="grow"><slot /></main>
+    <footer class="mt-20 bg-noche text-white">
+      <div class="ancho grid gap-8 py-12 sm:grid-cols-[auto_1fr_1fr]">
+        <img src={ruta('/brand/logo-160.webp')} alt="Squishiesgt" width="160" height="160" loading="lazy" class="size-28" />
+        <nav aria-label="Pie de página">
+          <ul class="space-y-1">
+            {menu.map((m) => <li><a href={m.href} class="inline-block py-1.5 underline-offset-4 hover:underline">{m.texto}</a></li>)}
+          </ul>
+        </nav>
+        <div>
+          <p class="font-titulo text-xl font-semibold">Entregamos en toda Guatemala</p>
+          <p class="mt-2 max-w-sm text-lila-200">Con mensajero en la Ciudad de Guatemala y con Forza en los departamentos.</p>
+          {whatsapp && <a href={`https://wa.me/${whatsapp}`} class="boton boton-sol mt-4" rel="noopener">Escribinos por WhatsApp</a>}
+          {redes.length > 0 && <ul class="mt-4 flex gap-4">{redes.map(([n, url]) => <li><a href={url} rel="noopener" class="underline underline-offset-4">{n}</a></li>)}</ul>}
+        </div>
+      </div>
+    </footer>
+    <p id="estado" class="sr-only" role="status"></p>
+    <Carrito />
+  </body>
+</html>

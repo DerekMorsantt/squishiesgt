@@ -1,0 +1,12 @@
+---
+import Base from '@/layouts/Base.astro';
+import { ruta } from '@/shared/ruta';
+---
+<Base titulo="Página no encontrada" privada>
+  <div class="ancho py-16 text-center">
+    <img src={ruta('/arte/fantasmita-bu-blanco.svg')} alt="" width="736" height="632" class="squish mx-auto w-56" />
+    <h1 class="mt-6 text-4xl">Esta página desapareció</h1>
+    <p class="mt-2 text-lg text-tinta">Puede que el enlace haya cambiado.</p>
+    <a href={ruta('/catalogo/')} class="boton mt-6">Ir al catálogo</a>
+  </div>
+</Base>

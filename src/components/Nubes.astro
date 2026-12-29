@@ -1,0 +1,9 @@
+---
+interface Props { class?: string }
+const frente = 'M0 118Q58 76 128 128Q180 62 268 92Q306 104 318 140Q392 92 474 132Q508 150 520 178Q590 120 668 150Q704 164 720 196Q744 146 800 142Q856 146 880 196Q896 164 932 150Q1010 120 1080 178Q1092 150 1126 132Q1208 92 1282 140Q1294 104 1332 92Q1420 62 1472 128Q1542 76 1600 118V240H0Z';
+---
+<svg class:list={['pointer-events-none block w-full', Astro.props.class]} viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path d="M0 50Q70 10 140 66Q240 14 330 100Q420 70 500 150Q600 110 700 190H900Q1000 110 1100 150Q1180 70 1270 100Q1360 14 1460 66Q1530 10 1600 50V240H0Z" fill="#c185f9" />
+  <path d={frente} fill="#fff" />
+  <path d={frente} fill="#fbf5ff" transform="translate(0 16)" />
+</svg>

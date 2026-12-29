@@ -1,0 +1,18 @@
+---
+import Base from '@/layouts/Base.astro';
+import Listado from '@/components/Listado.astro';
+import { abarca, activos, categorias, principales } from '@/data/catalogo';
+import type { Categoria } from '@/shared/tipos';
+
+export const getStaticPaths = () => principales.map((c) => ({ params: { slug: c.slug }, props: { categoria: c } }));
+interface Props { categoria: Categoria }
+const { categoria } = Astro.props;
+const incluidos = abarca(categoria.slug);
+---
+<Base titulo={categoria.nombre} descripcion={`${categoria.nombre} en Squishiesgt. ${categoria.descripcion ?? ''}`}>
+  <div class="ancho pt-10">
+    <h1 class="text-4xl sm:text-5xl">{categoria.nombre}</h1>
+    <p class="mb-6 mt-2 text-lg text-tinta">{categoria.descripcion}</p>
+    <Listado productos={activos.filter((p) => incluidos.includes(p.categoria))} fichas={categorias.filter((c) => c.superior === categoria.slug)} />
+  </div>
+</Base>

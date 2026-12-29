@@ -1,0 +1,10 @@
+---
+interface Props { color: 'sol' | 'rosa' | 'lima' | 'cielo'; class?: string }
+const { color, class: clase } = Astro.props;
+const [base, sombra] = { sol: ['#ffe103', '#ffb703'], rosa: ['#ff4feb', '#f01fc4'], lima: ['#a6fa03', '#72e000'], cielo: ['#00d9fd', '#00aef5'] }[color];
+const d = 'M20 44C20 22 38 12 58 14C92 18 140 38 176 44C140 50 92 70 58 74C38 76 20 66 20 44Z';
+---
+<svg class={clase} viewBox="0 0 196 88" aria-hidden="true">
+  <g stroke-linejoin="round"><path d={d} fill="#070130" stroke="#070130" stroke-width="20" /><path d={d} fill="#fff" stroke="#fff" stroke-width="12" /><path d={d} fill={sombra} /><path d={d} fill={base} transform="translate(0 -5) scale(.98)" /></g>
+  <ellipse cx="50" cy="32" rx="11" ry="5" fill="#fff" transform="rotate(-35 50 32)" />
+</svg>

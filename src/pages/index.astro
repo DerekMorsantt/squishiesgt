@@ -1,0 +1,92 @@
+---
+import Base from '@/layouts/Base.astro';
+import Gota from '@/components/Gota.astro';
+import Icono from '@/components/Icono.astro';
+import Nubes from '@/components/Nubes.astro';
+import TarjetaProducto from '@/components/TarjetaProducto.astro';
+import { activos, principales } from '@/data/catalogo';
+import { ruta } from '@/shared/ruta';
+
+const destacados = activos.filter((p) => p.destacado).slice(0, 8);
+const nuevos = activos.filter((p) => p.nuevo).slice(0, 4);
+const portada = [
+  ['ranita-saltona-verde', 'hidden sm:block sm:w-40 lg:w-48'],
+  ['fresita-dulce-rojo', 'w-28 sm:w-44 lg:w-52'],
+  ['nube-mimosa-lila', 'z-10 -mx-3 w-48 sm:w-64 lg:w-80'],
+  ['estrella-brillo-amarillo', 'w-28 sm:w-44 lg:w-52'],
+  ['pulpo-abrazos-celeste', 'hidden sm:block sm:w-40 lg:w-48'],
+] as const;
+const mosaico = { animalitos: ['gatito-mochi-naranja', 'bg-cielo'], comidita: ['dona-glaseada-rosa', 'bg-sol'], fantasia: ['honguito-magico-lila', 'bg-lima'] } as Record<string, [string, string]>;
+---
+<Base>
+  <section class="cielo relative overflow-hidden pt-12 text-center text-white sm:pt-16">
+    <Gota color="sol" class="absolute left-[3%] top-16 hidden w-36 rotate-[24deg] lg:block" />
+    <Gota color="rosa" class="absolute left-[-1%] top-60 hidden w-40 lg:block" />
+    <Gota color="cielo" class="absolute right-[3%] top-16 hidden w-36 rotate-[156deg] lg:block" />
+    <Gota color="lima" class="absolute right-[-1%] top-60 hidden w-40 rotate-180 lg:block" />
+    <div class="ancho relative">
+      <h1 class="mx-auto max-w-3xl text-5xl leading-[1.02] sm:text-7xl">Hechos para apacharse</h1>
+      <p class="mx-auto mt-5 max-w-xl text-lg sm:text-xl">Squishies suavecitos que vuelven a su forma. Te los llevamos a cualquier parte de Guatemala.</p>
+      <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-8 text-xl">Ver los squishies</a>
+    </div>
+    <div class="relative mt-10 flex items-end justify-center sm:mt-12 sm:gap-2">
+      {portada.map(([arte, clase]) => (
+        <button type="button" class:list={['shrink-0', clase]} tabindex="-1" aria-hidden="true"><img src={ruta(`/arte/${arte}.svg`)} alt="" width="736" height="632" class="squish w-full" draggable="false" /></button>
+      ))}
+    </div>
+    <Nubes class="relative z-20 -mt-12 h-28 sm:-mt-20 sm:h-44" />
+  </section>
+
+  <section class="ancho pt-6">
+    <h2 class="sr-only">Categorías</h2>
+    <ul class="grid gap-4 sm:grid-cols-3">
+      {principales.map((c) => {
+        const [arte, color] = mosaico[c.slug] ?? ['nube-mimosa-lila', 'bg-lila-200'];
+        return (
+          <li class:list={['group relative flex items-center justify-between overflow-hidden rounded-[2rem] border-[2.5px] border-noche py-3 pl-6 pr-3 sm:block sm:p-6 sm:pb-0', color]}>
+            <div>
+              <h3 class="text-3xl"><a href={ruta(`/categoria/${c.slug}/`)} class="after:absolute after:inset-0">{c.nombre}</a></h3>
+              <p class="mt-1 font-medium">{c.descripcion}</p>
+            </div>
+            <img src={ruta(`/arte/${arte}.svg`)} alt="" width="736" height="632" loading="lazy" class="squish w-32 shrink-0 sm:mx-auto sm:mt-4 sm:w-52 sm:translate-y-3" />
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  <section class="ancho pt-16">
+    <div class="flex items-end justify-between gap-4">
+      <h2 class="text-3xl sm:text-4xl">Los más queridos</h2>
+      <a href={ruta('/catalogo/')} class="enlace shrink-0 py-2">Ver todos</a>
+    </div>
+    <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
+      {destacados.map((p) => <TarjetaProducto producto={p} />)}
+    </div>
+  </section>
+
+  <section class="ancho pt-20">
+    <h2 class="text-3xl sm:text-4xl">Así te llega</h2>
+    <div class="mt-6 grid overflow-hidden rounded-[2rem] border-[2.5px] border-noche md:grid-cols-2">
+      <div class="bg-white p-6 sm:p-8">
+        <Icono nombre="moto" class="size-10 text-morado" />
+        <h3 class="mt-3 text-2xl">Ciudad de Guatemala</h3>
+        <p class="mt-2 text-lg text-tinta">Un mensajero lleva tu pedido hasta tu puerta.</p>
+      </div>
+      <div class="border-t-[2.5px] border-noche bg-lila-100 p-6 sm:p-8 md:border-l-[2.5px] md:border-t-0">
+        <Icono nombre="camion" class="size-10 text-morado" />
+        <h3 class="mt-3 text-2xl">Departamentos y otros municipios</h3>
+        <p class="mt-2 text-lg text-tinta">Enviamos por Forza Delivery y te damos tu número de guía.</p>
+      </div>
+      <p class="border-t-[2.5px] border-noche bg-sol p-5 text-center font-titulo text-xl font-medium md:col-span-2">En ambos casos podés pagar al recibir o por transferencia antes del envío.</p>
+    </div>
+    <a href={ruta('/envios-y-pagos/')} class="enlace mt-5 inline-block py-2">Más sobre envíos y pagos</a>
+  </section>
+
+  <section class="ancho pt-16">
+    <h2 class="text-3xl sm:text-4xl">Recién llegados</h2>
+    <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
+      {nuevos.map((p) => <TarjetaProducto producto={p} />)}
+    </div>
+  </section>
+</Base>

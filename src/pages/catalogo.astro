@@ -1,0 +1,11 @@
+---
+import Base from '@/layouts/Base.astro';
+import Listado from '@/components/Listado.astro';
+import { activos, principales } from '@/data/catalogo';
+---
+<Base titulo="Catálogo" descripcion="Todos los squishies de Squishiesgt: animalitos, comidita y fantasía.">
+  <div class="ancho pt-10">
+    <h1 class="mb-6 text-4xl sm:text-5xl">Catálogo</h1>
+    <Listado productos={activos} fichas={principales} />
+  </div>
+</Base>
