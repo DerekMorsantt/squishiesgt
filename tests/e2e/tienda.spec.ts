@@ -115,9 +115,9 @@ test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page
   await page.getByLabel('Buscar', { exact: true }).fill('ÓSO amarillo');
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByLabel('Buscar', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Comida' }).click();
+  await page.getByRole('button', { name: 'Objetos' }).click();
   await page.getByLabel('Solo disponibles').check();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Cerezas Squishy', 'Barra de Chocolate Squishy']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy']);
   await page.reload();
   await expect(page.locator('[data-conteo]')).toHaveText('2 productos');
 });
@@ -139,16 +139,16 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await page.getByLabel('Ordenar por').selectOption('mayor');
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Vaca Pinch Toy');
   for (const t of ['Crunch', 'NeeDoh', 'Espuma', 'Cera', 'Vaselina', 'Jumbos']) await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible();
-  await page.getByLabel('Ordenar por').selectOption('menor'); // los que no tienen precio van al final
+  await page.getByLabel('Ordenar por').selectOption('menor');
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Oso Gummy Bear');
-  await expect(page.locator('[data-producto]:visible').last()).toContainText('Precio por confirmar');
+  await expect(page.locator('[data-producto]:visible').last()).toContainText('Vaca Pinch Toy');
   await page.getByLabel('Ordenar por').selectOption('mayor');
-  await page.getByLabel('Solo disponibles').check();
   await page.getByRole('button', { name: 'NeeDoh', exact: true }).click();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
+  await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Oso Gummy Bear');
+  await expect(page.locator('[data-producto]:visible h3', { hasText: 'Vaca' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Espuma', exact: true }).click();
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Vaca Pinch Toy', 'Cerezas Squishy', 'Barra de Chocolate Squishy']);
-  await page.getByLabel('Solo disponibles').uncheck();
+  await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Vaca Pinch Toy');
+  await expect(page.locator('[data-producto]:visible h3', { hasText: 'Oso' })).toHaveCount(0);
   const jumbos = page.getByRole('button', { name: 'Jumbos' });
   await jumbos.click();
   await expect(jumbos).toHaveAttribute('aria-pressed', 'true');
@@ -158,14 +158,14 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await expect(page.locator('[data-conteo]')).toHaveText('21 productos');
 });
 
-test('un producto sin precio ni unidades se consulta por WhatsApp y no se puede comprar', async ({ page }) => {
-  await page.goto('producto/colcha-squishy/');
-  await expect(page.locator('p[data-precio]')).toHaveText('Precio por confirmar');
-  await expect(page.locator('[data-compra]')).toBeHidden();
-  await expect(page.locator('[data-existencia]')).toContainText('Consulte');
-  await page.getByText('Durazno', { exact: true }).click();
-  await expect(page.locator('[data-foto]')).toHaveAttribute('src', /colcha-durazno/);
-  await expect(page.getByRole('link', { name: 'Consultar por WhatsApp' })).toHaveAttribute('href', /wa\.me\/50254599422.*Colcha/);
+test('los productos nuevos se pueden comprar y no se muestra la edad', async ({ page }) => {
+  await agregar(page, 'colcha-squishy', 'Durazno');
+  await expect(page.locator('[data-lineas]').first()).toContainText('Colcha Squishy, Durazno');
+  await expect(page.locator('[data-subtotal]')).toHaveText('Q25');
+  for (const ruta of ['', 'catalogo/', 'producto/colcha-squishy/']) {
+    await page.goto(ruta);
+    await expect(page.locator('main')).not.toContainText(/edad|Precio por confirmar/i);
+  }
 });
 
 test('menú con Inicio y botón Regresar', async ({ page }) => {

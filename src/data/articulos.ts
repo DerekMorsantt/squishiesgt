@@ -26,6 +26,6 @@ export function resumen(p: Producto) {
     minimo: precios.length ? Math.min(...precios) : null,
     variosPrecios: new Set(precios).size > 1,
     comprable: p.variantes.find((v) => v.existencias > 0) ?? p.variantes[0],
-    detalles: [...nombresTipo, p.edad && `edad ${p.edad}`, p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),
+    detalles: [...nombresTipo, p.variantes.length > 1 && `${p.variantes.length} colores`].filter(Boolean).join(', '),
   };
 }
