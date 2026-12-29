@@ -194,6 +194,12 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'capibara-squishy', nombre: 'Capibara Squishy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    portada: 'productos/capibara.webp', edad: '', aviso: '',
+    descripcion: 'Capibara sentado de color café claro, suave para apretar y soltar.',
+    variantes: [variante('capibara-squishy', '', 25, 12, 'productos/capibara.webp')],
+  },
+  {
     slug: 'cerdito-squishy', nombre: 'Cerdito Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
     portada: 'productos/cerdito.webp', edad: '', aviso: '',
     descripcion: 'Carita de cerdito con mejillas sonrojadas, suave para apretar y soltar.',
