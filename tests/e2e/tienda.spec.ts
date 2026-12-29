@@ -126,6 +126,10 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await page.getByLabel('Ordenar por').selectOption('mayor');
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Vaca Pinch Toy');
   for (const t of ['Crunch', 'NeeDoh', 'Espuma', 'Cera', 'Vaselina', 'Jumbos']) await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'NeeDoh', exact: true }).click();
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
+  await page.getByRole('button', { name: 'Espuma', exact: true }).click();
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Vaca Pinch Toy', 'Cerezas Squishy', 'Barra de Chocolate Squishy']);
   const jumbos = page.getByRole('button', { name: 'Jumbos' });
   await jumbos.click();
   await expect(jumbos).toHaveAttribute('aria-pressed', 'true');

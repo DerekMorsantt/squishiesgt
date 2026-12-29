@@ -26,7 +26,7 @@ const piezas = 'Contiene piezas pequeñas. No apto para menores de 3 años.';
 
 export const productos: Producto[] = [
   {
-    slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', categoria: 'animales', activo: true, tipos: [], existenciasTotales: 5, destacado: true, nuevo: false,
+    slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', categoria: 'animales', activo: true, tipos: ['needoh'], existenciasTotales: 5, destacado: true, nuevo: false,
     portada: 'productos/oso-gummy.webp', edad: '3+', aviso: piezas,
     descripcion: 'Oso transparente con figuras de frutas de colores en su interior. Incluye caja.',
     variantes: [
@@ -36,19 +36,19 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'vaca-pinch-toy', nombre: 'Vaca Pinch Toy', categoria: 'animales', activo: true, tipos: [], destacado: true, nuevo: false,
+    slug: 'vaca-pinch-toy', nombre: 'Vaca Pinch Toy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: true, nuevo: false,
     portada: 'productos/ternera.webp', edad: '3+', aviso: 'Este producto no es comestible.',
     descripcion: 'Vaca blanca con manchas negras, para apretar y estirar. Incluye caja.',
     variantes: [variante('vaca-pinch-toy', '', 75, 2, 'productos/ternera.webp')],
   },
   {
-    slug: 'cerezas-squishy', nombre: 'Cerezas Squishy', categoria: 'comida', activo: true, tipos: [], destacado: true, nuevo: false,
+    slug: 'cerezas-squishy', nombre: 'Cerezas Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: true, nuevo: false,
     portada: 'productos/cerezas.webp', edad: '3+', aviso: piezas,
     descripcion: 'Par de cerezas suaves con tallo y hoja. Incluye caja.',
     variantes: [variante('cerezas-squishy', '', 50, 3, 'productos/cerezas.webp')],
   },
   {
-    slug: 'barra-de-chocolate-squishy', nombre: 'Barra de Chocolate Squishy', categoria: 'comida', activo: true, tipos: [], destacado: true, nuevo: false,
+    slug: 'barra-de-chocolate-squishy', nombre: 'Barra de Chocolate Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: true, nuevo: false,
     portada: 'productos/chocolate.webp', edad: '6+', aviso: `Este producto no es comestible. ${piezas}`,
     descripcion: 'Squishy muy suave con forma de barra de chocolate.',
     variantes: [variante('barra-de-chocolate-squishy', '', 25, 11, 'productos/chocolate.webp')],
