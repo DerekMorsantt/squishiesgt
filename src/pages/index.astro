@@ -13,17 +13,20 @@ const destacados = (await productosActivos()).filter((p) => p.destacado).slice(0
 ---
 <Base>
   <section class="cielo relative overflow-hidden pt-12 text-center text-white sm:pt-16">
-    <Gota color="sol" class="absolute left-[3%] top-16 hidden w-36 rotate-[24deg] lg:block" />
-    <Gota color="rosa" class="absolute left-[-1%] top-60 hidden w-40 lg:block" />
-    <Gota color="cielo" class="absolute right-[3%] top-16 hidden w-36 rotate-[156deg] lg:block" />
-    <Gota color="lima" class="absolute right-[-1%] top-60 hidden w-40 rotate-180 lg:block" />
+    <Gota color="sol" class="gota absolute left-[3%] top-16 hidden w-36 rotate-[24deg] lg:block" />
+    <Gota color="rosa" class="gota gota-2 absolute left-[-1%] top-60 hidden w-40 lg:block" />
+    <Gota color="cielo" class="gota gota-3 absolute right-[3%] top-16 hidden w-36 rotate-[156deg] lg:block" />
+    <Gota color="lima" class="gota gota-4 absolute right-[-1%] top-60 hidden w-40 rotate-180 lg:block" />
     <div class="ancho relative">
       <h1 class="mx-auto max-w-3xl text-5xl leading-[1.02] sm:text-7xl">Squishies suaves para cada momento</h1>
       <p class="mx-auto mt-5 max-w-xl text-lg sm:text-xl">Figuras suaves que recuperan su forma. Realizamos entregas en toda Guatemala.</p>
       <a href={ruta('/catalogo/')} class="boton boton-sol mt-7 min-h-14 px-8 text-xl">Ver los squishies</a>
     </div>
     <button type="button" class="relative mx-auto mt-10 block w-[min(84%,36rem)]" tabindex="-1" aria-hidden="true">
-      <img src={ruta('/brand/personaje.webp')} alt="" width="1179" height="678" fetchpriority="high" class="squish w-full" draggable="false" />
+      <span class="asoma block"><span class="respira block"><span class="squish relative block">
+        <img src={ruta('/brand/personaje.webp')} alt="" width="1179" height="678" fetchpriority="high" class="w-full" draggable="false" />
+        {['parpado-izq', 'parpado-der'].map((c) => <svg class:list={['parpado', c]} viewBox="0 0 140 188"><ellipse cx="70" cy="94" rx="69" ry="93" fill="#eec3fd" /><path d="M17 108Q70 160 123 108" fill="none" stroke="#070130" stroke-width="9" stroke-linecap="round" /></svg>)}
+      </span></span></span>
     </button>
     <Nubes class="relative -mt-10 h-28 sm:-mt-20 sm:h-44" />
   </section>
