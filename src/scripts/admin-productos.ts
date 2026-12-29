@@ -7,3 +7,14 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-mostrar]')) 
     else b.disabled = false;
   });
 }
+
+for (const f of document.querySelectorAll<HTMLFormElement>('[data-venta]')) {
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const boton = f.querySelector('button')!;
+    const d = new FormData(f);
+    boton.disabled = true;
+    if (await enviar('POST', '/admin/api/ventas/', { id: d.get('id'), cantidad: Number(d.get('cantidad')) })) location.assign('/admin/productos/?vendido');
+    else boton.disabled = false;
+  });
+}

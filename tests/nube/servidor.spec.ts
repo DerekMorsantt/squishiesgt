@@ -33,7 +33,7 @@ test.describe('acceso al panel', () => {
       for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
         expect((await request.get(ruta, { headers })).status(), ruta).toBe(403);
       }
-      for (const ruta of ['admin/api/productos/', 'admin/api/fotos/', 'admin/api/pedidos/SQ-AAAAAA/']) {
+      for (const ruta of ['admin/api/productos/', 'admin/api/ventas/', 'admin/api/fotos/', 'admin/api/pedidos/SQ-AAAAAA/']) {
         expect((await request.post(ruta, { headers, data: {} })).status(), ruta).toBe(403);
       }
     });
@@ -207,6 +207,32 @@ test.describe('panel en el celular', () => {
     } });
     expect(r.status()).toBe(200);
     expect((await articulo(request, a.id))!.existencias).toBe(a.existencias + 10 - 1);
+  });
+
+  test('una venta externa descuenta unidades y nunca deja menos de cero', async ({ request, page }) => {
+    const headers = await comoAdmin();
+    const vender = async (id: string, cantidad: unknown) => (await request.post('admin/api/ventas/', { headers, data: { id, cantidad } })).status();
+    const vaca = (await articulo(request, 'vaca-pinch-toy'))!.existencias;
+    expect(await vender('vaca-pinch-toy', vaca + 1)).toBe(409);
+    for (const mala of [0, -1, 1.5, '1']) expect(await vender('vaca-pinch-toy', mala)).toBe(400);
+    expect(await vender('no-existe', 1)).toBe(409);
+    expect((await articulo(request, 'vaca-pinch-toy'))!.existencias).toBe(vaca);
+    // Dos teléfonos a la vez no venden la misma última unidad.
+    expect((await Promise.all([vender('vaca-pinch-toy', vaca), vender('vaca-pinch-toy', vaca)])).sort()).toEqual([200, 409]);
+    expect((await articulo(request, 'vaca-pinch-toy'))!.existencias).toBe(0);
+
+    // Los osos comparten el total: se descuenta para todos los colores.
+    const osos = (await articulo(request, 'oso-gummy-bear-rosa'))!.existencias;
+    await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': await firmar() });
+    await page.goto('admin/productos/');
+    const fila = page.getByRole('listitem').filter({ hasText: 'Oso Gummy Bear' });
+    await fila.getByText('Registrar venta externa').click();
+    await fila.getByLabel('Unidades vendidas').fill('2');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await fila.getByRole('button', { name: 'Descontar' }).click();
+    await expect(page.getByRole('status')).toContainText('Venta registrada');
+    expect((await articulo(request, 'oso-gummy-bear-celeste'))!.existencias).toBe(osos - 2);
+    expect((await request.post('admin/api/productos/', { headers, data: { slug: 'oso-gummy-bear', nombre: 'Oso Gummy Bear', descripcion: 'Oso.', categoria: 'animales', tipos: ['needoh'], portada: 'productos/oso-gummy.webp', activo: true, destacado: true, totales: osos, totalesAntes: osos - 2, variantes: ['rosa', 'celeste', 'amarillo'].map((c) => ({ id: `oso-gummy-bear-${c}`, nombre: c[0]!.toUpperCase() + c.slice(1), precio: 2500, existencias: osos, existenciasAntes: osos, fotos: [`productos/oso-gummy-${c}.webp`] })) } })).status()).toBe(200);
   });
 
   test('separar un total compartido después de una venta', async ({ request }) => {

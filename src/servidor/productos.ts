@@ -41,3 +41,13 @@ export async function guardarProducto(slug: string, p: ProductoEditado): Promise
   ]);
   return slug;
 }
+
+/** Venta hecha fuera de la página. Devuelve false, sin cambiar nada, si no alcanzan las unidades. */
+export async function venderFuera(variante: string, cantidad: number): Promise<boolean> {
+  // Solo se aplica una de las dos: el total compartido o la cuenta propia del color.
+  const r = await env.DB.batch([
+    env.DB.prepare('UPDATE productos SET existencias_totales = existencias_totales - ?1 WHERE slug = (SELECT producto FROM variantes WHERE id = ?2) AND existencias_totales >= ?1').bind(cantidad, variante),
+    env.DB.prepare('UPDATE variantes SET existencias = existencias - ?1 WHERE id = ?2 AND existencias >= ?1 AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL').bind(cantidad, variante),
+  ]);
+  return r.some((x) => x.meta.changes > 0);
+}

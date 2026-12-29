@@ -18,7 +18,7 @@ const boton = (texto: string, etiqueta: string, clic: () => void, inactivo = fal
 const fila = (l: LineaPedido, maximo: number, href: string) => {
   const titulo = [l.nombre, l.variante].filter(Boolean).join(', ');
   return h('li', { class: 'flex gap-3 border-b-2 border-lila-100 py-4' },
-    h('a', { href, tabindex: '-1', 'aria-hidden': 'true', class: 'grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-lila-100' },
+    h('a', { href, tabindex: '-1', 'aria-hidden': 'true', class: 'grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl' },
       h('img', { src: l.imagen, alt: '', width: 80, height: 80, class: 'size-full object-cover' })),
     h('div', { class: 'min-w-0 grow' },
       h('div', { class: 'flex justify-between gap-2' },

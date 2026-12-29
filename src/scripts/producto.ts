@@ -10,7 +10,7 @@ function fotos(lista: string[]): void {
   foto.src = lista[0] ?? '';
   galeria.hidden = lista.length < 2;
   galeria.replaceChildren(...lista.map((src, i) =>
-    h('button', { type: 'button', class: 'size-18 overflow-hidden rounded-2xl border-2 border-noche/20 bg-lila-100', 'aria-label': `Ver foto ${i + 1}`, click: () => { foto.src = src; } },
+    h('button', { type: 'button', class: 'size-18 overflow-hidden rounded-2xl border-2 border-noche/20', 'aria-label': `Ver foto ${i + 1}`, click: () => { foto.src = src; } },
       h('img', { src, alt: '', class: 'size-full object-cover' }))));
 }
 

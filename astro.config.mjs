@@ -31,6 +31,7 @@ const servidor = {
         '/admin/productos/[slug]': 'admin/producto.astro',
         '/admin/api/fotos': 'admin/api/fotos.ts',
         '/admin/api/productos': 'admin/api/productos.ts',
+        '/admin/api/ventas': 'admin/api/ventas.ts',
         '/admin/api/pedidos/[ref]': 'admin/api/pedido.ts',
         '/admin/api/comprobantes/[ref]': 'admin/api/comprobante.ts',
       };
