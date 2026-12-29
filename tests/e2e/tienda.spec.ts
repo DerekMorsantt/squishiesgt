@@ -198,6 +198,17 @@ test('menú con Inicio y botón Regresar', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Regresar' })).toHaveCount(0);
 });
 
+test('el texto de los bloques de Zoe no se puede seleccionar ni copiar', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('heading', { level: 1 }).click({ clickCount: 3 });
+  expect(await page.evaluate(() => getSelection()?.toString())).not.toContain('enamorarte');
+  await page.keyboard.press('ControlOrMeta+a');
+  const todo = await page.evaluate(() => getSelection()?.toString());
+  expect(todo).not.toContain('enamorarte');
+  expect(todo).not.toContain('qué squishy elegir');
+  expect(todo).toContain('Formas de pago'); // el resto sigue igual
+});
+
 test('compartir: copia el enlace y descarga el código QR', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('');
