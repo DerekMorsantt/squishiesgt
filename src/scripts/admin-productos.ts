@@ -1,4 +1,5 @@
-import { enviar, listo } from './admin-comun';
+import { enviar } from './admin-comun';
+import { listo } from './dom';
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-mostrar]')) {
   b.addEventListener('click', async () => {

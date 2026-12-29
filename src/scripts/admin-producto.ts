@@ -1,5 +1,5 @@
-import { aCentavos, enviar, mostrarError, listo } from './admin-comun';
-import { $, h } from './dom';
+import { aCentavos, enviar, mostrarError } from './admin-comun';
+import { $, h, listo } from './dom';
 
 interface Variante { id: string; nombre: string; precio: number | null; existencias: number; fotos: string[] }
 interface Editada { id: string; antes: number; fotos: string[]; caja: HTMLElement; nombre: HTMLInputElement; precio: HTMLInputElement; unidades: HTMLInputElement }

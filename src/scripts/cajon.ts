@@ -3,7 +3,7 @@ import { precio, quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import type { LineaPedido } from '@/shared/tipos';
 import { agregar, catalogo, fijar, guardar, leer, quitar } from './carrito';
-import { $, h } from './dom';
+import { $, h, listo } from './dom';
 
 const cajon = $<HTMLDialogElement>('#carrito');
 const lista = $('[data-lineas]', cajon);
@@ -102,3 +102,7 @@ document.addEventListener('click', (e) => {
     }
   }).catch(() => { estado.textContent = 'No pudimos agregarlo. Revise su conexión.'; });
 });
+
+// Con el catálogo ya pedido, agregar es inmediato aunque el cliente cambie de página enseguida.
+if (document.querySelector('[data-agregar]')) void catalogo().catch(() => {});
+listo();

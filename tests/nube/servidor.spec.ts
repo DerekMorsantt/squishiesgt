@@ -162,6 +162,7 @@ test.describe('panel en el celular', () => {
     const foto = cliente.locator('main img[src^="/fotos/"]').first();
     await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
     await cliente.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+    await expect(cliente.getByRole('dialog')).toBeVisible();
     await cliente.goto('/checkout/');
     await cliente.getByLabel('Nombre completo').fill('Ana López');
     await cliente.getByLabel('Teléfono').fill('5555 1234');

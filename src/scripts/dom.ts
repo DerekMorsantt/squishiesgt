@@ -19,3 +19,11 @@ export const $ = <T extends Element = HTMLElement>(selector: string, dentro: Par
   if (!el) throw new Error(`Falta ${selector}`);
   return el;
 };
+
+/** Los botones llegan deshabilitados y se habilitan cuando ya responden. */
+export function listo(): void {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-espera]')) {
+    b.disabled = false;
+    b.removeAttribute('data-espera');
+  }
+}

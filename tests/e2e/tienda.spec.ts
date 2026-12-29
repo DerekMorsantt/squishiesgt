@@ -266,3 +266,10 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   await clases.getByRole('button', { name: 'Objetos' }).click();
   await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Colcha Squishy', 'Almohada Crunchy']);
 });
+
+test('con conexión lenta no se pierde el primer toque en Agregar', async ({ page }) => {
+  await page.route('**/_astro/*.js', async (r) => { await new Promise((x) => setTimeout(x, 700)); await r.continue(); });
+  await page.goto('producto/vaca-pinch-toy/', { waitUntil: 'commit' });
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click(); // espera a que el botón responda
+  await expect(page.locator('[data-unidades]')).toHaveText('1');
+});

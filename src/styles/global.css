@@ -38,7 +38,7 @@
   }
   .boton:hover { @apply bg-uva; }
   .boton:active { transform: scale(1.04, 0.9); }
-  .boton:disabled { @apply border-tinta/40 bg-lila-200 text-tinta; }
+  .boton:disabled:not([data-espera]) { @apply border-tinta/40 bg-lila-200 text-tinta; }
   .boton-sol { @apply bg-sol text-noche; }
   .boton-sol:hover { background-color: #e6d592; }
   .boton-claro { @apply border-morado bg-transparent text-noche; }
@@ -74,6 +74,10 @@
   .sin-barra { scrollbar-width: none; }
   .sin-barra::-webkit-scrollbar { display: none; }
 }
+
+/* Aún no responde: solo se atenúa si la carga tarda. */
+[data-espera] { animation: espera 0.2s 0.5s forwards; }
+@keyframes espera { to { opacity: 0.55; } }
 
 @keyframes entrar { from { transform: translateX(100%); } }
 @keyframes rebote { 0% { transform: scale(1); } 35% { transform: scale(1.35, 0.75); } 100% { transform: scale(1); } }

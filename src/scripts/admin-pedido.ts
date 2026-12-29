@@ -1,5 +1,5 @@
-import { $ } from './dom';
-import { aCentavos, enviar, listo, mostrarError } from './admin-comun';
+import { $, listo } from './dom';
+import { aCentavos, enviar, mostrarError } from './admin-comun';
 
 const ref = $('[data-pedido]').dataset.pedido;
 const url = `/admin/api/pedidos/${ref}/`;

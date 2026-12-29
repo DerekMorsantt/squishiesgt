@@ -20,7 +20,9 @@ for (const r of document.querySelectorAll<HTMLInputElement>('input[name="variant
     $('p[data-precio]').textContent = r.dataset.precio ?? '';
     $('[data-existencia]').textContent = r.dataset.texto ?? '';
     boton.dataset.agregar = r.value;
-    boton.disabled = cantidad.disabled = existencias < 1;
+    cantidad.disabled = existencias < 1;
+    if (existencias < 1) boton.removeAttribute('data-espera');
+    if (!boton.hasAttribute('data-espera')) boton.disabled = existencias < 1;
     boton.textContent = existencias < 1 ? 'Agotado' : 'Agregar al carrito';
     cantidad.max = String(Math.max(1, Math.min(existencias, 20)));
     cantidad.value = '1';

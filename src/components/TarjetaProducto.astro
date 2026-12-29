@@ -37,7 +37,7 @@ const texto = [...nombresTipo, p.nombre, p.descripcion, superior?.nombre, ...p.v
         ? <p class="text-sm font-semibold sm:text-base">Precio por confirmar</p>
         : <p class="font-titulo text-xl font-semibold">{variosPrecios && <span class="text-sm font-normal">Desde </span>}{quetzales(minimo)}</p>}
       {existencias > 0 && p.variantes.length === 1 && (
-        <button type="button" data-agregar={comprable.id} class="squish relative z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 border-morado bg-white font-titulo text-2xl leading-none" aria-label={`Agregar ${p.nombre} al carrito`}>+</button>
+        <button type="button" data-agregar={comprable.id} data-espera disabled class="squish relative z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 border-morado bg-white font-titulo text-2xl leading-none" aria-label={`Agregar ${p.nombre} al carrito`}>+</button>
       )}
     </div>
   </div>
