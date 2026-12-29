@@ -22,7 +22,7 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 
 ## Dónde se cambia cada cosa
 
-| Quiero cambiar | Archivo |
+| Elemento | Archivo |
 | --- | --- |
 | WhatsApp, redes, cuenta bancaria, tarifas de envío | `src/data/tienda.ts` |
 | Municipios que atiende el mensajero | `src/data/tienda.ts`, en `cubreMensajero` |
@@ -30,7 +30,7 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 | Reglas de compra y validaciones | `src/shared/reglas.ts` |
 | Colores y tipografía | `src/styles/global.css` |
 
-Para usar una foto real, guardala en `public/productos/` y agregala a la variante: `fotos: ['productos/nube-lila-1.webp']`.
+Para usar una foto real, guárdela en `public/productos/` y agréguela a la variante: `fotos: ['productos/nube-lila-1.webp']`.
 
 Nunca se guardan contraseñas ni claves en este repositorio.
 

@@ -37,23 +37,23 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
 
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
-  await expect(page.getByText('Elegí tu zona.')).toBeVisible();
+  await expect(page.getByText('Seleccione su zona.')).toBeVisible();
   await expect(page.locator('#zona')).toBeFocused();
   await page.locator('#zona').selectOption('10');
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.getByText('5a avenida 10-20, zona 10, Guatemala, Guatemala')).toBeVisible();
 
   await page.getByRole('button', { name: 'Confirmar pedido' }).dblclick();
-  await expect(page.getByRole('heading', { name: '¡Gracias, Ana!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveText('Pedido recibido');
-  await expect(page.getByRole('heading', { name: 'Pagás al recibir' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pago al recibir' })).toBeVisible();
   const total = await page.evaluate(() => JSON.parse(localStorage.getItem('squishiesgt:pedidos-prueba') ?? '[]').length);
   expect(total).toBe(1);
   await expect(page.locator('[data-unidades]')).toBeHidden();
 });
 
 test('departamento: Forza, transferencia y comprobante en revisión', async ({ page }) => {
-  await agregar(page, 'ranita-saltona');
+  await agregar(page, 'rana-saltarina');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
@@ -61,9 +61,9 @@ test('departamento: Forza, transferencia y comprobante en revisión', async ({ p
   await page.getByText('Transferencia bancaria').click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
-  await expect(page.getByRole('heading', { name: 'Hacé tu transferencia' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Realice su transferencia' })).toBeVisible();
 
-  const archivo = page.getByLabel('Adjuntá tu comprobante');
+  const archivo = page.getByLabel('Adjunte su comprobante');
   await archivo.setInputFiles({ name: 'falso.png', mimeType: 'image/png', buffer: Buffer.from('<script>') });
   await expect(page.locator('#estado-comprobante')).toContainText('no es una imagen');
   await archivo.setInputFiles({ name: 'boleta.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 prueba') });
@@ -83,7 +83,7 @@ test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) =
   await expect(page.locator('[data-subtotal]')).toHaveText('Q165');
   await expect(page.locator('[data-avisos]')).toContainText('solo quedan 3');
   await page.getByRole('button', { name: 'Eliminar Aguacate Feliz' }).click();
-  await expect(page.getByText('nada que apachar')).toBeVisible();
+  await expect(page.getByText('Su carrito está vacío')).toBeVisible();
 });
 
 test('catálogo: busca sin tildes, filtra y ordena', async ({ page }) => {
@@ -96,17 +96,17 @@ test('catálogo: busca sin tildes, filtra y ordena', async ({ page }) => {
   await page.getByRole('button', { name: 'Fantasía' }).click();
   await page.getByLabel('Solo disponibles').check();
   await page.getByLabel('Ordenar por').selectOption('mayor');
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Nube Mimosa', 'Honguito Mágico', 'Estrella Brillo']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Nube Mimosa', 'Hongo Mágico', 'Estrella Brillo']);
   await page.reload();
   await expect(page.locator('[data-conteo]')).toHaveText('3 productos');
 });
 
 test('un producto agotado no se puede comprar', async ({ page }) => {
-  await page.goto('producto/fantasmita-bu/');
+  await page.goto('producto/fantasma-bu/');
   await expect(page.getByRole('button', { name: 'Agotado' })).toBeDisabled();
 });
 
-for (const ruta of ['', 'catalogo/', 'categoria/comidita/', 'producto/gatito-mochi/', 'envios-y-pagos/', 'checkout/', 'pedido/?ref=nada']) {
+for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/gato-mochi/', 'envios-y-pagos/', 'checkout/', 'pedido/?ref=nada']) {
   test(`cabe en pantalla: /${ruta}`, async ({ page }) => {
     await page.goto(ruta);
     await expect(page.locator('h1:visible, [data-vacio]:visible').first()).toBeVisible();
@@ -116,7 +116,7 @@ for (const ruta of ['', 'catalogo/', 'categoria/comidita/', 'producto/gatito-moc
 }
 
 test('el campo con error queda visible debajo del encabezado', async ({ page }) => {
-  await agregar(page, 'ranita-saltona');
+  await agregar(page, 'rana-saltarina');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.locator('#nombre')).toBeFocused();

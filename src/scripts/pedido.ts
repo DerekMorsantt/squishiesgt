@@ -39,13 +39,13 @@ function pintar(p: Pedido): void {
       h('span', { class: 'font-semibold' }, quetzales(l.precio * l.cantidad)))));
 
   const estado = $('#estado-comprobante');
-  const recibido = (n: string) => { estado.textContent = `${n} quedó en revisión. Tu pago sigue pendiente hasta verificarlo.`; };
+  const recibido = (n: string) => { estado.textContent = `${n} quedó en revisión. Su pago sigue pendiente hasta verificarlo.`; };
   if (p.comprobante) recibido(p.comprobante);
   const entrada = $<HTMLInputElement>('#comprobante');
   entrada.addEventListener('change', async () => {
     const archivo = entrada.files?.[0];
     if (!archivo) return;
-    const falla = archivo.size > maximoComprobante ? 'El archivo pesa más de 5 MB. Probá con una captura.'
+    const falla = archivo.size > maximoComprobante ? 'El archivo pesa más de 5 MB. Puede enviar una captura de pantalla.'
       : tipoComprobante(new Uint8Array(await archivo.slice(0, 16).arrayBuffer())) ? '' : 'Ese archivo no es una imagen ni un PDF válido.';
     if (falla) { estado.textContent = falla; entrada.value = ''; return; }
     anotarComprobante(p.referencia, archivo.name);

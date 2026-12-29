@@ -18,7 +18,7 @@ import { ruta } from '@/shared/ruta';
       <div class="rounded-[2rem] border-2 border-noche bg-white p-6 sm:p-8">
         <Icono nombre="camion" class="size-10 text-morado" />
         <h2 class="mt-3 text-2xl">Departamentos y otros municipios</h2>
-        <p class="mt-2 text-lg">Enviamos por Forza Delivery. Recibís tu número de guía para rastrear el paquete.</p>
+        <p class="mt-2 text-lg">Enviamos por Forza Delivery. Recibirá un número de guía para rastrear el paquete.</p>
         <p class="mt-4 font-titulo text-2xl font-semibold">{quetzales(envios.tarifas.forza)}</p>
       </div>
     </section>
@@ -28,14 +28,14 @@ import { ruta } from '@/shared/ruta';
     <div class="mt-6 grid gap-10 md:grid-cols-2">
       <div>
         <h3 class="flex items-center gap-3 text-2xl"><Icono nombre="efectivo" class="size-8 text-morado" /> Al recibir</h3>
-        <p class="mt-3 max-w-prose text-lg">Pagás el total cuando el mensajero o Forza te entrega el paquete. Con Forza aplica para pedidos de hasta {quetzales(envios.maximoContraEntregaForza)}.</p>
+        <p class="mt-3 max-w-prose text-lg">Paga el total cuando el mensajero o Forza le entrega el paquete. Con Forza aplica para pedidos de hasta {quetzales(envios.maximoContraEntregaForza)}.</p>
       </div>
       <div>
         <h3 class="flex items-center gap-3 text-2xl"><Icono nombre="banco" class="size-8 text-morado" /> Transferencia antes del envío</h3>
         <ol class="mt-3 max-w-prose list-decimal space-y-2 pl-5 text-lg">
-          <li>Al confirmar tu pedido te damos una referencia y los datos de la cuenta en {tienda.cuenta.banco}.</li>
-          <li>Transferís el monto exacto y adjuntás el comprobante.</li>
-          <li>Verificamos el depósito en el banco y preparamos tu envío.</li>
+          <li>Al confirmar su pedido recibirá una referencia y los datos de la cuenta en {tienda.cuenta.banco}.</li>
+          <li>Transfiera el monto exacto y adjunte el comprobante.</li>
+          <li>Verificamos el depósito en el banco y preparamos su envío.</li>
         </ol>
       </div>
     </div>

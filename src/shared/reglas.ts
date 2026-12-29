@@ -69,7 +69,7 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
     const a = catalogo.get(id);
     const titulo = a ? [a.nombre, a.variante].filter(Boolean).join(', ') : 'Un producto';
     if (!a || a.existencias < 1) {
-      avisos.push(`${titulo} ya no está disponible y salió de tu carrito.`);
+      avisos.push(`${titulo} ya no está disponible y se retiró de su carrito.`);
       continue;
     }
     const final = Math.min(cantidad, a.existencias);
@@ -107,26 +107,26 @@ export function validarDatos(crudo: DatosEntrega): { datos: DatosEntrega; errore
   ) as unknown as DatosEntrega;
   const errores: Errores = {};
 
-  if (datos.nombre.length < 5 || datos.nombre.length > 100 || !datos.nombre.includes(' ')) errores.nombre = 'Escribí tu nombre y apellido.';
+  if (datos.nombre.length < 5 || datos.nombre.length > 100 || !datos.nombre.includes(' ')) errores.nombre = 'Escriba su nombre y apellido.';
 
   const telefono = normalizarTelefono(datos.telefono);
   if (telefono) datos.telefono = telefono;
-  else errores.telefono = 'Escribí un número de Guatemala de 8 dígitos.';
+  else errores.telefono = 'Escriba un número de Guatemala de 8 dígitos.';
 
-  if (datos.correo && (datos.correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo))) errores.correo = 'Revisá el correo, parece incompleto.';
+  if (datos.correo && (datos.correo.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo))) errores.correo = 'Revise el correo; parece incompleto.';
 
   const nit = normalizarNit(datos.nit);
   if (nit) datos.nit = nit;
-  else errores.nit = 'Ese NIT no es válido. Dejalo vacío para consumidor final.';
+  else errores.nit = 'Ese NIT no es válido. Déjelo vacío para consumidor final.';
 
-  if (!Object.hasOwn(departamentos, datos.departamento)) errores.departamento = 'Elegí tu departamento.';
-  else if (!departamentos[datos.departamento]?.includes(datos.municipio)) errores.municipio = 'Elegí tu municipio.';
+  if (!Object.hasOwn(departamentos, datos.departamento)) errores.departamento = 'Seleccione su departamento.';
+  else if (!departamentos[datos.departamento]?.includes(datos.municipio)) errores.municipio = 'Seleccione su municipio.';
 
   if (!esCapital(datos.departamento, datos.municipio)) datos.zona = '';
-  else if (!zonasCapital.includes(datos.zona)) errores.zona = 'Elegí tu zona.';
+  else if (!zonasCapital.includes(datos.zona)) errores.zona = 'Seleccione su zona.';
 
-  if (datos.direccion.length < 8 || datos.direccion.length > 200) errores.direccion = 'Escribí la dirección completa: calle, avenida y número.';
-  if (datos.referencias.length < 5 || datos.referencias.length > 200) errores.referencias = 'Agregá una referencia para encontrar tu casa.';
+  if (datos.direccion.length < 8 || datos.direccion.length > 200) errores.direccion = 'Escriba la dirección completa: calle, avenida y número.';
+  if (datos.referencias.length < 5 || datos.referencias.length > 200) errores.referencias = 'Agregue una referencia para ubicar la dirección.';
 
   return { datos, errores };
 }

@@ -60,7 +60,7 @@ async function pintar(): Promise<void> {
     pie.hidden = c.lineas.length === 0;
     vacio.hidden = c.lineas.length > 0;
   } catch {
-    avisos.textContent = 'No pudimos cargar el carrito. Revisá tu conexión y volvé a abrirlo.';
+    avisos.textContent = 'No pudimos cargar el carrito. Revise su conexión y vuelva a abrirlo.';
     avisos.hidden = false;
   }
 }
@@ -89,7 +89,7 @@ document.addEventListener('click', (e) => {
     const nuevas = Math.min(pedidas, maximo - antes);
     if (nuevas < 1) {
       abrir();
-      avisos.textContent = 'Ya tenés en el carrito todas las unidades disponibles.';
+      avisos.textContent = 'Ya tiene en el carrito todas las unidades disponibles.';
       avisos.hidden = false;
       return;
     }
@@ -100,5 +100,5 @@ document.addEventListener('click', (e) => {
       c.classList.remove('rebote');
       requestAnimationFrame(() => c.classList.add('rebote'));
     }
-  }).catch(() => { estado.textContent = 'No pudimos agregarlo. Revisá tu conexión.'; });
+  }).catch(() => { estado.textContent = 'No pudimos agregarlo. Revise su conexión.'; });
 });

@@ -33,7 +33,7 @@ const metodo = () => new FormData(form).get('metodo') as MetodoPago;
 
 function municipios(): void {
   const lista = departamentos[depto.value] ?? [];
-  muni.replaceChildren(h('option', { value: '' }, lista.length ? 'Elegí uno' : 'Primero elegí el departamento'), ...lista.map((m) => h('option', { value: m }, m)));
+  muni.replaceChildren(h('option', { value: '' }, lista.length ? 'Seleccione una opción' : 'Primero seleccione el departamento'), ...lista.map((m) => h('option', { value: m }, m)));
 }
 
 function marcar(errores: Errores): void {
@@ -61,13 +61,13 @@ function pintar(): void {
   $('[data-entrega]', raiz).hidden = !entrega;
   if (entrega) {
     $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
-    $('[data-entrega-detalle]', raiz).textContent = `${quetzales(actual.envio ?? 0)}. ${entrega === 'mensajero' ? 'Llega hasta tu puerta en la ciudad.' : 'Te damos el número de guía para rastrearlo.'}`;
+    $('[data-entrega-detalle]', raiz).textContent = `${quetzales(actual.envio ?? 0)}. ${entrega === 'mensajero' ? 'Entrega en su domicilio dentro de la ciudad.' : 'Recibirá un número de guía para rastrearlo.'}`;
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
   const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
-  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Pagás el total cuando te entregan el pedido.' : 'No disponible: Forza cobra hasta Q5,000 por envío.';
+  $('[data-nota-entrega]', raiz).textContent = permitido ? 'Paga el total cuando recibe el pedido.' : 'No disponible: Forza cobra hasta Q5,000 por envío.';
 
   $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },
@@ -75,14 +75,14 @@ function pintar(): void {
       h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${quetzales(l.precio)}`)),
       h('span', { class: 'font-semibold' }, quetzales(l.precio * l.cantidad)))));
   $('[data-subtotal]', raiz).textContent = quetzales(actual.subtotal);
-  $('[data-envio]', raiz).textContent = actual.envio === null ? 'Elegí tu municipio' : quetzales(actual.envio);
+  $('[data-envio]', raiz).textContent = actual.envio === null ? 'Seleccione su municipio' : quetzales(actual.envio);
   $('[data-total]', raiz).textContent = quetzales(actual.total);
 }
 
 function mostrar(paso: 'datos' | 'revision'): void {
   pasoDatos.hidden = paso !== 'datos';
   pasoRevision.hidden = paso !== 'revision';
-  titulo.textContent = paso === 'datos' ? 'Finalizar compra' : 'Revisá tu pedido';
+  titulo.textContent = paso === 'datos' ? 'Finalizar compra' : 'Revise su pedido';
   titulo.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
@@ -128,7 +128,7 @@ confirmar.addEventListener('click', () => {
         mostrar('datos');
       }
     })
-    .catch(() => { avisar('No pudimos crear el pedido. Revisá tu conexión e intentá de nuevo.'); confirmar.disabled = false; });
+    .catch(() => { avisar('No pudimos crear el pedido. Revise su conexión e intente de nuevo.'); confirmar.disabled = false; });
 });
 
 // Los datos sobreviven a una recarga, pero se borran al cerrar la pestaña.
@@ -147,4 +147,4 @@ try {
 
 catalogo()
   .then((c) => { articulos = c; pintar(); })
-  .catch(() => avisar('No pudimos cargar tu pedido. Revisá tu conexión y recargá la página.'));
+  .catch(() => avisar('No pudimos cargar su pedido. Revise su conexión y recargue la página.'));

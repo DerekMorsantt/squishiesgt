@@ -5,22 +5,22 @@ import { ruta } from '@/shared/ruta';
 const { banco, tipo, numero, titular }: Record<'banco' | 'tipo' | 'numero' | 'titular', string> = tienda.cuenta;
 const pendiente = 'Pendiente de configurar';
 ---
-<Base titulo="Tu pedido" privada>
+<Base titulo="Su pedido" privada>
   <div class="ancho max-w-3xl pt-10" data-pedido>
     <div class="py-10 text-center" data-no-existe hidden>
-      <img src={ruta('/arte/fantasmita-bu-blanco.svg')} alt="" width="736" height="632" class="squish mx-auto w-48" />
+      <img src={ruta('/arte/fantasma-bu-blanco.svg')} alt="" width="736" height="632" class="squish mx-auto w-48" />
       <h1 class="mt-4 text-3xl">No encontramos ese pedido</h1>
       <p class="mt-2 text-tinta">En la vista previa, los pedidos solo se ven en el navegador donde se hicieron.</p>
       <a href={ruta('/catalogo/')} class="boton mt-6">Ir al catálogo</a>
     </div>
 
     <div data-existe hidden>
-      <h1 class="text-4xl sm:text-5xl">¡Gracias, <span data-nombre></span>!</h1>
-      <p class="mt-3 text-lg">Tu referencia es <strong class="font-titulo text-2xl" data-referencia></strong></p>
+      <h1 class="text-4xl sm:text-5xl">Gracias, <span data-nombre></span></h1>
+      <p class="mt-3 text-lg">Su referencia es <strong class="font-titulo text-2xl" data-referencia></strong></p>
       {tienda.vistaPrevia && <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold">Pedido de prueba, guardado solo en este navegador.</p>}
 
       <section class="mt-8 rounded-[2rem] border-2 border-noche bg-white p-6" data-transferencia hidden>
-        <h2 class="text-2xl">Hacé tu transferencia</h2>
+        <h2 class="text-2xl">Realice su transferencia</h2>
         <dl class="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
           <dt class="text-tinta">Monto exacto</dt><dd class="font-titulo text-xl font-semibold" data-monto></dd>
           <dt class="text-tinta">Descripción</dt><dd class="font-semibold" data-referencia></dd>
@@ -29,7 +29,7 @@ const pendiente = 'Pendiente de configurar';
           <dt class="text-tinta">A nombre de</dt><dd class="font-semibold">{titular || pendiente}</dd>
         </dl>
         <div class="mt-6 border-t-2 border-lila-200 pt-5">
-          <label for="comprobante" class="font-semibold">Adjuntá tu comprobante</label>
+          <label for="comprobante" class="font-semibold">Adjunte su comprobante</label>
           <input id="comprobante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="campo file:mr-4 file:rounded-full file:border-0 file:bg-lila-200 file:px-4 file:py-1.5 file:font-semibold" aria-describedby="ayuda-comprobante estado-comprobante" />
           <p id="ayuda-comprobante" class="mt-1 text-sm text-tinta">JPG, PNG, WebP o PDF de hasta 5 MB. Confirmamos el pago después de verificarlo en el banco.</p>
           <p id="estado-comprobante" class="mt-3 font-semibold" role="status"></p>
@@ -37,8 +37,8 @@ const pendiente = 'Pendiente de configurar';
       </section>
 
       <section class="mt-8 rounded-[2rem] border-2 border-noche bg-white p-6" data-contra-entrega hidden>
-        <h2 class="text-2xl">Pagás al recibir</h2>
-        <p class="mt-2 text-lg">Tené listos <strong class="font-titulo text-xl" data-monto></strong> para cuando llegue tu pedido.</p>
+        <h2 class="text-2xl">Pago al recibir</h2>
+        <p class="mt-2 text-lg">Le agradecemos tener listos <strong class="font-titulo text-xl" data-monto></strong> al momento de la entrega.</p>
       </section>
 
       <section class="mt-10">
