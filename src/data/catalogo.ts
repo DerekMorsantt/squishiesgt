@@ -8,6 +8,7 @@ export const categorias: Categoria[] = [
   { slug: 'animales', nombre: 'Animales', descripcion: 'Figuras de animales para apretar y coleccionar' },
   { slug: 'comida', nombre: 'Comida', descripcion: 'Figuras inspiradas en alimentos. No son comestibles.' },
   { slug: 'objetos', nombre: 'Objetos', descripcion: 'Figuras de objetos del hogar en miniatura' },
+  { slug: 'otros', nombre: 'Otros', descripcion: 'Cuidado personal y otros detalles para regalar' },
 ];
 
 /** Filtros por tipo. Cada producto indica los suyos en `tipos`. */
@@ -61,37 +62,37 @@ export const productos: Producto[] = [
 
   // Precio y unidades provisionales (Q25 y 12 por producto, repartidas entre sus colores), por indicación de la administración.
   {
-    slug: 'platano-jumbo', nombre: 'Plátano Jumbo Squishy', categoria: 'comida', activo: true, tipos: ['jumbos', 'needoh'], destacado: false, nuevo: true,
+    slug: 'platano-jumbo', nombre: 'Plátano Jumbo Squishy', categoria: 'comida', activo: true, tipos: ['jumbos', 'needoh'], destacado: false, nuevo: false,
     portada: 'productos/platano-jumbo.webp', edad: '6+', aviso: noComestible,
     descripcion: 'Plátano transparente de tamaño jumbo con figuras de frutas en su interior. Incluye caja.',
     variantes: [variante('platano-jumbo', '', 25, 12, 'productos/platano-jumbo.webp')],
   },
   {
-    slug: 'pierna-de-pollo', nombre: 'Pierna de Pollo Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'pierna-de-pollo', nombre: 'Pierna de Pollo Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/pierna-de-pollo.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Pierna de pollo frito con textura crujiente a la vista, suave al apretar y con aroma. Incluye caja.',
     variantes: [variante('pierna-de-pollo', '', 25, 12, 'productos/pierna-de-pollo.webp')],
   },
   {
-    slug: 'fresa-squishy', nombre: 'Fresa Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'fresa-squishy', nombre: 'Fresa Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: false,
     portada: 'productos/fresa.webp', edad: '', aviso: noComestible,
     descripcion: 'Fresa brillante con hojas verdes, para apretar y soltar.',
     variantes: [variante('fresa-squishy', '', 25, 12, 'productos/fresa.webp')],
   },
   {
-    slug: 'mantequilla-jumbo', nombre: 'Mantequilla Jumbo Squishy', categoria: 'comida', activo: true, tipos: ['jumbos', 'espuma'], destacado: false, nuevo: true,
+    slug: 'mantequilla-jumbo', nombre: 'Mantequilla Jumbo Squishy', categoria: 'comida', activo: true, tipos: ['jumbos', 'espuma'], destacado: false, nuevo: false,
     portada: 'productos/mantequilla-jumbo.webp', edad: '', aviso: noComestible,
     descripcion: 'Barra de mantequilla grande y suave, en presentación de 14 oz.',
     variantes: [variante('mantequilla-jumbo', '', 25, 12, 'productos/mantequilla-jumbo.webp')],
   },
   {
-    slug: 'mantequilla-squishy', nombre: 'Mantequilla Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'mantequilla-squishy', nombre: 'Mantequilla Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/mantequilla.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Barra de mantequilla pequeña y muy suave, que recupera su forma lentamente.',
     variantes: [variante('mantequilla-squishy', '', 25, 12, 'productos/mantequilla.webp')],
   },
   {
-    slug: 'colcha-squishy', nombre: 'Colcha Squishy', categoria: 'objetos', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'colcha-squishy', nombre: 'Colcha Squishy', categoria: 'objetos', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/colcha.webp', edad: '3+', aviso: '',
     descripcion: 'Colcha doblada y acolchada, muy suave al tacto. Incluye caja.',
     variantes: [
@@ -100,7 +101,7 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'marshmallow-crunchy', nombre: 'Marshmallow Crunchy', categoria: 'comida', activo: true, tipos: ['crunch'], destacado: false, nuevo: true,
+    slug: 'marshmallow-crunchy', nombre: 'Marshmallow Crunchy', categoria: 'comida', activo: true, tipos: ['crunch'], destacado: false, nuevo: false,
     portada: 'productos/marshmallow.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Malvavisco de rayas que cruje suavemente al apretarlo. Incluye caja.',
     variantes: [
@@ -109,24 +110,26 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'queso-squishy', nombre: 'Queso Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'queso-squishy', nombre: 'Queso Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/queso.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Cubo de queso con agujeros, suave y fácil de apretar. Incluye caja.',
     variantes: [variante('queso-squishy', '', 25, 12, 'productos/queso.webp')],
   },
   {
-    slug: 'bola-de-frutas', nombre: 'Bola de Frutas Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'bola-de-frutas', nombre: 'Bola de Frutas Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: false,
     portada: 'productos/bola-de-frutas.webp', edad: '6+', aviso: noComestible,
     descripcion: 'Bola transparente con rodajas de fruta en su interior. Incluye caja.',
     variantes: [
-      variante('bola-de-frutas-pitahaya', 'Pitahaya', 25, 3, 'productos/bola-de-frutas-pitahaya.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-pitahaya', 'Pitahaya', 25, 3, 'productos/bola-de-frutas-pitahaya.webp', 'productos/bola-de-frutas-pitahaya-2.webp', 'productos/bola-de-frutas.webp'),
       variante('bola-de-frutas-kiwi', 'Kiwi', 25, 3, 'productos/bola-de-frutas-kiwi.webp', 'productos/bola-de-frutas.webp'),
       variante('bola-de-frutas-naranja', 'Naranja', 25, 3, 'productos/bola-de-frutas-naranja.webp', 'productos/bola-de-frutas.webp'),
       variante('bola-de-frutas-fresa', 'Fresa', 25, 3, 'productos/bola-de-frutas-fresa.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-sandia', 'Sandía', 25, 3, 'productos/bola-de-frutas-sandia.webp', 'productos/bola-de-frutas.webp'),
+      variante('bola-de-frutas-uva', 'Uva', 25, 3, 'productos/bola-de-frutas-uva.webp', 'productos/bola-de-frutas.webp'),
     ],
   },
   {
-    slug: 'frappe-squishy', nombre: 'Frappé Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'frappe-squishy', nombre: 'Frappé Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: false,
     portada: 'productos/frappe.webp', edad: '', aviso: noComestible,
     descripcion: 'Vaso de frappé transparente con pajilla, relleno de piezas de colores.',
     variantes: [
@@ -137,19 +140,19 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'perrito-blanco', nombre: 'Perrito Blanco Squishy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'perrito-blanco', nombre: 'Perrito Blanco Squishy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/perrito-blanco.webp', edad: '6+', aviso: 'No apto para menores de 3 años.',
     descripcion: 'Perrito blanco sentado, con huellas negras en las patas. Incluye caja.',
     variantes: [variante('perrito-blanco', '', 25, 12, 'productos/perrito-blanco.webp')],
   },
   {
-    slug: 'mango-squishy', nombre: 'Mango Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'mango-squishy', nombre: 'Mango Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/mango.webp', edad: '3+', aviso: noComestible,
     descripcion: 'Mango amarillo con hojas verdes, suave y con aroma. Incluye caja.',
     variantes: [variante('mango-squishy', '', 25, 12, 'productos/mango.webp')],
   },
   {
-    slug: 'cupcake-squishy', nombre: 'Cupcake Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'cupcake-squishy', nombre: 'Cupcake Squishy', categoria: 'comida', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/cupcake.webp', edad: '', aviso: noComestible,
     descripcion: 'Cupcake con crema, suave y de recuperación lenta. Incluye caja.',
     variantes: [
@@ -159,13 +162,13 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'bun-sorpresa', nombre: 'Bun Sorpresa Arcoíris', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'bun-sorpresa', nombre: 'Bun Sorpresa Arcoíris', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: false,
     portada: 'productos/bun-sorpresa.webp', edad: '3+', aviso: noComestible,
     descripcion: 'Bun con figura de unicornio en una canasta cerrada. El color es sorpresa: se descubre al abrirla.',
     variantes: [variante('bun-sorpresa', '', 25, 12, 'productos/bun-sorpresa.webp')],
   },
   {
-    slug: 'almohada-crunchy', nombre: 'Almohada Crunchy', categoria: 'objetos', activo: true, tipos: ['crunch'], destacado: false, nuevo: true,
+    slug: 'almohada-crunchy', nombre: 'Almohada Crunchy', categoria: 'objetos', activo: true, tipos: ['crunch'], destacado: false, nuevo: false,
     portada: 'productos/almohada.webp', edad: '3+', aviso: '',
     descripcion: 'Almohada en miniatura que cruje suavemente al apretarla. Incluye caja.',
     variantes: [
@@ -174,13 +177,13 @@ export const productos: Producto[] = [
     ],
   },
   {
-    slug: 'pikachu-squishy', nombre: 'Pikachu Squishy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: false, nuevo: true,
+    slug: 'pikachu-squishy', nombre: 'Pikachu Squishy', categoria: 'animales', activo: true, tipos: ['espuma'], destacado: false, nuevo: false,
     portada: 'productos/pikachu.webp', edad: '', aviso: '',
     descripcion: 'Figura de Pikachu para apretar, que recupera su forma rápidamente.',
     variantes: [variante('pikachu-squishy', '', 25, 12, 'productos/pikachu.webp', 'productos/pikachu-caja.webp')],
   },
   {
-    slug: 'nice-can', nombre: 'NeeDoh Nice Can', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'nice-can', nombre: 'NeeDoh Nice Can', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: false,
     portada: 'productos/nice-can.webp', edad: '3+', aviso: `${noComestible} ${piezas}`,
     descripcion: 'Lata de refresco transparente y firme al apretar. Incluye caja.',
     variantes: [
@@ -189,6 +192,33 @@ export const productos: Producto[] = [
       variante('nice-can-roja', 'Roja', 25, 3, 'productos/nice-can-roja.webp', 'productos/nice-can.webp'),
       variante('nice-can-verde', 'Verde', 25, 3, 'productos/nice-can-verde.webp', 'productos/nice-can.webp'),
     ],
+  },
+  {
+    slug: 'medusa-squishy', nombre: 'Medusa Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/medusa.webp', edad: '', aviso: '',
+    descripcion: 'Medusa transparente con corazones brillantes en su interior y tentáculos flexibles.',
+    variantes: [
+      variante('medusa-squishy-morada', 'Morada', 25, 3, 'productos/medusa-morada.webp', 'productos/medusa.webp'),
+      variante('medusa-squishy-verde', 'Verde', 25, 3, 'productos/medusa-verde.webp', 'productos/medusa.webp'),
+      variante('medusa-squishy-rosada', 'Rosada', 25, 3, 'productos/medusa-rosada.webp', 'productos/medusa.webp'),
+      variante('medusa-squishy-naranja', 'Naranja', 25, 3, 'productos/medusa-naranja.webp', 'productos/medusa.webp'),
+    ],
+  },
+  {
+    slug: 'gatito-squishy', nombre: 'Gatito Squishy', categoria: 'animales', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    portada: 'productos/gatito.webp', edad: '', aviso: '',
+    descripcion: 'Gatito redondo y translúcido, con carita sonriente, para apretar y soltar.',
+    variantes: [
+      variante('gatito-squishy-amarillo', 'Amarillo', 25, 4, 'productos/gatito-amarillo.webp', 'productos/gatito.webp'),
+      variante('gatito-squishy-rosado', 'Rosado', 25, 4, 'productos/gatito-rosado.webp', 'productos/gatito.webp'),
+      variante('gatito-squishy-morado', 'Morado', 25, 4, 'productos/gatito-morado.webp', 'productos/gatito.webp'),
+    ],
+  },
+  {
+    slug: 'set-kathy-kelly', nombre: 'Set de Crema y Labios Kathy Kelly', categoria: 'otros', activo: true, tipos: [], destacado: false, nuevo: true,
+    portada: 'productos/set-kathy-kelly.webp', edad: '', aviso: 'Solo para uso externo.',
+    descripcion: 'Crema de manos con aroma suave y dos mascarillas para labios, en caja con diseño de perritos.',
+    variantes: [variante('set-kathy-kelly', '', 25, 12, 'productos/set-kathy-kelly.webp')],
   },
   // Sin límite: el servidor no descuenta cajas. El número solo indica que hay; con 0 se deja de vender.
   {
