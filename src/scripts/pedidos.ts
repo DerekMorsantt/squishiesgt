@@ -41,7 +41,10 @@ function recordar(p: Pedido): void {
 /** Pedidos hechos en este dispositivo, del más reciente al más antiguo. */
 export async function misPedidos(): Promise<Pedido[]> {
   if (!conServidor) return todos();
-  return (await Promise.all(llaves().map((l) => buscar(l.ref, l.clave)))).filter((p) => p !== undefined);
+  const r = await Promise.allSettled(llaves().map((l) => buscar(l.ref, l.clave)));
+  // Si uno falla se muestran los demás; solo es un error cuando fallan todos.
+  if (r.length && r.every((x) => x.status === 'rejected')) throw new Error('pedidos');
+  return r.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value] : []));
 }
 export const muestraEstado = conServidor;
 

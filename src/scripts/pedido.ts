@@ -10,11 +10,11 @@ import { buscar } from './pedidos';
 
 const raiz = $('[data-pedido]');
 const consulta = new URLSearchParams(location.search);
-void buscar(consulta.get('ref') ?? '', consulta.get('clave') ?? '').catch(() => undefined).then((pedido) => {
+void buscar(consulta.get('ref') ?? '', consulta.get('clave') ?? '').then((pedido) => {
   $('[data-no-existe]', raiz).hidden = !!pedido;
   $('[data-existe]', raiz).hidden = !pedido;
   if (pedido) pintar(pedido);
-});
+}).catch(() => { $('[data-fallo]', raiz).hidden = false; });
 
 function pintar(p: Pedido): void {
   const poner = (clave: string, texto: string) => {

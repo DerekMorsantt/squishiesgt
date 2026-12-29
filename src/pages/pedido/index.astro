@@ -8,6 +8,7 @@ import { ruta } from '@/shared/ruta';
 ---
 <Base titulo="Tu pedido" privada volver={ruta('/')}>
   <div class="ancho max-w-3xl pt-4" data-pedido>
+    <p class="py-16 text-center text-xl" role="alert" data-fallo hidden>No pudimos cargar tu pedido. Revisa tu conexión y recarga la página.</p>
     <div class="py-10 text-center" data-no-existe hidden>
       <Personaje class="mx-auto w-60" />
       <h1 class="mt-4 text-3xl">No encontramos ese pedido</h1>

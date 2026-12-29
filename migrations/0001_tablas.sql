@@ -37,9 +37,7 @@ CREATE TABLE pedidos (
   lineas TEXT NOT NULL,
   subtotal INTEGER NOT NULL CHECK (subtotal >= 0),
   envio INTEGER CHECK (envio >= 0),
-  guia TEXT NOT NULL DEFAULT '',
-  comprobante TEXT,
-  comprobante_archivo TEXT
+  guia TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX pedidos_creado ON pedidos(creado DESC);
 

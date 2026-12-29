@@ -22,7 +22,6 @@ const servidor = {
       const rutas = {
         '/api/pedidos': 'api/pedidos.ts',
         '/api/pedidos/[ref]': 'api/pedido.ts',
-        '/api/pedidos/[ref]/comprobante': 'api/comprobante.ts',
         '/api/opiniones': 'api/opiniones.ts',
         '/fotos/[nombre].jpg': 'api/foto.ts',
         '/videos/[nombre].mp4': 'api/video.ts',
@@ -40,7 +39,6 @@ const servidor = {
         '/admin/api/productos': 'admin/api/productos.ts',
         '/admin/api/ventas': 'admin/api/ventas.ts',
         '/admin/api/pedidos/[ref]': 'admin/api/pedido.ts',
-        '/admin/api/comprobantes/[ref]': 'admin/api/comprobante.ts',
       };
       for (const [pattern, archivo] of Object.entries(rutas)) {
         injectRoute({ pattern, entrypoint: local(`./src/${archivo}`), prerender: false });

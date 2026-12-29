@@ -65,9 +65,7 @@ const datos = [
       {p.metodo === 'transferencia' && (
         <section>
           <h2 class="text-xl">Comprobante</h2>
-          {p.comprobante
-            ? <><p class="mt-1 text-tinta">Verifique el depósito en su banco antes de confirmar el pago.</p><a class="enlace inline-block py-2" href={`/admin/api/comprobantes/${p.referencia}/`} target="_blank">Ver {p.comprobante}</a></>
-            : <p class="mt-1 text-tinta">El cliente todavía no lo envía.</p>}
+          <p class="mt-1 text-tinta">El cliente lo envía por WhatsApp. Verifique el depósito en su banco antes de confirmar el pago.</p>
         </section>
       )}
       {p.lineas.some((l) => l.id.startsWith(cajaSorpresa)) && <section><h2 class="text-xl">Caja sorpresa</h2><p class="mt-1 text-tinta">Elija los squishies y descuéntelos en Productos, con «Registrar venta externa» y la opción «Es para una caja sorpresa».</p></section>}

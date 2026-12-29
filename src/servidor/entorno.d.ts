@@ -3,7 +3,6 @@ declare module 'cloudflare:workers' {
   export const env: {
     DB: D1Database;
     FOTOS: R2Bucket;
-    COMPROBANTES: R2Bucket;
     LIMITE: RateLimit;
     ACCESS_EQUIPO?: string;
     ACCESS_AUD?: string;

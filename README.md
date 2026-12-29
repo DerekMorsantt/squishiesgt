@@ -41,7 +41,7 @@ Nunca se guardan contraseñas ni claves en este repositorio.
 El mismo código se compila de dos formas:
 
 - `npm run build`: páginas fijas para GitHub Pages. No incluye el panel.
-- `npm run build:nube`: tienda con servidor en Cloudflare, base de datos D1, fotos y comprobantes en R2 y panel en `/admin/`.
+- `npm run build:nube`: tienda con servidor en Cloudflare, base de datos D1, fotos en R2 y panel en `/admin/`.
 
 Los clientes nunca inician sesión. Consultan su pedido con un enlace que lleva una clave propia. En `/admin/` entra solo quien Cloudflare Access identifica y cuyo correo está en `ADMIN_CORREOS`; el servidor lo comprueba en cada solicitud.
 

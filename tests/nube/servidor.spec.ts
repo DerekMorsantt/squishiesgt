@@ -102,27 +102,22 @@ test.describe('pedidos', () => {
     expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(5);
   });
 
-  test('solo se consulta con la clave, y el comprobante no confirma el pago', async ({ request }) => {
+  test('solo se consulta con la clave, y el pago lo confirma la tienda', async ({ request }) => {
     const { pedido } = await (await pedir(request, { metodo: 'transferencia' })).json();
     const ruta = `api/pedidos/${pedido.referencia}/`;
     expect((await request.get(ruta)).status()).toBe(404);
     expect((await request.get(ruta, { headers: { 'X-Clave': randomUUID() } })).status()).toBe(404);
-    const headers = { Origin: origen, 'X-Clave': pedido.claveUnica, 'Content-Type': 'application/octet-stream' };
-    expect((await request.post(`${ruta}comprobante/`, { headers: { ...headers, 'X-Clave': 'x' }, data: Buffer.from('%PDF-1.4') })).status()).toBe(404);
-    expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('<script>') })).status()).toBe(400);
-    expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4 prueba') })).status()).toBe(200);
-    expect((await (await request.get(ruta, { headers })).json()).pedido.estado).toBe('recibido');
+    expect((await (await request.get(ruta, { headers: { 'X-Clave': pedido.claveUnica } })).json()).pedido.estado).toBe('recibido');
+    // El comprobante llega por WhatsApp: la página no recibe archivos de pedidos.
+    expect((await request.post(`${ruta}comprobante/`, { headers: { Origin: origen, 'X-Clave': pedido.claveUnica }, data: Buffer.from('%PDF-1.4') })).status()).toBe(404);
 
     const admin = await comoAdmin();
-    const archivo = await request.get(`admin/api/comprobantes/${pedido.referencia}/`, { headers: admin });
-    expect(await archivo.text()).toBe('%PDF-1.4 prueba');
     const cambiar = (estado: string) => request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers: admin, data: { estado } });
     expect((await cambiar('entregado')).status()).toBe(409);
     expect((await cambiar('pago-confirmado')).status()).toBe(409); // el pago es al recibir
     for (const e of ['preparando', 'enviado']) expect((await cambiar(e)).status()).toBe(200);
     expect((await cambiar('entregado')).status()).toBe(409); // falta verificar el depósito
     for (const e of ['pago-confirmado', 'entregado']) expect((await cambiar(e)).status()).toBe(200);
-    expect((await request.post(`${ruta}comprobante/`, { headers, data: Buffer.from('%PDF-1.4') })).status()).toBe(409);
   });
 
   test('con Forza no se prepara sin pago, y el envío puede pagarse al recibir', async ({ request }) => {
@@ -215,6 +210,23 @@ test.describe('pedidos', () => {
     const estados: number[] = [];
     for (let i = 0; i < 14; i++) estados.push((await request.post('api/pedidos/', { headers: { Origin: origen, 'CF-Connecting-IP': '198.51.100.7' }, data: {} })).status());
     expect(estados).toContain(429);
+    // Cambiar de dirección dentro de la misma red IPv6 no sirve para evadirlo.
+    const v6: number[] = [];
+    for (let i = 1; i < 15; i++) v6.push((await request.post('api/pedidos/', { headers: { Origin: origen, 'CF-Connecting-IP': `2001:db8:5:6::${i}` }, data: {} })).status());
+    expect(v6).toContain(429);
+  });
+
+  test('una falla de conexión no se confunde con un pedido inexistente', async ({ request, page }) => {
+    const hechos = [];
+    for (const id of ['platano-jumbo', 'platano-jumbo']) hechos.push((await (await pedir(request, { lineas: [{ id, cantidad: 1 }] })).json()).pedido);
+    await page.goto('');
+    await page.evaluate((l) => localStorage.setItem('squishiesgt:mis-pedidos', JSON.stringify(l)), hechos.map((p) => ({ ref: p.referencia, clave: p.claveUnica })));
+    await page.route(`**/api/pedidos/${hechos[0].referencia}/`, (r) => r.abort());
+    await page.goto('mis-pedidos/');
+    await expect(page.getByRole('heading', { name: hechos[1].referencia })).toBeVisible(); // los demás sí se ven
+    await page.goto(`pedido/?ref=${hechos[0].referencia}&clave=${hechos[0].claveUnica}`);
+    await expect(page.getByText('No pudimos cargar tu pedido.')).toBeVisible();
+    await expect(page.getByText('No encontramos ese pedido')).toBeHidden();
   });
 });
 
@@ -455,6 +467,24 @@ test.describe('panel en el celular', () => {
     expect((await articulo(request, 'oso-gummy-bear-rosa'))!.existencias).toBe(1);
     expect((await articulo(request, 'oso-gummy-bear-celeste'))!.existencias).toBe(2);
     expect((await articulo(request, 'oso-gummy-bear-amarillo'))!.existencias).toBe(0);
+  });
+
+  test('cancelar devuelve unidades aunque el producto se llame parecido a la caja sorpresa', async ({ request }) => {
+    const headers = await comoAdmin();
+    const variante = (nombre: string) => ({ id: '', nombre, precio: 2500, existencias: 0, existenciasAntes: 0, fotos: ['productos/oso-gummy.webp'] });
+    const r = await request.post('admin/api/productos/', { headers, data: { slug: '', nombre: 'Caja Sorpresa Navidad', descripcion: 'Edición especial.', categoria: 'objetos', tipos: [], portada: 'productos/oso-gummy.webp', activo: true, totales: 4, variantes: [variante('Rojo'), variante('Verde')] } });
+    const { slug } = await r.json();
+    const id = `${slug}-rojo`;
+    const { pedido } = await (await pedir(request, { lineas: [{ id, cantidad: 2 }], totalVisto: 5000 + 3000 })).json();
+    expect((await articulo(request, id))!.existencias).toBe(2);
+    expect((await request.post(`admin/api/pedidos/${pedido.referencia}/`, { headers, data: { estado: 'cancelado' } })).status()).toBe(200);
+    expect((await articulo(request, id))!.existencias).toBe(4);
+  });
+
+  test('las opiniones sin revisar tienen un tope', async ({ request }) => {
+    const estados = new Set<number>();
+    for (let i = 0; i < 102; i++) estados.add((await request.post('api/opiniones/', { headers: { Origin: origen, 'CF-Connecting-IP': `192.0.2.${i}` }, multipart: { producto: 'cerezas-squishy', nombre: 'Ana', estrellas: '5', texto: 'Muy suaves' } })).status());
+    expect([...estados]).toEqual([201, 503]);
   });
 
   for (const ruta of ['admin/', 'admin/productos/', 'admin/ventas/', 'admin/productos/oso-gummy-bear/']) {

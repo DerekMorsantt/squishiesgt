@@ -131,7 +131,6 @@ export interface Pedido {
   total: number;
   /** Falta confirmar algún precio o el envío. */
   porConfirmar: boolean;
-  comprobante?: string;
   /** Número de guía de Forza. */
   guia?: string;
 }

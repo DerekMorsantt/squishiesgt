@@ -2,6 +2,20 @@ export const json = (datos: unknown, status = 200) => Response.json(datos, { sta
 export const falla = (mensaje: string, status = 400) => json({ mensaje }, status);
 
 /**
+ * Identifica a quien visita para limitar intentos. En IPv6 cuenta la red completa (/64):
+ * cada conexión tiene millones de direcciones y podría cambiarla en cada intento.
+ */
+export function visitante(request: Request): string {
+  const ip = (request.headers.get('CF-Connecting-IP') ?? '').toLowerCase();
+  if (!ip.includes(':') || ip.startsWith('::ffff:')) return ip;
+  const [inicio = '', fin] = ip.split('::');
+  const a = inicio.split(':').filter(Boolean);
+  const b = (fin ?? '').split(':').filter(Boolean);
+  const grupos = fin === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return `${grupos.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
  * Lee el cuerpo sin guardar nunca más del máximo, diga lo que diga el navegador.
  * Lo que sobra se descarta hasta el final: cortar la conexión impediría que llegue el mensaje de error.
  */

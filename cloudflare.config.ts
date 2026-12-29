@@ -13,8 +13,6 @@ export default defineConfig((ctx) => ({
     env: {
       DB: bindings.d1({ name: 'squishiesgt', ...(ctx.mode === 'pruebas' ? { id: '00000000-0000-4000-8000-000000000001' } : {}) }),
       FOTOS: bindings.r2({ name: 'squishiesgt-fotos' }),
-      /** Privado: solo se lee desde el panel. */
-      COMPROBANTES: bindings.r2({ name: 'squishiesgt-comprobantes' }),
       LIMITE: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
       /** Nombre del equipo de Cloudflare Access y etiqueta AUD de la aplicación /admin. */
       ACCESS_EQUIPO: bindings.secret(),

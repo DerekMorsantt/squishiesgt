@@ -10,7 +10,6 @@ import { productosActivos } from './fuente';
 interface Fila {
   referencia: string; clave: string; creado: string; estado: EstadoPedido; entrega: Pedido['entrega']; metodo: MetodoPago;
   datos: string; lineas: string; subtotal: number; descuento: number; recargo: number; envio: number | null; guia: string;
-  comprobante: string | null; comprobante_archivo: string | null;
 }
 
 function aPedido(f: Fila): Pedido {
@@ -19,7 +18,7 @@ function aPedido(f: Fila): Pedido {
     referencia: f.referencia, claveUnica: f.clave, creado: f.creado, estado: f.estado, entrega: f.entrega, metodo: f.metodo,
     datos: JSON.parse(f.datos), lineas, subtotal: f.subtotal, descuento: f.descuento, recargo: f.recargo, envio: f.envio, total: f.subtotal - f.descuento + f.recargo + (f.envio ?? 0),
     porConfirmar: f.envio === null || lineas.some((l) => l.precio === null),
-    ...(f.guia ? { guia: f.guia } : {}), ...(f.comprobante ? { comprobante: f.comprobante } : {}),
+    ...(f.guia ? { guia: f.guia } : {}),
   };
 }
 
@@ -96,8 +95,8 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
   const db = env.DB;
   const vigente = 'EXISTS (SELECT 1 FROM pedidos WHERE referencia = ? AND estado = ?)';
   // Cancelar devuelve las unidades, una sola vez aunque se pulse dos veces.
-  const devolver = destino !== 'cancelado' ? [] : p.lineas.filter((l) => !l.id.startsWith(cajaSorpresa)).flatMap((l) => [
-    db.prepare(`UPDATE productos SET existencias_totales = existencias_totales + ? WHERE existencias_totales IS NOT NULL AND slug = (SELECT producto FROM variantes WHERE id = ?) AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
+  const devolver = destino !== 'cancelado' ? [] : p.lineas.flatMap((l) => [
+    db.prepare(`UPDATE productos SET existencias_totales = existencias_totales + ? WHERE existencias_totales IS NOT NULL AND slug <> ? AND slug = (SELECT producto FROM variantes WHERE id = ?) AND ${vigente}`).bind(l.cantidad, cajaSorpresa, l.id, ref, p.estado),
     db.prepare(`UPDATE variantes SET existencias = existencias + ? WHERE id = ? AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
   ]);
   await db.batch([
@@ -121,18 +120,4 @@ export async function guardarEnvio(ref: string, envio: unknown, guia: unknown, q
     env.DB.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(ref, `${sinCosto ? 'Envío por pagar al recibir' : `Envío Q${(Number(envio) / 100).toFixed(2)}`}${limpia ? `, guía ${limpia}` : ''}`, quien),
   ]);
   return { ok: true, pedido: (await pedido(ref))! };
-}
-
-export async function guardarComprobante(p: Pedido, bytes: ArrayBuffer, tipo: string, nombre: string): Promise<void> {
-  const archivo = `${p.referencia}/${crypto.randomUUID()}.${tipo}`;
-  await env.COMPROBANTES.put(archivo, bytes);
-  await env.DB.batch([
-    env.DB.prepare('UPDATE pedidos SET comprobante = ?, comprobante_archivo = ? WHERE referencia = ?').bind(nombre, archivo, p.referencia),
-    env.DB.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(p.referencia, 'Comprobante recibido, por verificar', 'Cliente'),
-  ]);
-}
-
-export async function abrirComprobante(ref: string) {
-  const f = await fila(ref);
-  return f?.comprobante_archivo ? { archivo: f.comprobante_archivo, objeto: await env.COMPROBANTES.get(f.comprobante_archivo) } : null;
 }

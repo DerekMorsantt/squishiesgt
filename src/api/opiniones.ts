@@ -1,12 +1,15 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { falla, json, leerFormulario } from '@/servidor/respuestas';
+import { falla, json, leerFormulario, visitante } from '@/servidor/respuestas';
 import { tipoComprobante } from '@/shared/comprobante';
 import { validarOpinion } from '@/shared/opinion';
 
+/** Tope de opiniones sin revisar: evita que llenen el almacenamiento. */
+const maximoPendientes = 100;
+
 /** Recibe la opinión de un cliente. Queda pendiente hasta que se apruebe en el panel. */
 export const POST: APIRoute = async ({ request }) => {
-  const { success } = await env.LIMITE.limit({ key: `opinion:${request.headers.get('CF-Connecting-IP') ?? ''}` });
+  const { success } = await env.LIMITE.limit({ key: `opinion:${visitante(request)}` });
   if (!success) return falla('Hiciste demasiados intentos. Espera un minuto y prueba de nuevo.', 429);
   const form = await leerFormulario(request, 3_100_000);
   if (form === false) return falla('La foto es demasiado grande.', 413);
@@ -16,6 +19,9 @@ export const POST: APIRoute = async ({ request }) => {
   if ('mensaje' in r) return falla(r.mensaje);
   const o = r.opinion;
   if (!(await env.DB.prepare('SELECT 1 FROM productos WHERE slug = ? AND activo = 1').bind(o.producto).first())) return falla('Ese producto ya no está disponible.', 404);
+
+  const pendientes = await env.DB.prepare('SELECT COUNT(*) AS n FROM opiniones WHERE publicada = 0').first<number>('n');
+  if ((pendientes ?? 0) >= maximoPendientes) return falla('Por ahora no podemos recibir más comentarios. Intenta de nuevo otro día.', 503);
 
   const archivo = form.get('foto');
   let foto = '';

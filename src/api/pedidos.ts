@@ -2,10 +2,10 @@ import type { APIRoute } from 'astro';
 import { env, waitUntil } from 'cloudflare:workers';
 import { avisarPedido } from '@/servidor/aviso';
 import { crearPedido } from '@/servidor/pedidos';
-import { falla, json, leerJson } from '@/servidor/respuestas';
+import { falla, json, leerJson, visitante } from '@/servidor/respuestas';
 
 export const POST: APIRoute = async ({ request, url }) => {
-  const { success } = await env.LIMITE.limit({ key: `pedido:${request.headers.get('CF-Connecting-IP') ?? ''}` });
+  const { success } = await env.LIMITE.limit({ key: `pedido:${visitante(request)}` });
   if (!success) return falla('Hiciste demasiados intentos. Espera un minuto y prueba de nuevo.', 429);
   const cuerpo = await leerJson(request);
   if (!cuerpo) return falla('Solicitud no válida.');

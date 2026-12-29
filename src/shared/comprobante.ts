@@ -1,5 +1,3 @@
-export const maximoComprobante = 5 * 1024 * 1024;
-
 const empieza = (b: Uint8Array, firma: number[], desde = 0) => firma.every((n, i) => b[desde + i] === n);
 
 /** Reconoce el archivo por su contenido, no por su nombre. */
