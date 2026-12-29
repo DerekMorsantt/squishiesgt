@@ -1,7 +1,8 @@
 import { maximoComprobante, tipoComprobante } from '@/shared/comprobante';
-import { quetzales } from '@/shared/dinero';
+import { precio } from '@/shared/dinero';
 import { nombreEntrega, nombreEstado } from '@/shared/reglas';
 import type { EstadoPedido, Pedido } from '@/shared/tipos';
+import { direccionCompleta, enlaceWhatsApp, mensajePedido } from '@/shared/whatsapp';
 import { $, h } from './dom';
 import { anotarComprobante, buscar } from './pedidos';
 
@@ -17,12 +18,15 @@ function pintar(p: Pedido): void {
   };
   poner('nombre', p.datos.nombre.split(' ')[0] ?? '');
   poner('referencia', p.referencia);
-  poner('monto', quetzales(p.total));
-  poner('subtotal', quetzales(p.subtotal));
-  poner('envio', quetzales(p.envio));
+  poner('monto', precio(p.porConfirmar ? null : p.total));
+  poner('subtotal', precio(p.lineas.some((l) => l.precio === null) ? null : p.subtotal));
+  poner('envio', precio(p.envio));
   poner('entrega', nombreEntrega[p.entrega]);
-  poner('direccion', [p.datos.direccion, p.datos.zona && `zona ${p.datos.zona}`, p.datos.municipio, p.datos.departamento].filter(Boolean).join(', '));
+  poner('direccion', direccionCompleta(p));
   $(`[data-${p.metodo}]`, raiz).hidden = false;
+  $<HTMLAnchorElement>('[data-enviar-pedido]', raiz).href = enlaceWhatsApp(mensajePedido(p));
+  for (const el of raiz.querySelectorAll<HTMLElement>('[data-por-confirmar]')) el.hidden = !p.porConfirmar;
+  for (const el of raiz.querySelectorAll<HTMLElement>('[data-confirmado]')) el.hidden = p.porConfirmar;
 
   const inicio: EstadoPedido[] = p.metodo === 'transferencia' ? ['pago-pendiente', 'pago-confirmado'] : ['recibido'];
   const camino: EstadoPedido[] = [...inicio, 'preparando', 'enviado', 'en-transito', 'entregado'];
@@ -34,9 +38,9 @@ function pintar(p: Pedido): void {
 
   $('[data-lineas]', raiz).replaceChildren(...p.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },
-      h('img', { src: l.imagen, alt: '', width: 64, height: 55, class: 'w-16' }),
+      h('img', { src: l.imagen, alt: '', width: 64, height: 64, class: 'size-16 rounded-xl object-cover' }),
       h('span', { class: 'grow' }, h('strong', { class: 'font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), ` × ${l.cantidad}`),
-      h('span', { class: 'font-semibold' }, quetzales(l.precio * l.cantidad)))));
+      h('span', { class: 'font-semibold' }, precio(l.precio === null ? null : l.precio * l.cantidad)))));
 
   const estado = $('#estado-comprobante');
   const recibido = (n: string) => { estado.textContent = `${n} quedó en revisión. Su pago sigue pendiente hasta verificarlo.`; };

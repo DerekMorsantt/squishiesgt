@@ -2,7 +2,7 @@
 
 Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 
-**Estado: vista previa.** Los productos, precios y tarifas de envío son de ejemplo. Los pedidos se guardan solo en el navegador de quien los hace y no llegan a nadie. GitHub Pages sirve para mostrar el avance, no para vender: su política no permite tiendas en línea. Las ventas reales empiezan con la fase de Cloudflare.
+**Estado: vista previa.** Los precios y las existencias están por confirmar. Cada pedido se guarda en el navegador del cliente y llega a la tienda solo cuando él lo envía por WhatsApp. GitHub Pages sirve para mostrar el avance, no para vender: su política no permite tiendas en línea. Las ventas reales empiezan con la fase de Cloudflare.
 
 ## Qué funciona
 
@@ -30,7 +30,7 @@ Tienda en línea de Squishiesgt, hecha con Astro, TypeScript y Tailwind CSS.
 | Reglas de compra y validaciones | `src/shared/reglas.ts` |
 | Colores y tipografía | `src/styles/global.css` |
 
-Para usar una foto real, guárdela en `public/productos/` y agréguela a la variante: `fotos: ['productos/nube-lila-1.webp']`.
+Cada foto va en `public/productos/` en dos tamaños: `nombre.webp` (1000 px) y `nombre-m.webp` (480 px). Un producto con `precio` en `null` se muestra como «Precio por confirmar».
 
 Nunca se guardan contraseñas ni claves en este repositorio.
 

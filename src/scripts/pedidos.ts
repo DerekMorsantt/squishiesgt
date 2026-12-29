@@ -42,7 +42,8 @@ export async function crear(s: Solicitud): Promise<Resultado> {
   const pedido: Pedido = {
     referencia: referencia(), claveUnica: s.claveUnica, creado: new Date().toISOString(),
     estado: s.metodo === 'transferencia' ? 'pago-pendiente' : 'recibido',
-    entrega, metodo: s.metodo, datos, lineas: c.lineas, subtotal: c.subtotal, envio: c.envio ?? 0, total: c.total,
+    entrega, metodo: s.metodo, datos, lineas: c.lineas, subtotal: c.subtotal, envio: c.envio, total: c.total,
+    porConfirmar: c.faltanPrecios || c.envio === null,
   };
   try { escribir([pedido, ...todos()]); } catch { return { ok: false, mensaje: 'Su navegador no permite guardar el pedido de prueba.' }; }
   return { ok: true, pedido };

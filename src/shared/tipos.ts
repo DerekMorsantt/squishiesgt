@@ -1,37 +1,27 @@
 /** Tipos compartidos por la tienda y, más adelante, por el servidor. */
 
-export type Figura =
-  | 'nube' | 'estrella' | 'gato' | 'oso' | 'rana' | 'pulpo'
-  | 'fresa' | 'aguacate' | 'dona' | 'pan' | 'fantasma' | 'hongo';
-
-export interface Arte {
-  figura: Figura;
-  base: string;
-  sombra: string;
-}
-
 export interface Variante {
   id: string;
   /** Vacío cuando el producto tiene una sola presentación. */
   nombre: string;
-  /** Precio en centavos de quetzal: Q45.00 = 4500. */
-  precio: number;
+  /** En centavos: Q45.00 = 4500. null = por confirmar. */
+  precio: number | null;
   existencias: number;
-  /** Fotos dentro de public/, por ejemplo "productos/nube-lila-1.webp". */
-  fotos?: string[];
-  /** Ilustración que se muestra mientras no haya fotos. */
-  arte: Arte;
+  /** Fotos dentro de public/. La primera es la principal. */
+  fotos: [string, ...string[]];
 }
-
-export type Tamano = 'Mini' | 'Mediano' | 'Grande';
 
 export interface Producto {
   slug: string;
   nombre: string;
   descripcion: string;
-  /** Slug de la subcategoría. */
+  /** Slug de la categoría o subcategoría. */
   categoria: string;
-  tamano: Tamano;
+  /** Foto para el catálogo. */
+  portada: string;
+  /** Edad y advertencia impresas en el empaque. */
+  edad: string;
+  aviso: string;
   destacado: boolean;
   nuevo: boolean;
   activo: boolean;
@@ -52,7 +42,7 @@ export interface Articulo {
   slug: string;
   nombre: string;
   variante: string;
-  precio: number;
+  precio: number | null;
   existencias: number;
   imagen: string;
 }
@@ -86,7 +76,7 @@ export interface LineaPedido {
   nombre: string;
   variante: string;
   imagen: string;
-  precio: number;
+  precio: number | null;
   cantidad: number;
 }
 
@@ -101,7 +91,10 @@ export interface Pedido {
   datos: DatosEntrega;
   lineas: LineaPedido[];
   subtotal: number;
-  envio: number;
+  envio: number | null;
+  /** Suma de los montos conocidos. */
   total: number;
+  /** Falta confirmar algún precio o el envío. */
+  porConfirmar: boolean;
   comprobante?: string;
 }

@@ -1,0 +1,28 @@
+---
+/** Botón flotante: abre un recuadro con el mensaje listo para editar y enviar. */
+import Icono from './Icono.astro';
+import Marca from './Marca.astro';
+import { tienda } from '@/data/tienda';
+import { enlaceWhatsApp } from '@/shared/whatsapp';
+import { ruta } from '@/shared/ruta';
+interface Props { mensaje?: string }
+const { mensaje = 'Hola, deseo información sobre los squishies.' } = Astro.props;
+---
+<div class="fixed bottom-4 right-4 z-40 lg:bottom-6 lg:right-6" data-chat>
+  <div id="recuadro-chat" class="absolute bottom-[4.75rem] right-0 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border-[2.5px] border-noche bg-white" role="dialog" aria-label="Escribir por WhatsApp" hidden>
+    <div class="flex items-center gap-3 bg-uva px-4 py-3 text-white">
+      <img src={ruta('/brand/logo-160.webp')} alt="" width="160" height="160" class="size-11" />
+      <p class="grow font-titulo text-lg font-medium leading-tight">{tienda.nombre}<span class="block font-sans text-sm">WhatsApp {tienda.whatsapp.replace(/^502(\d{4})(\d{4})$/, '$1 $2')}</span></p>
+      <button type="button" class="grid size-11 place-items-center rounded-full hover:bg-white/15" data-cerrar-chat aria-label="Cerrar"><Icono nombre="cerrar" /></button>
+    </div>
+    <div class="p-4">
+      <label for="mensaje-chat" class="font-semibold">Su mensaje (puede modificarlo)</label>
+      <textarea id="mensaje-chat" rows="3" maxlength="500" class="campo resize-none bg-lila-100">{mensaje}</textarea>
+      <a href={enlaceWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer" class="boton mt-4 w-full" data-enviar-chat><Marca nombre="whatsapp" class="size-5" /> Abrir WhatsApp</a>
+    </div>
+  </div>
+  <a href={enlaceWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer" class="squish grid size-15 place-items-center rounded-full border-[3px] border-white shadow-lg shadow-noche/30 bg-morado text-white hover:bg-uva" aria-label="Escribir por WhatsApp" aria-controls="recuadro-chat" aria-expanded="false" data-abrir-chat>
+    <Marca nombre="whatsapp" class="size-8" />
+  </a>
+</div>
+<script>import '@/scripts/chat';</script>

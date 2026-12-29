@@ -1,4 +1,5 @@
 ---
+import Personaje from '@/components/Personaje.astro';
 import Base from '@/layouts/Base.astro';
 import Campo from '@/components/Campo.astro';
 import Icono from '@/components/Icono.astro';
@@ -13,7 +14,7 @@ import { ruta } from '@/shared/ruta';
     <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold" role="status" data-avisos hidden></p>
 
     <div class="py-10 text-center" data-vacio hidden>
-      <img src={ruta('/arte/nube-mimosa-lila.svg')} alt="" width="736" height="632" class="squish mx-auto w-48" />
+      <Personaje class="mx-auto w-60" />
       <p class="mt-4 font-titulo text-2xl font-semibold">Su carrito está vacío.</p>
       <a href={ruta('/catalogo/')} class="boton mt-5">Ver el catálogo</a>
     </div>
@@ -71,7 +72,7 @@ import { ruta } from '@/shared/ruta';
 
         <div data-paso="revision" hidden>
           <dl class="divide-y-2 divide-lila-200 rounded-[2rem] border-2 border-noche bg-white px-6" data-resumen-datos></dl>
-          {tienda.vistaPrevia && <p class="mt-5 rounded-2xl bg-sol/40 p-4 font-semibold">Esta es una prueba. El pedido se guarda únicamente en su navegador y no será despachado.</p>}
+          {tienda.vistaPrevia && <p class="mt-5 rounded-2xl bg-sol/40 p-4 font-semibold">Al confirmar, podrá enviarnos el pedido por WhatsApp. Hasta entonces no lo recibiremos.</p>}
           <div class="mt-6 flex flex-wrap gap-3">
             <button type="button" class="boton min-h-14 grow text-xl sm:grow-0 sm:px-10" data-confirmar>Confirmar pedido</button>
             <button type="button" class="boton boton-claro min-h-14" data-volver>Cambiar datos</button>

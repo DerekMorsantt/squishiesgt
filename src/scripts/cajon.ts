@@ -1,5 +1,5 @@
 import { cotizar } from '@/shared/reglas';
-import { quetzales } from '@/shared/dinero';
+import { precio, quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 import type { LineaPedido } from '@/shared/tipos';
 import { agregar, catalogo, fijar, guardar, leer, quitar } from './carrito';
@@ -18,13 +18,13 @@ const boton = (texto: string, etiqueta: string, clic: () => void, inactivo = fal
 const fila = (l: LineaPedido, existencias: number, href: string) => {
   const titulo = [l.nombre, l.variante].filter(Boolean).join(', ');
   return h('li', { class: 'flex gap-3 border-b-2 border-lila-100 py-4' },
-    h('a', { href, tabindex: '-1', 'aria-hidden': 'true', class: 'grid size-20 shrink-0 place-items-center rounded-2xl bg-lila-100' },
-      h('img', { src: l.imagen, alt: '', width: 64, height: 55, class: 'w-16' })),
+    h('a', { href, tabindex: '-1', 'aria-hidden': 'true', class: 'grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-lila-100' },
+      h('img', { src: l.imagen, alt: '', width: 80, height: 80, class: 'size-full object-cover' })),
     h('div', { class: 'min-w-0 grow' },
       h('div', { class: 'flex justify-between gap-2' },
         h('a', { href, class: 'font-titulo text-lg font-medium leading-tight hover:underline' }, titulo),
-        h('strong', { class: 'font-titulo text-lg' }, quetzales(l.precio * l.cantidad))),
-      h('p', { class: 'text-sm text-tinta' }, `${quetzales(l.precio)} cada uno`),
+        h('strong', { class: 'font-titulo text-lg' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad))),
+      h('p', { class: 'text-sm text-tinta' }, l.precio === null ? 'Precio por confirmar' : `${quetzales(l.precio)} cada uno`),
       h('div', { class: 'mt-1 flex items-center justify-between' },
         h('div', { class: 'flex items-center rounded-full border-2 border-noche/20 bg-white' },
           boton('−', `Quitar una unidad de ${titulo}`, () => fijar(l.id, l.cantidad - 1), l.cantidad <= 1),
@@ -56,7 +56,7 @@ async function pintar(): Promise<void> {
       return fila(l, a.existencias, ruta(`/producto/${a.slug}/`));
     }));
     if (foco) [...lista.querySelectorAll<HTMLElement>('[data-foco]')].find((b) => b.dataset.foco === foco)?.focus();
-    $('[data-subtotal]', cajon).textContent = quetzales(c.subtotal);
+    $('[data-subtotal]', cajon).textContent = c.faltanPrecios ? precio(null) : quetzales(c.subtotal);
     pie.hidden = c.lineas.length === 0;
     vacio.hidden = c.lineas.length > 0;
   } catch {

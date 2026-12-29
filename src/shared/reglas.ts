@@ -56,9 +56,12 @@ export interface Cotizacion {
   lineas: LineaPedido[];
   /** Cambios hechos por falta de existencias, para avisarle al cliente. */
   avisos: string[];
+  /** Suma de los precios conocidos. */
   subtotal: number;
   envio: number | null;
   total: number;
+  /** Hay productos sin precio definido. */
+  faltanPrecios: boolean;
 }
 
 /** Calcula el pedido desde el catálogo. Nunca recibe precios del cliente. */
@@ -76,9 +79,9 @@ export function cotizar(lineas: readonly Linea[], catalogo: ReadonlyMap<string, 
     if (final < cantidad) avisos.push(`De ${titulo} solo quedan ${a.existencias}. Ajustamos la cantidad.`);
     resultado.push({ id, nombre: a.nombre, variante: a.variante, imagen: a.imagen, precio: a.precio, cantidad: final });
   }
-  const subtotal = resultado.reduce((t, l) => t + l.precio * l.cantidad, 0);
+  const subtotal = resultado.reduce((t, l) => t + (l.precio ?? 0) * l.cantidad, 0);
   const envio = entrega ? envios.tarifas[entrega] : null;
-  return { lineas: resultado, avisos, subtotal, envio, total: subtotal + (envio ?? 0) };
+  return { lineas: resultado, avisos, subtotal, envio, total: subtotal + (envio ?? 0), faltanPrecios: resultado.some((l) => l.precio === null) };
 }
 
 /** Deja 8 dígitos o devuelve null. Acepta +502, espacios y guiones. */

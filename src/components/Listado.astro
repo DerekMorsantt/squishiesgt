@@ -4,26 +4,23 @@ import TarjetaProducto from './TarjetaProducto.astro';
 
 interface Props { productos: Producto[]; fichas: Categoria[] }
 const { productos, fichas } = Astro.props;
+const conPrecio = productos.some((p) => p.variantes.some((v) => v.precio !== null));
 ---
 <div data-listado>
   <form class="space-y-4" data-filtros role="search">
     <label class="block max-w-xl">
       <span class="font-semibold">Buscar</span>
-      <input type="search" name="buscar" class="campo" placeholder="Nube, gato, fresa…" autocomplete="off" />
+      <input type="search" name="buscar" class="campo" placeholder="Oso, cerezas, chocolate…" autocomplete="off" />
     </label>
-    <div class="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Categorías">
+    {fichas.length > 0 && <div class="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Categorías">
       <button type="button" class="ficha" data-ficha="" aria-pressed="true">Todos</button>
       {fichas.map((c) => <button type="button" class="ficha" data-ficha={c.slug} aria-pressed="false">{c.nombre}</button>)}
-    </div>
+    </div>}
     <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
-      <label class="grow basis-32 sm:grow-0">
-        <span class="text-sm font-semibold">Tamaño</span>
-        <select name="tamano" class="campo"><option value="">Todos</option><option>Mini</option><option>Mediano</option><option>Grande</option></select>
-      </label>
-      <label class="grow basis-32 sm:grow-0">
+      {conPrecio && <label class="grow basis-32 sm:grow-0">
         <span class="text-sm font-semibold">Ordenar por</span>
         <select name="orden" class="campo"><option value="">Recomendados</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option></select>
-      </label>
+      </label>}
       <label class="flex min-h-12 items-center gap-2 font-semibold">
         <input type="checkbox" name="disponible" value="1" class="size-5 accent-morado" /> Solo disponibles
       </label>

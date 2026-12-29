@@ -14,20 +14,18 @@ export const tienda = {
    */
   vistaPrevia: true,
 
-  /** Pendiente: número con código de país, sin espacios. Ej. "50212345678". */
-  whatsapp: '',
-  /** Pendiente: enlaces completos. */
-  instagram: '',
-  facebook: '',
-  tiktok: '',
+  /** Con código de país y sin espacios. */
+  whatsapp: '50254599422',
+  instagram: 'https://www.instagram.com/squishiesgt',
+  facebook: 'https://www.facebook.com/share/1AUAZ9gath/',
 
   /** Pendiente: datos de la cuenta que recibe las transferencias. */
   cuenta: { banco: 'Banco Industrial', tipo: '', numero: '', titular: '' },
 } as const;
 
-/** Tarifas de EJEMPLO en centavos. Confirmar con Forza y con el mensajero. */
+/** Tarifas en centavos. null = varía según el destino y se confirma con el cliente. */
 export const envios = {
-  tarifas: { mensajero: 2500, forza: 3500 },
+  tarifas: { mensajero: 3000, forza: null } as Record<'mensajero' | 'forza', number | null>,
   /**
    * Municipios que atiende el mensajero, como "Departamento/Municipio".
    * Todo lo demás se envía por Forza.

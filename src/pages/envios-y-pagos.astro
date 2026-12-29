@@ -12,17 +12,16 @@ import { ruta } from '@/shared/ruta';
       <div class="rounded-[2rem] border-2 border-noche bg-white p-6 sm:p-8">
         <Icono nombre="moto" class="size-10 text-morado" />
         <h2 class="mt-3 text-2xl">Ciudad de Guatemala</h2>
-        <p class="mt-2 text-lg">Entrega con mensajero en todas las zonas de la capital.</p>
-        <p class="mt-4 font-titulo text-2xl font-semibold">{quetzales(envios.tarifas.mensajero)}</p>
+        <p class="mt-2 text-lg">Entrega en moto en todas las zonas de la capital.</p>
+        <p class="mt-4 font-titulo text-2xl font-semibold">{envios.tarifas.mensajero !== null && quetzales(envios.tarifas.mensajero)}</p>
       </div>
       <div class="rounded-[2rem] border-2 border-noche bg-white p-6 sm:p-8">
         <Icono nombre="camion" class="size-10 text-morado" />
         <h2 class="mt-3 text-2xl">Departamentos y otros municipios</h2>
-        <p class="mt-2 text-lg">Enviamos por Forza Delivery. Recibirá un número de guía para rastrear el paquete.</p>
-        <p class="mt-4 font-titulo text-2xl font-semibold">{quetzales(envios.tarifas.forza)}</p>
+        <p class="mt-2 text-lg">Enviamos por Forza Delivery. Le confirmamos el costo por WhatsApp antes de enviar.</p>
+        <p class="mt-4 font-titulo text-2xl font-semibold">Varía según el destino</p>
       </div>
     </section>
-    {tienda.vistaPrevia && <p class="mt-3 text-tinta">Tarifas de ejemplo, por confirmar.</p>}
 
     <h2 class="mt-14 text-3xl">Dos formas de pagar</h2>
     <div class="mt-6 grid gap-10 md:grid-cols-2">

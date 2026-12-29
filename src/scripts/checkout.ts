@@ -1,5 +1,5 @@
 import { departamentos } from '@/data/guatemala';
-import { quetzales } from '@/shared/dinero';
+import { precio, quetzales } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, entregaPara, esCapital, nombreEntrega, nombreMetodo, validarDatos, type Cotizacion, type Errores } from '@/shared/reglas';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
@@ -61,7 +61,7 @@ function pintar(): void {
   $('[data-entrega]', raiz).hidden = !entrega;
   if (entrega) {
     $('[data-entrega-nombre]', raiz).textContent = nombreEntrega[entrega];
-    $('[data-entrega-detalle]', raiz).textContent = `${quetzales(actual.envio ?? 0)}. ${entrega === 'mensajero' ? 'Entrega en su domicilio dentro de la ciudad.' : 'Recibirá un número de guía para rastrearlo.'}`;
+    $('[data-entrega-detalle]', raiz).textContent = entrega === 'mensajero' && actual.envio !== null ? `${quetzales(actual.envio)}. Entrega en moto en su domicilio.` : 'El costo varía según el destino. Se lo confirmaremos por WhatsApp.';
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
   const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
@@ -71,12 +71,12 @@ function pintar(): void {
 
   $('[data-resumen]', raiz).replaceChildren(...actual.lineas.map((l) =>
     h('li', { class: 'flex items-center gap-3 py-3' },
-      h('img', { src: l.imagen, alt: '', width: 56, height: 48, class: 'w-14' }),
-      h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${quetzales(l.precio)}`)),
-      h('span', { class: 'font-semibold' }, quetzales(l.precio * l.cantidad)))));
-  $('[data-subtotal]', raiz).textContent = quetzales(actual.subtotal);
-  $('[data-envio]', raiz).textContent = actual.envio === null ? 'Seleccione su municipio' : quetzales(actual.envio);
-  $('[data-total]', raiz).textContent = quetzales(actual.total);
+      h('img', { src: l.imagen, alt: '', width: 56, height: 56, class: 'size-14 rounded-xl object-cover' }),
+      h('span', { class: 'grow leading-tight' }, h('strong', { class: 'block font-semibold' }, [l.nombre, l.variante].filter(Boolean).join(', ')), h('span', { class: 'text-sm text-tinta' }, `${l.cantidad} × ${l.precio === null ? 'precio por confirmar' : quetzales(l.precio)}`)),
+      h('span', { class: 'font-semibold' }, l.precio === null ? '' : quetzales(l.precio * l.cantidad)))));
+  $('[data-subtotal]', raiz).textContent = precio(actual.faltanPrecios ? null : actual.subtotal);
+  $('[data-envio]', raiz).textContent = entrega ? precio(actual.envio) : 'Seleccione su municipio';
+  $('[data-total]', raiz).textContent = precio(actual.faltanPrecios || (entrega && actual.envio === null) ? null : actual.total);
 }
 
 function mostrar(paso: 'datos' | 'revision'): void {

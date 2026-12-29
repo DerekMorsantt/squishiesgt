@@ -29,12 +29,14 @@ async function llenar(page: Page, depto: string, muni: string) {
 }
 
 test('capital: mensajero, pago al recibir y un solo pedido con doble clic', async ({ page }) => {
-  await agregar(page, 'nube-mimosa', 'Rosa');
+  await agregar(page, 'oso-gummy-bear', 'Celeste');
   await page.getByRole('button', { name: /Agregar una unidad/ }).click();
-  await expect(page.locator('[data-lineas]').first()).toContainText('Q170');
+  await expect(page.locator('[data-lineas]').first()).toContainText('Oso Gummy Bear, Celeste');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Guatemala', 'Guatemala');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Mensajero a domicilio');
+  await expect(page.locator('[data-envio]')).toHaveText('Q30');
+  await expect(page.locator('[data-total]')).toHaveText('Por confirmar');
 
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.getByText('Seleccione su zona.')).toBeVisible();
@@ -47,16 +49,23 @@ test('capital: mensajero, pago al recibir y un solo pedido con doble clic', asyn
   await expect(page.getByRole('heading', { name: 'Gracias, Ana' })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveText('Pedido recibido');
   await expect(page.getByRole('heading', { name: 'Pago al recibir' })).toBeVisible();
+  const enlace = new URL(await page.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') ?? '');
+  expect(enlace.origin + enlace.pathname).toBe('https://wa.me/50254599422');
+  const mensaje = enlace.searchParams.get('text');
+  expect(mensaje).toContain('2 × Oso Gummy Bear, Celeste');
+  expect(mensaje).toContain('Total: por confirmar');
+  expect(mensaje).toContain('zona 10');
   const total = await page.evaluate(() => JSON.parse(localStorage.getItem('squishiesgt:pedidos-prueba') ?? '[]').length);
   expect(total).toBe(1);
   await expect(page.locator('[data-unidades]')).toBeHidden();
 });
 
 test('departamento: Forza, transferencia y comprobante en revisión', async ({ page }) => {
-  await agregar(page, 'rana-saltarina');
+  await agregar(page, 'ternera-pinch-toy');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await llenar(page, 'Petén', 'Flores');
   await expect(page.locator('[data-entrega-nombre]')).toHaveText('Forza Delivery');
+  await expect(page.locator('[data-envio]')).toHaveText('Por confirmar');
   await expect(page.locator('#zona')).toBeHidden();
   await page.getByText('Transferencia bancaria').click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
@@ -76,37 +85,42 @@ test('departamento: Forza, transferencia y comprobante en revisión', async ({ p
 test('el carrito se conserva y corrige cantidades alteradas', async ({ page }) => {
   await page.goto('');
   await page.evaluate(() => localStorage.setItem('squishiesgt:carrito', JSON.stringify([
-    { id: 'aguacate-feliz-bosque', cantidad: 15, precio: 1 }, { id: 'inventado', cantidad: 1 }, null,
+    { id: 'ternera-pinch-toy', cantidad: 99, precio: 1 }, { id: 'inventado', cantidad: 1 }, null,
   ])));
   await page.reload();
   await page.getByRole('button', { name: 'Abrir carrito' }).click();
-  await expect(page.locator('[data-subtotal]')).toHaveText('Q165');
-  await expect(page.locator('[data-avisos]')).toContainText('solo quedan 3');
-  await page.getByRole('button', { name: 'Eliminar Aguacate Feliz' }).click();
+  await expect(page.locator('[data-lineas]').first()).toContainText('20');
+  await expect(page.locator('[data-avisos]')).toContainText('ya no está disponible');
+  await expect(page.locator('[data-subtotal]')).toHaveText('Por confirmar');
+  await page.getByRole('button', { name: 'Eliminar Ternera Pinch Toy' }).click();
   await expect(page.getByText('Su carrito está vacío')).toBeVisible();
 });
 
-test('catálogo: busca sin tildes, filtra y ordena', async ({ page }) => {
+test('catálogo: busca sin tildes, filtra y conserva los filtros', async ({ page }) => {
   await page.goto('catalogo/');
-  await expect(page.locator('[data-conteo]')).toHaveText('12 productos');
-  await page.getByLabel('Buscar', { exact: true }).fill('panaderia');
-  await page.getByLabel('Buscar', { exact: true }).fill('MAGICO');
-  await expect(page.locator('[data-conteo]')).toHaveText('1 producto');
+  await expect(page.locator('[data-conteo]')).toHaveText('4 productos');
+  await page.getByLabel('Buscar', { exact: true }).fill('ÓSO amarillo');
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Oso Gummy Bear']);
   await page.getByLabel('Buscar', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Fantasía' }).click();
+  await page.getByRole('button', { name: 'Comida' }).click();
   await page.getByLabel('Solo disponibles').check();
-  await page.getByLabel('Ordenar por').selectOption('mayor');
-  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Nube Mimosa', 'Hongo Mágico', 'Estrella Brillo']);
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Cerezas Squishy', 'Barra de Chocolate Squishy']);
   await page.reload();
-  await expect(page.locator('[data-conteo]')).toHaveText('3 productos');
+  await expect(page.locator('[data-conteo]')).toHaveText('2 productos');
 });
 
-test('un producto agotado no se puede comprar', async ({ page }) => {
-  await page.goto('producto/fantasma-bu/');
-  await expect(page.getByRole('button', { name: 'Agotado' })).toBeDisabled();
+test('botón de mensaje: abre el recuadro y usa el texto modificado', async ({ page }) => {
+  await page.goto('producto/cerezas-squishy/');
+  await page.getByRole('link', { name: 'Escribir por WhatsApp' }).click();
+  const texto = page.getByLabel('Su mensaje');
+  await expect(texto).toHaveValue(/Cerezas Squishy/);
+  await texto.fill('Hola & gracias');
+  await expect(page.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute('href', 'https://wa.me/50254599422?text=Hola%20%26%20gracias');
+  await page.keyboard.press('Escape');
+  await expect(texto).toBeHidden();
 });
 
-for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/gato-mochi/', 'envios-y-pagos/', 'checkout/', 'pedido/?ref=nada']) {
+for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/oso-gummy-bear/', 'envios-y-pagos/', 'checkout/', 'pedido/?ref=nada']) {
   test(`cabe en pantalla: /${ruta}`, async ({ page }) => {
     await page.goto(ruta);
     await expect(page.locator('h1:visible, [data-vacio]:visible').first()).toBeVisible();
@@ -116,7 +130,7 @@ for (const ruta of ['', 'catalogo/', 'categoria/comida/', 'producto/gato-mochi/'
 }
 
 test('el campo con error queda visible debajo del encabezado', async ({ page }) => {
-  await agregar(page, 'rana-saltarina');
+  await agregar(page, 'ternera-pinch-toy');
   await page.getByRole('link', { name: 'Finalizar compra' }).click();
   await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
   await expect(page.locator('#nombre')).toBeFocused();

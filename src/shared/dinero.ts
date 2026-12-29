@@ -6,3 +6,6 @@ export function quetzales(centavos: number): string {
     maximumFractionDigits: 2,
   })}`;
 }
+
+/** null significa que la tienda todavía debe confirmar el monto. */
+export const precio = (centavos: number | null) => (centavos === null ? 'Por confirmar' : quetzales(centavos));

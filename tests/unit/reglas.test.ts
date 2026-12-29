@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { departamentos } from '@/data/guatemala';
 import { categorias, productos } from '@/data/catalogo';
@@ -5,9 +6,9 @@ import { quetzales } from '@/shared/dinero';
 import { aceptaContraEntrega, cotizar, entregaPara, limpiarLineas, normalizarNit, normalizarTelefono, validarDatos } from '@/shared/reglas';
 import type { Articulo, DatosEntrega } from '@/shared/tipos';
 
-const art = (id: string, precio: number, existencias: number): [string, Articulo] =>
+const art = (id: string, precio: number | null, existencias: number): [string, Articulo] =>
   [id, { id, slug: id, nombre: id, variante: '', precio, existencias, imagen: '' }];
-const catalogo = new Map([art('a', 5000, 10), art('b', 3550, 2), art('agotado', 1000, 0)]);
+const catalogo = new Map([art('a', 5000, 10), art('b', 3550, 2), art('agotado', 1000, 0), art('sin-precio', null, 5)]);
 
 const datos: DatosEntrega = {
   nombre: 'Ana López', telefono: '5555 1234', correo: '', nit: '', departamento: 'Guatemala', municipio: 'Guatemala',
@@ -35,6 +36,13 @@ describe('cotización', () => {
     expect(c.subtotal).toBe(13550);
     expect(c.total).toBe(13550 + (c.envio ?? 0));
     expect(c.avisos).toEqual([]);
+  });
+  it('no inventa montos cuando falta un precio o el envío varía', () => {
+    const c = cotizar([{ id: 'a', cantidad: 1 }, { id: 'sin-precio', cantidad: 2 }], catalogo, 'forza');
+    expect(c.faltanPrecios).toBe(true);
+    expect(c.envio).toBeNull();
+    expect(c.subtotal).toBe(5000);
+    expect(cotizar([{ id: 'a', cantidad: 1 }], catalogo, 'mensajero')).toMatchObject({ faltanPrecios: false, envio: 3000, total: 8000 });
   });
   it('ajusta a las existencias y avisa', () => {
     const c = cotizar([{ id: 'b', cantidad: 9 }, { id: 'agotado', cantidad: 1 }, { id: 'nada', cantidad: 1 }], catalogo, null);
@@ -82,7 +90,13 @@ describe('catálogo', () => {
     const ids = productos.flatMap((p) => p.variantes.map((v) => v.id));
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(productos.map((p) => p.slug)).size).toBe(productos.length);
-    for (const p of productos) expect(categorias.find((c) => c.slug === p.categoria)?.superior).toBeDefined();
+    for (const p of productos) expect(categorias.some((c) => c.slug === p.categoria)).toBe(true);
+  });
+  it('tiene cada foto y su miniatura', () => {
+    for (const f of productos.flatMap((p) => [p.portada, ...p.variantes.flatMap((v) => v.fotos)])) {
+      expect(existsSync(`public/${f}`), f).toBe(true);
+      expect(existsSync(`public/${f.replace('.webp', '-m.webp')}`), f).toBe(true);
+    }
   });
   it('muestra quetzales', () => {
     expect(quetzales(4500)).toBe('Q45');

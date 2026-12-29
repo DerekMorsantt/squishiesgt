@@ -1,4 +1,5 @@
 ---
+import Personaje from '@/components/Personaje.astro';
 import Icono from './Icono.astro';
 import { ruta } from '@/shared/ruta';
 ---
@@ -12,7 +13,7 @@ import { ruta } from '@/shared/ruta';
     <div class="grow overflow-y-auto px-5">
       <ul data-lineas></ul>
       <div class="py-12 text-center" data-vacio hidden>
-        <img src={ruta('/arte/nube-mimosa-lila.svg')} alt="" width="736" height="632" class="squish mx-auto w-44" loading="lazy" />
+        <Personaje class="mx-auto w-52" />
         <p class="mt-4 font-titulo text-xl font-semibold">Su carrito está vacío.</p>
         <a href={ruta('/catalogo/')} class="boton mt-5">Ver el catálogo</a>
       </div>
