@@ -363,6 +363,7 @@ test('el botón de descargar la app abre la instalación o los pasos, solo en te
   await boton.click();
   const pasos = page.getByRole('dialog', { name: 'Descarga la app de Squishgt' });
   await expect(pasos).toContainText('Agregar a la pantalla principal');
+  await expect(pasos).toContainText('Abrir en Chrome');
   await expect(pasos).not.toContainText('Agregar a inicio', { useInnerText: true });
   await pasos.getByRole('button', { name: 'Cerrar' }).click();
 

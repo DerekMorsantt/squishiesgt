@@ -233,7 +233,10 @@
 
 /* Botón para descargar la app: solo en teléfonos y si la tienda no está abierta ya como app. */
 .solo-telefono { display: none; }
-@media (pointer: coarse) and (max-width: 40rem) and (display-mode: browser) { .solo-telefono:not([hidden]) { display: block; } }
+/* any-pointer: algunos teléfonos con lápiz dicen que su puntero principal es fino. Se descarta la app abierta en lugar de exigir
+   «browser», porque las pestañas que abren WhatsApp y otras apps pueden presentarse de otro modo. */
+@media (any-pointer: coarse) and (max-width: 40rem) { .solo-telefono:not([hidden]) { display: block; } }
+@media (display-mode: standalone), (display-mode: fullscreen) { .solo-telefono:not([hidden]) { display: none; } }
 
 /* Cuánto falta para un premio. */
 .avance { display: block; width: 100%; height: 0.85rem; border: 0; border-radius: 99px; overflow: hidden; appearance: none; background: var(--color-lila-200); }
