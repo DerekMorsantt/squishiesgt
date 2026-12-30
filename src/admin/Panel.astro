@@ -6,8 +6,8 @@ import Compartir from '@/components/Compartir.astro';
 import Icono from '@/components/Icono.astro';
 interface Props { titulo: string }
 const { titulo } = Astro.props;
-const menu = [{ texto: 'Pedidos', href: '/admin/' }, { texto: 'Productos', href: '/admin/productos/' }, { texto: 'Ventas', href: '/admin/ventas/' }, { texto: 'Opiniones', href: '/admin/opiniones/' }, { texto: 'Avisos', href: '/admin/avisos/' }];
-const actual = (href: string) => (href === '/admin/' ? !/^\/admin\/(productos|opiniones|ventas|avisos)/.test(Astro.url.pathname) : Astro.url.pathname.startsWith(href));
+const menu = [{ texto: 'Pedidos', href: '/admin/' }, { texto: 'Productos', href: '/admin/productos/' }, { texto: 'Clientes', href: '/admin/clientes/' }, { texto: 'Ventas', href: '/admin/ventas/' }, { texto: 'Opiniones', href: '/admin/opiniones/' }, { texto: 'Avisos', href: '/admin/avisos/' }];
+const actual = (href: string) => (href === '/admin/' ? !/^\/admin\/(productos|clientes|opiniones|ventas|avisos)/.test(Astro.url.pathname) : Astro.url.pathname.startsWith(href));
 ---
 <!doctype html>
 <html lang="es-GT">

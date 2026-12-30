@@ -1,0 +1,50 @@
+---
+import { env } from 'cloudflare:workers';
+import Panel from './Panel.astro';
+import { fotoInicial, fotos } from '@/shared/cuenta';
+import { cantidadPuntos } from '@/shared/puntos';
+
+/** Cuentas creadas en la tienda. Solo se consultan: aquí no se cambia nada. */
+interface Fila { correo: string; nombre: string; foto: string; puntos: number; avisos: number; creado: string; cuantos: number; pedidos: string }
+const MAXIMO = 100;
+const buscar = (Astro.url.searchParams.get('buscar') ?? '').trim().slice(0, 100);
+const [total, lista] = await Promise.all([
+  env.DB.prepare('SELECT COUNT(*) AS n FROM cuentas').first<number>('n'),
+  // instr compara el texto tal cual: % y _ no funcionan como comodines.
+  env.DB.prepare(`SELECT correo, nombre, foto, puntos, avisos, strftime('%Y-%m-%dT%H:%M:%SZ', creado) AS creado,
+      (SELECT COUNT(*) FROM pedidos p WHERE p.cuenta = c.id) AS cuantos,
+      (SELECT json_group_array(referencia) FROM (SELECT referencia FROM pedidos p WHERE p.cuenta = c.id ORDER BY p.creado DESC LIMIT 5)) AS pedidos
+    FROM cuentas c WHERE ?1 = '' OR instr(lower(correo), lower(?1)) > 0 OR instr(lower(nombre), lower(?1)) > 0
+    ORDER BY c.creado DESC LIMIT ${MAXIMO}`).bind(buscar).all<Fila>(),
+]);
+const clientes = lista.results;
+const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'short', year: 'numeric' });
+---
+<Panel titulo="Clientes">
+  <h1 class="text-4xl">Clientes</h1>
+  <p class="mt-2 text-tinta">{total === 1 ? '1 cuenta creada' : `${total} cuentas creadas`} en la tienda. Quienes compran sin cuenta aparecen solo en Pedidos.</p>
+  <form method="get" action="/admin/clientes/" role="search" class="mt-5 flex flex-wrap items-end gap-3">
+    <label class="min-w-0 flex-[1_1_16rem] sm:max-w-md"><span class="font-semibold">Buscar por correo o nombre</span><input class="campo" type="search" name="buscar" value={buscar} maxlength="100" autocomplete="off" /></label>
+    <button class="boton min-h-12!">Buscar</button>
+    {buscar && <a href="/admin/clientes/" class="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">Ver todos</a>}
+  </form>
+  {clientes.length === 0 && <p class="mt-10 text-lg text-tinta">{buscar ? 'Ninguna cuenta coincide con su búsqueda.' : 'Todavía no hay cuentas.'}</p>}
+  {clientes.length === MAXIMO && <p class="mt-5 text-tinta">Se muestran las {MAXIMO} más recientes. Use el buscador para encontrar otras.</p>}
+  <ul class="mt-6 divide-y-2 divide-lila-200 border-y-2 border-lila-200 empty:hidden" data-clientes>
+    {clientes.map((c) => (
+      <li class="grid grid-cols-[3.5rem_1fr] items-center gap-x-4 gap-y-1 py-4 sm:grid-cols-[3.5rem_1fr_auto] sm:px-3">
+        <img src={`/zoe/${c.foto in fotos ? c.foto : fotoInicial}.webp`} alt="" width="256" height="256" loading="lazy" class="size-14 rounded-full" />
+        <div class="min-w-0">
+          <p class="font-titulo text-lg font-medium break-words">{c.nombre || 'Sin nombre'}</p>
+          <p class="copiable break-all">{c.correo}</p>
+          <p class="text-sm text-tinta">Desde el {fecha(c.creado)}. {c.avisos ? 'Recibe correos de productos nuevos.' : 'No recibe correos de productos nuevos.'}</p>
+        </div>
+        <div class="col-start-2 sm:col-start-3 sm:text-right">
+          <p class="font-titulo text-xl font-semibold text-ciruela">{cantidadPuntos(c.puntos)}</p>
+          <p class="text-tinta">{c.cuantos === 0 ? 'Sin pedidos' : c.cuantos === 1 ? '1 pedido' : `${c.cuantos} pedidos`}</p>
+        </div>
+        {c.cuantos > 0 && <p class="col-start-2 flex flex-wrap gap-x-4 sm:col-end-4">{(JSON.parse(c.pedidos) as string[]).map((r) => <a href={`/admin/pedidos/${r}/`} class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{r}</a>)}</p>}
+      </li>
+    ))}
+  </ul>
+</Panel>

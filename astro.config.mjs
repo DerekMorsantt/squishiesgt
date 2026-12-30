@@ -37,6 +37,7 @@ const servidor = {
         '/admin/api/avisos': 'admin/api/avisos.ts',
         '/fotos/[nombre].jpg': 'api/foto.ts',
         '/videos/[nombre].mp4': 'api/video.ts',
+        '/admin/clientes': 'admin/clientes.astro',
         '/admin/ventas': 'admin/ventas.astro',
         '/admin/pedidos.csv': 'admin/api/exportar.ts',
         '/admin/opiniones': 'admin/opiniones.astro',

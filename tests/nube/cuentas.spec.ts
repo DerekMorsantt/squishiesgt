@@ -168,6 +168,28 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   await sinCuenta.dispose();
   await sinDesborde(page);
 
+  // El panel muestra cada cuenta con sus puntos y pedidos, y el buscador no trata % como comodín.
+  const panel = await playwright.request.newContext({ baseURL: `${origen}/`, extraHTTPHeaders: await admin() });
+  const clientes = async (buscar: string) => (await panel.get(`admin/clientes/?buscar=${encodeURIComponent(buscar)}`)).text();
+  const ficha = await clientes('PUNTOS@');
+  expect(ficha).toContain('puntos@example.com');
+  expect(ficha).toContain('712 puntos');
+  expect(ficha).toContain('2 pedidos');
+  expect(ficha).toContain(`/admin/pedidos/${pedido.referencia}/`);
+  for (const nada of ['%', '_', "' OR 1=1 --", '<b>x</b>']) {
+    const vacio = await clientes(nada);
+    expect(vacio, nada).toContain('Ninguna cuenta coincide');
+    expect(vacio).not.toContain('<b>x</b>');
+  }
+  await page.setExtraHTTPHeaders(await admin());
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('admin/clientes/');
+  await expect(page.getByRole('link', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[data-clientes] li', { hasText: 'puntos@example.com' })).toBeVisible();
+  await sinDesborde(page);
+  await page.setExtraHTTPHeaders({});
+  await panel.dispose();
+
   // En la página: si alcanzan, los productos quedan pagados y solo se cobra el envío.
   await page.context().addCookies((await request.storageState()).cookies);
   await page.goto('producto/bun-sorpresa/');

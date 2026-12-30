@@ -58,7 +58,7 @@ test.describe('acceso al panel', () => {
   for (const [nombre, firma] of casos) {
     test(`rechaza: ${nombre}`, async ({ request }) => {
       const headers: Record<string, string> = { Origin: origen, ...(firma ? { 'Cf-Access-Jwt-Assertion': await firmar(firma) } : {}) };
-      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/opiniones/', 'admin/ventas/', 'admin/pedidos.csv', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
+      for (const ruta of ['admin/', 'admin/productos/', 'admin/productos/nuevo/', 'admin/opiniones/', 'admin/ventas/', 'admin/clientes/', 'admin/pedidos.csv', 'admin/pedidos/SQ-AAAAAA/', 'admin/api/comprobantes/SQ-AAAAAA/', 'ADMIN/', '%61dmin/']) {
         expect((await request.get(ruta, { headers })).status(), ruta).toBe(403);
       }
       for (const ruta of ['admin/api/productos/', 'admin/api/ventas/', 'admin/api/fotos/', 'admin/api/videos/', 'admin/api/opiniones/', 'admin/api/pedidos/SQ-AAAAAA/']) {
