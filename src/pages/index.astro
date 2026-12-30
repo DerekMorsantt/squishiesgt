@@ -6,13 +6,14 @@ import Icono from '@/components/Icono.astro';
 import Personaje from '@/components/Personaje.astro';
 import TiempoForza from '@/components/TiempoForza.astro';
 import TarjetaProducto from '@/components/TarjetaProducto.astro';
-import { masVendidos, productosActivos } from '@fuente';
+import { club, masVendidos, productosActivos } from '@fuente';
 import { miniatura } from '@/data/articulos';
 import { cajaSorpresa, tipos } from '@/data/catalogo';
 import { envios } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
+const { llave } = club();
 const activos = await productosActivos();
 const vendidos = await masVendidos(4, activos);
 const caja = activos.find((p) => p.slug === cajaSorpresa && p.variantes.some((v) => v.existencias > 0));
@@ -44,6 +45,16 @@ const entregas = [
       </div>
     </div>
   </section>
+
+  {llave && <section class="solo-telefono ancho pt-4">
+    <div class="flex items-center gap-4 rounded-[2.1rem] bg-lila-200 p-5">
+      <img src="/icono-192.png" alt="" width="192" height="192" loading="lazy" class="size-16 shrink-0 rounded-2xl" />
+      <div>
+        <h2 class="text-xl leading-tight">Squishgt en tu teléfono</h2>
+        <button type="button" class="boton mt-2" data-instalar disabled>Descargar app</button>
+      </div>
+    </div>
+  </section>}
 
   <section class="ancho pt-4">
     <div class="relative grid overflow-hidden rounded-[2.1rem] bg-orquidea text-white sm:grid-cols-[1.1fr_1fr]">

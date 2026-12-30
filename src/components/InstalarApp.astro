@@ -1,0 +1,19 @@
+---
+/** Pasos para instalar la tienda como app. Los abre cualquier botón con `data-instalar` si el navegador no puede hacerlo solo. */
+import Icono from './Icono.astro';
+const pasos = {
+  iphone: ['Toca Compartir en tu navegador. Si no lo ves, toca primero los tres puntos.', 'Elige «Agregar a inicio».', 'Toca «Agregar».'],
+  android: ['Abre el menú de tu navegador, el de los tres puntos o las tres líneas.', 'Toca «Instalar app» o «Agregar a la pantalla principal».', 'Confirma y busca el ícono de Squishgt en tu teléfono.'],
+};
+---
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-[2rem] bg-white p-6 text-noche backdrop:bg-noche/60" aria-labelledby="titulo-instalar" data-instalar-pasos>
+  <div class="flex items-start justify-between gap-4">
+    <h2 id="titulo-instalar" class="text-2xl">Descarga la app de Squishgt</h2>
+    <button type="button" class="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-full hover:bg-lila-100" aria-label="Cerrar" data-cerrar-instalar><Icono nombre="cerrar" /></button>
+  </div>
+  {Object.entries(pasos).map(([caso, lista]) => <ol class="mt-4 space-y-4 text-lg" data-pasos={caso} hidden>
+    {lista.map((t, i) => <li class="flex gap-3"><span class="grid size-9 shrink-0 place-items-center rounded-full bg-lavanda font-titulo font-semibold" aria-hidden="true">{i + 1}</span><span class="pt-1">{t}</span></li>)}
+  </ol>)}
+  <p class="mt-4 text-lg" data-pasos="red" hidden>Desde aquí tu teléfono no permite descargarla. Abre <strong class="copiable">squishgt.com</strong> en Chrome o Safari y toca «Descargar app».</p>
+</dialog>
+<script>import '@/scripts/instalar';</script>

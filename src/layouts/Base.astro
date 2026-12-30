@@ -8,6 +8,7 @@ import BotonWhatsApp from '@/components/BotonWhatsApp.astro';
 import Carrito from '@/components/Carrito.astro';
 import Compartir from '@/components/Compartir.astro';
 import Icono from '@/components/Icono.astro';
+import InstalarApp from '@/components/InstalarApp.astro';
 import Marca from '@/components/Marca.astro';
 import Personaje from '@/components/Personaje.astro';
 import { tienda } from '@/data/tienda';
@@ -112,6 +113,7 @@ const redes = [
             {redes.map((r) => <li><a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.nombre} class="squish grid size-13 place-items-center rounded-full bg-lavanda text-berenjena"><Marca nombre={r.marca} class="size-7" /></a></li>)}
           </ul>
           <button type="button" class="boton boton-claro mt-5 gap-2 border-lavanda! bg-transparent! text-white!" data-abrir-compartir disabled>Compartir la tienda <Icono nombre="compartir" class="size-6" /></button>
+          {llave && <div class="solo-telefono mt-3"><button type="button" class="boton" data-instalar disabled>Descargar app</button></div>}
         </div>
       </div>
       <p class="ancho border-t border-lila-200/25 pt-6 text-center text-lila-200">© 2027 Squishgt. Todos los derechos reservados.</p>
@@ -120,6 +122,7 @@ const redes = [
     <BotonWhatsApp mensaje={mensaje} />
     <Carrito />
     <Compartir />
+    {llave && <InstalarApp />}
   </body>
 </html>
 <script>

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { importPKCS8, SignJWT } from 'jose';
 
 const origen = 'http://localhost:4330';
@@ -250,6 +250,34 @@ test('si el dominio del correo falla, el aviso del pedido llega igual y el panel
   await expect(aviso).toHaveCount(0);
   await cuenta(request, { accion: 'eliminar' });
   await estado(request, referencia, 'cancelado');
+});
+
+test('el botón de descargar la app abre la instalación o los pasos, solo en teléfonos', async ({ page, browser }) => {
+  await page.goto('');
+  const boton = page.locator('main').getByRole('button', { name: 'Descargar app' });
+  await boton.click();
+  const pasos = page.getByRole('dialog', { name: 'Descarga la app de Squishgt' });
+  await expect(pasos).toContainText('Agregar a la pantalla principal');
+  await expect(pasos).not.toContainText('Agregar a inicio', { useInnerText: true });
+  await pasos.getByRole('button', { name: 'Cerrar' }).click();
+
+  await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => { document.title = 'instalando'; } })));
+  await boton.click();
+  await expect(page).toHaveTitle('instalando');
+  await expect(pasos).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(boton).toBeHidden();
+
+  for (const [opciones, texto] of [[devices['iPhone 13'], 'Agregar a inicio'], [{ ...devices['Pixel 7'], userAgent: `${devices['Pixel 7'].userAgent} Instagram 300.0` }, 'Chrome o Safari'], [devices['Desktop Chrome'], null]] as const) {
+    const { defaultBrowserType: _, ...o } = opciones;
+    const otro = await browser.newContext({ ...o, baseURL: 'http://localhost:4330/' });
+    const p = await otro.newPage();
+    await p.goto('');
+    const b = p.getByRole('button', { name: 'Descargar app' });
+    if (texto) { await b.first().click(); await expect(p.locator('[data-instalar-pasos]')).toContainText(texto, { useInnerText: true }); }
+    else await expect(b).toHaveCount(0);
+    await otro.close();
+  }
 });
 
 test('las estadísticas de visitas no se cargan donde hay datos de clientes', async ({ request }) => {

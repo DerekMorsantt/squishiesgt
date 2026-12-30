@@ -230,3 +230,7 @@
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .squish, .boton { transform: none !important; }
 }
+
+/* Botón para descargar la app: solo en teléfonos y si la tienda no está abierta ya como app. */
+.solo-telefono { display: none; }
+@media (pointer: coarse) and (max-width: 40rem) and (display-mode: browser) { .solo-telefono:not([hidden]) { display: block; } }

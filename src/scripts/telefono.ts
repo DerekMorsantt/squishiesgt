@@ -1,15 +1,13 @@
 /** Activa las notificaciones de productos nuevos en este dispositivo. */
 import { enviarCuenta } from './cuenta';
+import { dentroDeApp, iphone } from './dispositivo';
 import { $ } from './dom';
 
 const raiz = document.querySelector<HTMLElement>('[data-telefono]');
 if (raiz) {
   const texto = $('[data-telefono-texto]', raiz);
   const boton = $<HTMLButtonElement>('[data-telefono-boton]', raiz);
-  const agente = navigator.userAgent;
-  const iphone = /iPhone|iPad|iPod/.test(agente) || (agente.includes('Macintosh') && navigator.maxTouchPoints > 1);
   const instalada = window.matchMedia('(display-mode: standalone)').matches;
-  const dentroDeApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|BytedanceWebview/i.test(agente);
   const compatible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   const pintar = (t: string, b: string | null, activo = false) => {
