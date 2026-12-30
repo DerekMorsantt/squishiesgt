@@ -18,6 +18,7 @@ export const tipos = [
   { slug: 'espuma', nombre: 'Espuma' },
   { slug: 'cera', nombre: 'Cera' },
   { slug: 'vaselina', nombre: 'Vaselina' },
+  { slug: 'taba', nombre: 'Taba Squishy' },
   { slug: 'jumbos', nombre: 'Jumbos' },
 ];
 
@@ -269,7 +270,7 @@ export const productos: Producto[] = [
     variantes: [variante('chocolate-oscuro-squishy', '', 25, 12, 'productos/chocolate-oscuro.webp')],
   },
   {
-    slug: 'rebanada-de-sandia', nombre: 'Rebanada de Sandía Squishy', categoria: 'comida', activo: true, tipos: ['needoh'], destacado: false, nuevo: true,
+    slug: 'rebanada-de-sandia', nombre: 'Rebanada de Sandía Squishy', categoria: 'comida', activo: true, tipos: ['taba'], destacado: false, nuevo: true,
     portada: 'productos/sandia.webp', edad: '', aviso: noComestible,
     descripcion: 'Rebanada de sandía brillante con semillas en relieve, para apretar y soltar.',
     variantes: [variante('rebanada-de-sandia', '', 25, 12, 'productos/sandia.webp')],

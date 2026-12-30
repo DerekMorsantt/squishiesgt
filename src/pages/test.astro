@@ -11,7 +11,7 @@ import { resumen } from '@/data/articulos';
 const productos = (await productosActivos()).filter((p) => { const r = resumen(p); return p.slug !== cajaSorpresa && p.categoria !== 'otros' && r.existencias > 0 && r.minimo !== null; });
 /** Cada respuesta: valor, texto y lo que contesta Zoe. */
 type Opcion = readonly [valor: string, texto: string, zoe: string];
-const tacto = ([['needoh', 'Blandito y elástico', '¡Se estira y siempre regresa!'], ['espuma', 'Esponjoso y liviano', '¡Suavecito y sin prisa!'], ['crunch', 'Que suene al apretarlo', '¡Crac, crac, crac!'], ['cera', 'Que se quiebre al apretarlo', '¡Ese primer crujido es único!'], ['vaselina', 'Cremoso', '¡Se desliza entre los dedos!'], ['jumbos', 'Grande', '¡Ese se abraza con las dos manos!']] as Opcion[])
+const tacto = ([['needoh', 'Blandito y elástico', '¡Se estira y siempre regresa!'], ['espuma', 'Esponjoso y liviano', '¡Suavecito y sin prisa!'], ['crunch', 'Que suene al apretarlo', '¡Crac, crac, crac!'], ['cera', 'Que se quiebre al apretarlo', '¡Ese primer crujido es único!'], ['vaselina', 'Cremoso', '¡Se desliza entre los dedos!'], ['taba', 'Un poco pegajoso', '¡Se queda en tus dedos y vuelve!'], ['jumbos', 'Grande', '¡Ese se abraza con las dos manos!']] as Opcion[])
   .filter(([t]) => productos.some((p) => p.tipos.includes(t)));
 const dicho: Record<string, string> = { animales: '¡Quiero abrazarlos a todos!', comida: '¡Se ven ricos, pero no se comen!', objetos: '¡Qué original!' };
 const temas = principales.filter((c) => productos.some((p) => abarca(c.slug).includes(p.categoria))).map((c): Opcion => [c.slug, c.nombre, dicho[c.slug] ?? '¡Me gusta!']);

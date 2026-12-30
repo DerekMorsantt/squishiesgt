@@ -153,11 +153,13 @@ test('filtra por tipo y ordena por precio', async ({ page }) => {
   await page.goto('catalogo/');
   await page.getByLabel('Ordenar por').selectOption('mayor');
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Vaca Pinch Toy');
-  for (const t of ['Crunch', 'NeeDoh', 'Espuma', 'Cera', 'Vaselina', 'Jumbos']) await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible();
+  for (const t of ['Crunch', 'NeeDoh', 'Espuma', 'Cera', 'Vaselina', 'Taba Squishy', 'Jumbos']) await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible();
   await page.getByLabel('Ordenar por').selectOption('menor');
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Oso Gummy Bear');
   await expect(page.locator('[data-producto]:visible').last()).toContainText('Vaca Pinch Toy');
   await page.getByLabel('Ordenar por').selectOption('mayor');
+  await page.getByRole('button', { name: 'Taba Squishy', exact: true }).click();
+  await expect(page.locator('[data-producto]:visible h3')).toHaveText(['Rebanada de Sandía Squishy']);
   await page.getByRole('button', { name: 'NeeDoh', exact: true }).click();
   await expect(page.locator('[data-producto]:visible h3').first()).toHaveText('Oso Gummy Bear');
   await expect(page.locator('[data-producto]:visible h3', { hasText: 'Vaca' })).toHaveCount(0);
@@ -628,7 +630,7 @@ test('el test recomienda según las respuestas y la guía lleva al catálogo', a
   await expect(page.getByText('Pregunta 1 de 3')).toBeVisible();
   await expect(juego).toHaveCount(total);
   await page.goto('guia/');
-  for (const t of ['crunch', 'needoh', 'espuma', 'cera', 'vaselina', 'jumbos']) await expect(page.locator(`#${t} li`)).toHaveCount(3);
+  for (const t of ['crunch', 'needoh', 'espuma', 'cera', 'vaselina', 'taba', 'jumbos']) await expect(page.locator(`#${t} li`)).toHaveCount(3);
   await page.getByRole('link', { name: 'Ver squishies de tipo NeeDoh' }).click();
   await expect(page.locator('[data-tipo="needoh"]')).toHaveAttribute('aria-pressed', 'true');
 });
