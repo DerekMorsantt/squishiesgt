@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import Panel from './Panel.astro';
 import { miniatura } from '@/data/articulos';
 import { club, productosActivos } from '@/servidor/fuente';
+import { ultimaFalla } from '@/servidor/correo';
 import { pendientes, ultimoAviso, type Aviso } from '@/servidor/novedades';
 const { cuentas, llave } = club();
 const [t, c, a] = await env.DB.batch([
@@ -13,6 +14,7 @@ const [t, c, a] = await env.DB.batch([
 const personas = c?.results[0] as { n: number; correo: number };
 const anteriores = (a?.results ?? []) as Aviso[];
 const ultimo = await ultimoAviso();
+const falla = await ultimaFalla();
 const faltan = ultimo && (await pendientes(ultimo.id));
 const nuevos = (await productosActivos()).filter((p) => p.nuevo).slice(0, 24);
 const cifras = [['Notificaciones activas', (t?.results[0] as { n: number }).n], ['Reciben correo', personas.correo], ['Cuentas', personas.n]];
@@ -22,6 +24,7 @@ const fecha = (x: string) => new Date(`${x.replace(' ', 'T')}Z`).toLocaleString(
   <h1 class="text-4xl">Avisos de productos nuevos</h1>
   <p class="mt-2 text-tinta">Suba primero los productos y envíe un solo aviso por todos.</p>
   {!cuentas && <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold">Las cuentas y los correos se encienden cuando su dominio esté verificado en Resend.</p>}
+  {falla && <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold" data-falla-correo>Resend rechazó el último correo, y sus clientes no reciben sus códigos para entrar. Motivo: <span class="copiable">{falla}</span></p>}
   {!llave && <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold">Falta la llave de las notificaciones.</p>}
   <dl class="mt-5 grid grid-cols-3 gap-x-6 border-y-2 border-lila-200 py-5">
     {cifras.map(([k, v]) => <div><dt class="text-tinta">{k}</dt><dd class="font-titulo text-3xl font-semibold">{v}</dd></div>)}

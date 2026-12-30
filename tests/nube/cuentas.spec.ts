@@ -19,11 +19,14 @@ const robot = createServer((q, s) => {
     s.end(JSON.stringify({ success: marca === 'pase', action, hostname: 'localhost' }));
   });
 });
+let sinDominio = false;
 const buzon = createServer((q, s) => {
   let t = '';
   q.on('data', (d) => { t += d; }).on('end', () => {
     if (falla) { s.statusCode = 429; s.end('{}'); return; }
-    correos.push(...([JSON.parse(t)].flat() as Correo[]));
+    const van = [JSON.parse(t)].flat() as Correo[];
+    if (sinDominio && !van[0]!.from.includes('onboarding@resend.dev')) { s.statusCode = 403; s.end(JSON.stringify({ message: 'The example.com domain is not verified.' })); return; }
+    correos.push(...van);
     s.end('{}');
   });
 });
@@ -34,7 +37,7 @@ test.beforeAll(() => Promise.all([abrir(robot, 4332), abrir(buzon, 4331), abrir(
 test.afterAll(() => Promise.all([robot, buzon, empuje].map(cerrar)));
 test.beforeEach(async ({ context }) => {
   correos.length = empujes.length = 0;
-  falla = false;
+  falla = sinDominio = false;
   await context.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.turnstile = { render: (c, o) => { setTimeout(() => o.callback('pase-' + o.action), 50); return 'w'; }, remove() {} };" }));
 });
 
@@ -216,6 +219,25 @@ test('recomendar a un amigo da 100 puntos cuando recibe su primera compra', asyn
   // Sin ventas de más para las otras pruebas.
   for (const ref of entregados.filter((x) => x !== pedido.referencia)) await estado(request, ref, 'devuelto');
   await amigo.dispose();
+});
+
+test('si el dominio del correo falla, el aviso del pedido llega igual y el panel dice el motivo', async ({ page, request }) => {
+  sinDominio = true;
+  expect((await cuenta(request, { accion: 'codigo', correo: 'nadie@example.com', robot: 'pase-cuenta' })).status()).toBe(502);
+  const s = await pedir(request, 'bun-sorpresa', 1, 5500);
+  expect(s.status()).toBe(201);
+  const { referencia } = (await s.json()).pedido;
+  await expect.poll(() => correos.map((c) => c.subject)).toEqual([`Pedido nuevo ${referencia}`]);
+  await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': (await admin())['Cf-Access-Jwt-Assertion'] });
+  const aviso = page.locator('[data-falla-correo]');
+  await expect(async () => { await page.goto('admin/avisos/'); await expect(aviso).toContainText('403 The example.com domain is not verified.', { timeout: 500 }); }).toPass();
+  // Cuando se corrige, el aviso desaparece y no hay que esperar para pedir otro código.
+  sinDominio = false;
+  await entrar(request, 'nadie@example.com');
+  await page.goto('admin/avisos/');
+  await expect(aviso).toHaveCount(0);
+  await cuenta(request, { accion: 'eliminar' });
+  await estado(request, referencia, 'cancelado');
 });
 
 test('avisa de productos nuevos por notificación y por correo, una sola vez', async ({ page, request }) => {

@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { precio } from '@/shared/dinero';
 import { nombreEntrega, nombrePago } from '@/shared/reglas';
 import type { Pedido } from '@/shared/tipos';
-import { enviarCorreo } from './correo';
+import { enviarAlDueno } from './correo';
 import { productosActivos } from './fuente';
 
 /** Con estas unidades o menos, el correo avisa que conviene reponer. */
@@ -29,7 +29,7 @@ export async function avisarPedido(p: Pedido, origen: string): Promise<void> {
     `Ver el pedido: ${origen}/admin/pedidos/${p.referencia}/`,
   ].join('\n');
   try {
-    await enviarCorreo({ to: [env.AVISO_CORREO], subject: `Pedido nuevo ${p.referencia}`, text }, `pedido/${p.referencia}`);
+    await enviarAlDueno({ to: [env.AVISO_CORREO], subject: `Pedido nuevo ${p.referencia}`, text }, `pedido/${p.referencia}`);
   } catch (e) {
     console.error('No se envió el aviso del pedido', p.referencia, e);
   }
