@@ -1,8 +1,8 @@
 /** Fotos de perfil: Zoe con accesorios y poses. Los archivos están en public/zoe. */
 export const fotos = {
   mono: 'con moño', guino: 'guiñando un ojo', abrazo: 'con su squishy', musica: 'con audífonos', reina: 'con corona',
-  timida: 'tímida', ranita: 'ranita', unicornio: 'unicornio', reno: 'reno', brujita: 'brujita',
-  gorra: 'con gorra', bigote: 'con bigote', vikingo: 'vikingo', mago: 'mago', elegante: 'con sombrero de copa',
+  timida: 'tímida', ranita: 'ranita', unicornio: 'unicornio', brujita: 'brujita',
+  vikingo: 'vikingo', mago: 'mago', elegante: 'con sombrero de copa',
 } as const;
 export type Foto = keyof typeof fotos;
 /** La de quien no ha elegido, o eligió una que ya no está. */
@@ -14,9 +14,12 @@ export interface DatosCuenta {
   foto: Foto;
   puntos: number;
   avisos: boolean;
+  /** Código de su enlace para recomendar la tienda. */
+  invitacion: string;
   /** Referencia y clave de sus pedidos, para verlos desde cualquier dispositivo. */
   pedidos: { ref: string; clave: string }[];
-  movimientos: { referencia: string; motivo: 'compra' | 'canje' | 'devolucion'; cantidad: number; creado: string }[];
+  /** En las recomendaciones la referencia va vacía: el pedido es de otra persona. */
+  movimientos: { referencia: string; motivo: 'compra' | 'canje' | 'devolucion' | 'recomendacion' | 'recomendacion-devuelta'; cantidad: number; creado: string }[];
 }
 
 export function correoValido(valor: unknown): string | null {

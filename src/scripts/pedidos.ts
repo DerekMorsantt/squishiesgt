@@ -8,6 +8,7 @@ import { nuevaReferencia } from '@/shared/referencia';
 import { ruta } from '@/shared/ruta';
 import { catalogo } from './carrito';
 import { miCuenta } from './cuenta';
+import { olvidarRecomendacion, recomendacion } from './recomendado';
 
 const CLAVE = 'squishiesgt:pedidos-prueba';
 
@@ -63,10 +64,11 @@ export async function crear(s: Solicitud, caja: HTMLElement): Promise<Resultado>
     const { pase, sinPase } = await import('./robot');
     const robot = await pase('pedido', caja);
     if (!robot) return { ok: false, mensaje: sinPase };
-    const r = await fetch(ruta('/api/pedidos/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...s, robot }) });
+    const r = await fetch(ruta('/api/pedidos/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...s, robot, recomendado: recomendacion() }) });
     if (!r.ok) return { ok: false, mensaje: await mensajeDe(r) };
     const { pedido } = (await r.json()) as { pedido: Pedido };
     recordar(pedido);
+    olvidarRecomendacion();
     return { ok: true, pedido };
   }
   const previo = todos().find((p) => p.claveUnica === s.claveUnica);

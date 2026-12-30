@@ -3,14 +3,14 @@ import { aArticulos } from '@/data/articulos';
 import { cajaSorpresa } from '@/data/catalogo';
 import { cambiosPermitidos } from '@/shared/estados';
 import { aceptaContraEntrega, cotizar, entregaPara, envioAparte, limpiarLineas, nombreEstado, validarDatos } from '@/shared/reglas';
-import { puntosGanados, puntosNecesarios } from '@/shared/puntos';
+import { puntos, puntosGanados, puntosNecesarios } from '@/shared/puntos';
 import { nuevaReferencia } from '@/shared/referencia';
 import type { DatosEntrega, EstadoPedido, Linea, LineaPedido, MetodoPago, Pedido } from '@/shared/tipos';
 import { productosActivos } from './fuente';
 
 interface Fila {
   referencia: string; clave: string; creado: string; estado: EstadoPedido; entrega: Pedido['entrega']; metodo: MetodoPago;
-  datos: string; lineas: string; subtotal: number; descuento: number; recargo: number; canje: number; cuenta: string | null; envio: number | null; guia: string;
+  datos: string; lineas: string; subtotal: number; descuento: number; recargo: number; canje: number; cuenta: string | null; recomienda: string | null; envio: number | null; guia: string;
 }
 
 function aPedido(f: Fila): Pedido {
@@ -37,6 +37,20 @@ export const historialDe = async (ref: string) =>
 
 export type Resultado = { ok: true; pedido: Pedido; nuevo?: boolean } | { ok: false; mensaje: string; estado: number };
 const no = (mensaje: string, estado = 400): Resultado => ({ ok: false, mensaje, estado });
+
+const TELEFONO = "json_extract(datos, '$.telefono')";
+
+/**
+ * Cuenta que recomendó la tienda a quien compra, o null. Solo vale en la primera compra
+ * del amigo y nunca para uno mismo: ni su cuenta, ni su correo, ni un teléfono que ya usó.
+ */
+async function quienRecomienda(codigo: unknown, d: DatosEntrega, cuenta: string | null): Promise<string | null> {
+  if (typeof codigo !== 'string' || !/^[0-9a-f]{10}$/.test(codigo)) return null;
+  return env.DB.prepare(`SELECT id FROM cuentas c WHERE invitacion = ?1 AND id IS NOT ?2 AND correo <> ?4
+    AND NOT EXISTS (SELECT 1 FROM pedidos WHERE estado <> 'cancelado' AND (${TELEFONO} = ?3 OR cuenta = ?2))
+    AND NOT EXISTS (SELECT 1 FROM pedidos WHERE cuenta = c.id AND ${TELEFONO} = ?3)`)
+    .bind(codigo, cuenta, d.telefono, (d.correo ?? '').trim().toLowerCase()).first<string>('id');
+}
 
 /** Registra un pedido. Del navegador solo se toman los productos, cantidades y datos de entrega. */
 export async function crearPedido(cuerpo: Record<string, unknown>, cuenta: string | null = null): Promise<Resultado> {
@@ -66,6 +80,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>, cuenta: strin
 
   if (conPuntos && !c.canje) return no('Este pedido no se puede pagar con puntos.');
 
+  const recomienda = await quienRecomienda(cuerpo.recomendado, datos, cuenta);
   const referencia = nuevaReferencia();
   const estado: EstadoPedido = 'recibido';
   const compartido = new Map(productos.flatMap((p) => (p.existenciasTotales === undefined ? [] : p.variantes.map((v) => [v.id, p.slug] as const))));
@@ -74,14 +89,14 @@ export async function crearPedido(cuerpo: Record<string, unknown>, cuenta: strin
     // Todo o nada: si otro cliente tomó la última unidad, la regla
     // "existencias >= 0" rechaza el conjunto y no se guarda el pedido.
     await db.batch([
-      db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, descuento, recargo, envio, canje, cuenta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.descuento, c.recargo, c.envio, c.canje, cuenta),
+      db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, descuento, recargo, envio, canje, cuenta, recomienda) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.descuento, c.recargo, c.envio, c.canje, cuenta, recomienda),
       // Si no alcanzan, la regla «puntos >= 0» rechaza todo el conjunto.
       ...(c.canje ? [
         db.prepare('UPDATE cuentas SET puntos = puntos - ? WHERE id = ?').bind(puntosNecesarios(c.canje), cuenta),
         db.prepare("INSERT INTO movimientos (cuenta, referencia, motivo, cantidad) VALUES (?, ?, 'canje', ?)").bind(cuenta, referencia, -puntosNecesarios(c.canje)),
       ] : []),
-      db.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(referencia, nombreEstado[estado], 'Cliente'),
+      db.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(referencia, `${nombreEstado[estado]}${recomienda ? ', por recomendación de otro cliente' : ''}`, 'Cliente'),
       ...c.lineas.filter((l) => compartido.get(l.id) !== cajaSorpresa).map((l) => (compartido.has(l.id)
         ? db.prepare('UPDATE productos SET existencias_totales = existencias_totales - ? WHERE slug = ?').bind(l.cantidad, compartido.get(l.id))
         : db.prepare('UPDATE variantes SET existencias = existencias - ? WHERE id = ?').bind(l.cantidad, l.id))),
@@ -121,8 +136,20 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
     db.prepare(`UPDATE variantes SET existencias = existencias + ? WHERE id = ? AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
   ]);
   const mueve = f.cuenta ? moverPuntos(p, destino) : null;
+  // Quien recomendó gana al entregarse la primera compra de su amigo; si se devuelve, se le quitan.
+  const { porRecomendar } = puntos;
+  const primera = `NOT EXISTS (SELECT 1 FROM movimientos m JOIN pedidos p ON p.referencia = m.referencia WHERE m.motivo = 'recomendacion' AND json_extract(p.datos, '$.telefono') = ?)`;
+  const ganada = "EXISTS (SELECT 1 FROM movimientos WHERE referencia = ? AND motivo = 'recomendacion')";
+  const premio = !f.recomienda ? [] : destino === 'entregado' ? [
+    db.prepare(`UPDATE cuentas SET puntos = puntos + ? WHERE id = ? AND ${primera} AND ${vigente}`).bind(porRecomendar, f.recomienda, p.datos.telefono, ref, p.estado),
+    db.prepare(`INSERT INTO movimientos (cuenta, referencia, motivo, cantidad) SELECT id, ?, 'recomendacion', ? FROM cuentas WHERE id = ? AND ${primera} AND ${vigente}`).bind(ref, porRecomendar, f.recomienda, p.datos.telefono, ref, p.estado),
+  ] : destino === 'devuelto' ? [
+    db.prepare(`UPDATE cuentas SET puntos = MAX(0, puntos - ?) WHERE id = ? AND ${ganada} AND ${vigente}`).bind(porRecomendar, f.recomienda, ref, ref, p.estado),
+    db.prepare(`INSERT INTO movimientos (cuenta, referencia, motivo, cantidad) SELECT id, ?, 'recomendacion-devuelta', ? FROM cuentas WHERE id = ? AND ${ganada} AND ${vigente}`).bind(ref, -porRecomendar, f.recomienda, ref, ref, p.estado),
+  ] : [];
   await db.batch([
     ...devolver,
+    ...premio,
     ...(mueve ? [
       db.prepare(`INSERT INTO movimientos (cuenta, referencia, motivo, cantidad) SELECT id, ?, ?, ? FROM cuentas WHERE id = ? AND ${vigente}`).bind(ref, mueve.motivo, mueve.cantidad, f.cuenta, ref, p.estado),
       db.prepare(`UPDATE cuentas SET puntos = MAX(0, puntos + ?) WHERE id = ? AND ${vigente}`).bind(mueve.cantidad, f.cuenta, ref, p.estado),

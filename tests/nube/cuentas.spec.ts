@@ -155,6 +155,69 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   await expect(page.getByText(pedido.referencia).first()).toBeVisible();
 });
 
+test('recomendar a un amigo da 100 puntos cuando recibe su primera compra', async ({ page, request, playwright }) => {
+  await entrar(request, 'recomienda@example.com');
+  const { invitacion } = (await (await request.get('api/cuenta/')).json()).cuenta as { invitacion: string };
+  expect(invitacion).toMatch(/^[0-9a-f]{10}$/);
+  const amigo = await playwright.request.newContext({ baseURL: `${origen}/` });
+  const comprar = async (r: APIRequestContext, telefono: string, extra: Record<string, unknown> = {}, correo = '') => {
+    const s = await enviar(r, 'api/pedidos/', { robot: 'pase-pedido', claveUnica: randomUUID(), metodo: 'contra-entrega', datos: { ...datos, telefono, correo }, lineas: [{ id: 'bun-sorpresa', cantidad: 1 }], totalVisto: 5500, recomendado: invitacion, ...extra });
+    expect(s.status()).toBe(201);
+    return (await s.json()).pedido as Record<string, string>;
+  };
+  const saldo = async () => (await datosDe(request))!.puntos;
+  const entregados: string[] = [];
+  const entregar = async (ref: string) => { await estado(request, ref, 'preparando', 'enviado', 'entregado'); entregados.push(ref); };
+
+  // Para uno mismo no vale: ni con su cuenta, ni con su correo, ni con un código inventado.
+  const propio = await comprar(request, '55550001');
+  await entregar(propio.referencia!);
+  expect(await saldo()).toBe(25);
+  await entregar((await comprar(amigo, '55550002', {}, 'Recomienda@example.com')).referencia!);
+  await entregar((await comprar(amigo, '55550003', { recomendado: '0000000000' })).referencia!);
+  await entregar((await comprar(amigo, '55550001')).referencia!); // teléfono que ya usó quien recomienda
+  expect(await saldo()).toBe(25);
+
+  // El amigo llega por el enlace, que se recuerda y desaparece de la dirección.
+  await page.goto(`catalogo/?de=${invitacion}`);
+  await expect(page).toHaveURL(/\/catalogo\/$/);
+  await page.goto('producto/bun-sorpresa/');
+  await page.getByRole('button', { name: /Agregar/ }).first().click();
+  await page.goto('checkout/');
+  for (const [k, v] of Object.entries({ nombre: datos.nombre, telefono: '55550004', direccion: datos.direccion, referencias: datos.referencias })) await page.locator(`#${k}`).fill(v);
+  await page.locator('#departamento').selectOption('Guatemala');
+  await page.locator('#municipio').selectOption('Guatemala');
+  await page.locator('#zona').selectOption('10');
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page).toHaveURL(/\/pedido\/\?ref=/);
+  const u = new URL(page.url()).searchParams;
+  const { pedido } = await (await amigo.get(`api/pedidos/${u.get('ref')}/`, { headers: { 'X-Clave': u.get('clave')! } })).json();
+  expect(JSON.stringify(pedido)).not.toContain('recomienda');
+  // Otro pedido del mismo amigo antes de recibir el primero no cuenta aparte.
+  const segundo = await comprar(amigo, '55550004');
+  expect(await saldo()).toBe(25); // comprar no basta: debe recibirlo
+  await entregar(pedido.referencia);
+  await entregar(segundo.referencia!);
+  expect(await saldo()).toBe(125);
+  const { movimientos } = (await datosDe(request))! as unknown as { movimientos: { motivo: string; referencia: string; cantidad: number }[] };
+  expect(movimientos[0]).toMatchObject({ motivo: 'recomendacion', referencia: '', cantidad: 100 });
+
+  await page.context().addCookies((await request.storageState()).cookies);
+  await page.goto('cuenta/');
+  await expect(page.getByLabel('Tu enlace')).toHaveValue(`${origen}/?de=${invitacion}`);
+  await expect(page.getByText('Ganados por recomendar a un amigo')).toBeVisible();
+  await sinDesborde(page);
+
+  // Si el amigo devuelve la compra, se descuentan; borrar la cuenta no afecta los pedidos.
+  await estado(request, pedido.referencia, 'devuelto');
+  expect(await saldo()).toBe(25);
+  expect((await cuenta(request, { accion: 'eliminar' })).status()).toBe(200);
+  // Sin ventas de más para las otras pruebas.
+  for (const ref of entregados.filter((x) => x !== pedido.referencia)) await estado(request, ref, 'devuelto');
+  await amigo.dispose();
+});
+
 test('avisa de productos nuevos por notificación y por correo, una sola vez', async ({ page, request }) => {
   for (const mala of ['https://otra.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.otra.example/x', 'https://a@fcm.googleapis.com/x', 5]) expect((await enviar(request, 'api/avisos/', { direccion: mala })).status()).toBe(400);
   for (const d of ['uno', 'dos', 'cerrado', 'quitado']) expect((await enviar(request, 'api/avisos/', { direccion: `http://127.0.0.1:4333/${d}` })).status()).toBe(201);

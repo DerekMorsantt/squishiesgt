@@ -63,8 +63,8 @@ export async function entrar(d: Record<string, unknown>, cookies: AstroCookies):
   if (!(await db.prepare("UPDATE codigos SET huella = '', vence = 0 WHERE correo = ? AND huella = ? RETURNING correo").bind(correo, esperada).first())) return malo;
 
   const id = crypto.randomUUID();
-  await db.prepare('INSERT INTO cuentas (id, correo, avisos, baja, ultimo_aviso) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(id), 0) FROM avisos)) ON CONFLICT (correo) DO UPDATE SET avisos = MAX(avisos, excluded.avisos)')
-    .bind(id, correo, +(d.avisos === true), aleatorio(24)).run();
+  await db.prepare('INSERT INTO cuentas (id, correo, avisos, baja, invitacion, ultimo_aviso) VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(id), 0) FROM avisos)) ON CONFLICT (correo) DO UPDATE SET avisos = MAX(avisos, excluded.avisos), invitacion = COALESCE(invitacion, excluded.invitacion)')
+    .bind(id, correo, +(d.avisos === true), aleatorio(24), aleatorio(5)).run();
   const cuenta = (await db.prepare('SELECT id FROM cuentas WHERE correo = ?').bind(correo).first<string>('id'))!;
   const sesion = aleatorio(32);
   await db.batch([
@@ -89,9 +89,9 @@ export async function cuentaDe(cookies: AstroCookies): Promise<string | null> {
 
 export async function datosCuenta(id: string): Promise<DatosCuenta | null> {
   const [c, p, m] = await env.DB.batch([
-    env.DB.prepare('SELECT correo, nombre, foto, puntos, avisos FROM cuentas WHERE id = ?').bind(id),
+    env.DB.prepare('SELECT correo, nombre, foto, puntos, avisos, invitacion FROM cuentas WHERE id = ?').bind(id),
     env.DB.prepare('SELECT referencia AS ref, clave FROM pedidos WHERE cuenta = ? ORDER BY creado DESC LIMIT 30').bind(id),
-    env.DB.prepare('SELECT referencia, motivo, cantidad, creado FROM movimientos WHERE cuenta = ? ORDER BY id DESC LIMIT 30').bind(id),
+    env.DB.prepare("SELECT CASE WHEN motivo LIKE 'recomendacion%' THEN '' ELSE referencia END AS referencia, motivo, cantidad, creado FROM movimientos WHERE cuenta = ? ORDER BY id DESC LIMIT 30").bind(id),
   ]);
   const fila = c?.results[0] as (Omit<DatosCuenta, 'avisos' | 'pedidos' | 'movimientos'> & { avisos: number }) | undefined;
   return fila ? { ...fila, foto: Object.hasOwn(fotos, fila.foto) ? fila.foto : fotoInicial, avisos: !!fila.avisos, pedidos: (p?.results ?? []) as DatosCuenta['pedidos'], movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
@@ -115,6 +115,7 @@ export async function salir(cookies: AstroCookies): Promise<void> {
 export async function eliminarCuenta(id: string, cookies: AstroCookies): Promise<void> {
   await env.DB.batch([
     env.DB.prepare('UPDATE pedidos SET cuenta = NULL WHERE cuenta = ?').bind(id),
+    env.DB.prepare('UPDATE pedidos SET recomienda = NULL WHERE recomienda = ?').bind(id),
     env.DB.prepare('DELETE FROM codigos WHERE correo = (SELECT correo FROM cuentas WHERE id = ?)').bind(id),
     env.DB.prepare('DELETE FROM cuentas WHERE id = ?').bind(id),
   ]);

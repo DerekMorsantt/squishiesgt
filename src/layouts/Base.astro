@@ -121,6 +121,8 @@ const redes = [
   </body>
 </html>
 <script>
+  import { guardarRecomendacion } from '@/scripts/recomendado';
+  guardarRecomendacion();
   // Vuelve a la página anterior de la tienda, con sus filtros. Si se llegó desde fuera, sigue el enlace.
   document.querySelector<HTMLAnchorElement>('a[data-regresar]')?.addEventListener('click', (e) => {
     const previa = document.referrer && new URL(document.referrer);

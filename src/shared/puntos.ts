@@ -4,6 +4,8 @@ export const puntos = {
   porQuetzal: 1,
   /** Puntos que cuesta cada quetzal al canjear. */
   canjePorQuetzal: 20,
+  /** Los que gana quien recomienda, cuando su amigo recibe la primera compra. */
+  porRecomendar: 100,
 } as const;
 
 /** Los que se ganan al recibir un pedido, sin contar el envío. */
