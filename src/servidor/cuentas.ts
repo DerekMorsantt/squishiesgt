@@ -22,7 +22,7 @@ export type Paso = { ok: true } | { ok: false; mensaje: string; estado: number }
 const no = (mensaje: string, estado = 400) => ({ ok: false as const, mensaje, estado });
 
 /** Una misma conexión no puede gastar los correos de todos. El margen es amplio: muchos celulares comparten una. */
-const maximoPorVisita = import.meta.env.MODE === 'pruebas' ? 3 : 20;
+const maximoPorVisita = import.meta.env.MODE === 'pruebas' ? 3 : 10;
 async function excedeVisita(visita: string): Promise<boolean> {
   if (!visita) return false;
   const dia = new Date().toISOString().slice(0, 10);
@@ -34,7 +34,7 @@ async function excedeVisita(visita: string): Promise<boolean> {
   return !r?.results.length;
 }
 
-/** Envía el código para entrar. Uno por minuto y cinco por hora para cada correo. */
+/** Envía el código para entrar. Uno por minuto y cinco al día para cada correo. */
 export async function enviarCodigo(valor: unknown, visita: string): Promise<Paso> {
   const correo = correoValido(valor);
   if (!correo) return no('Revisa el correo; parece incompleto.');
@@ -43,9 +43,10 @@ export async function enviarCodigo(valor: unknown, visita: string): Promise<Paso
   const codigo = codigoNuevo();
   const guardado = await env.DB.prepare(`INSERT INTO codigos (correo, huella, vence, enviado, desde) VALUES (?1, ?2, ?3, ?4, ?4)
     ON CONFLICT (correo) DO UPDATE SET huella = ?2, vence = ?3, intentos = 0, enviado = ?4,
-      envios = CASE WHEN desde <= ?4 - 3600000 THEN 1 ELSE envios + 1 END, desde = CASE WHEN desde <= ?4 - 3600000 THEN ?4 ELSE desde END
-    WHERE enviado <= ?4 - 60000 AND (envios < 5 OR desde <= ?4 - 3600000) RETURNING correo`)
+      envios = CASE WHEN desde <= ?4 - 86400000 THEN 1 ELSE envios + 1 END, desde = CASE WHEN desde <= ?4 - 86400000 THEN ?4 ELSE desde END
+    WHERE enviado <= ?4 - 60000 AND (envios < 5 OR desde <= ?4 - 86400000) RETURNING correo`)
     .bind(correo, await huella(`${correo}:${codigo}`), ahora + 10 * MINUTO, ahora).first();
+  if (!guardado && await env.DB.prepare('SELECT 1 FROM codigos WHERE correo = ? AND envios >= 5 AND enviado <= ?').bind(correo, ahora - MINUTO).first()) return no('Ya pediste los 5 códigos de hoy. Intenta de nuevo mañana.', 429);
   if (!guardado) return no('Ya te enviamos un código. Revisa tu correo o espera unos minutos para pedir otro.', 429);
   if (!(await apartarCorreos(1))) return no('Por hoy no podemos enviar más códigos. Intenta de nuevo mañana.', 503);
   try {

@@ -43,7 +43,8 @@ const redes = [
     <title>{completo}</title>
     <meta name="description" content={descripcion} />
     {(tienda.vistaPrevia || privada) && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    {/* La dirección de un pedido lleva su clave: no se comparte con la página siguiente. */}
+    <meta name="referrer" content={privada ? 'strict-origin' : 'strict-origin-when-cross-origin'} />
     <meta name="theme-color" content="#6f5a82" />
     {[letraTexto, letraTitulo].map((l) => <link rel="preload" href={l} as="font" type="font/woff2" crossorigin />)}
     <link rel="canonical" href={canonica} />

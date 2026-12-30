@@ -9,6 +9,10 @@ const negar = (texto: string) => new Response(texto, { status: 403, headers: { '
 // La llave de prueba solo cuenta al compilar para pruebas; en producción se ignora.
 const ajustes = { ...env, CERTIFICADOS_PRUEBA: import.meta.env.MODE === 'pruebas' ? env.CERTIFICADOS_PRUEBA : undefined };
 
+/** Estadísticas de visitas de Cloudflare. No se cargan donde hay datos de clientes. */
+const estadisticas = 'https://static.cloudflareinsights.com';
+const sinEstadisticas = /^\/(admin|api|cuenta|baja|pedido|mis-pedidos|checkout)(\/|$)/i;
+
 export const onRequest = defineMiddleware(async (contexto, seguir) => {
   const { request, url, routePattern, locals } = contexto;
   const otra = direccionPrincipal(url);
@@ -33,6 +37,8 @@ export const onRequest = defineMiddleware(async (contexto, seguir) => {
       : new Response('Tuvimos un problema. Intenta de nuevo en un momento.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   const r = new Response(original.body, original);
+  const csp = r.headers.get('Content-Security-Policy');
+  if (csp && !sinEstadisticas.test(url.pathname)) r.headers.set('Content-Security-Policy', csp.replace("script-src 'self'", `script-src 'self' ${estadisticas}`));
   r.headers.set('X-Content-Type-Options', 'nosniff');
   r.headers.set('X-Frame-Options', 'DENY');
   r.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

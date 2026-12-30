@@ -252,6 +252,13 @@ test('si el dominio del correo falla, el aviso del pedido llega igual y el panel
   await estado(request, referencia, 'cancelado');
 });
 
+test('las estadísticas de visitas no se cargan donde hay datos de clientes', async ({ request }) => {
+  const permite = async (ruta: string) => ((await request.get(ruta)).headers()['content-security-policy'] ?? '').includes('static.cloudflareinsights.com');
+  for (const ruta of ['', 'catalogo/', 'producto/bun-sorpresa/']) expect(await permite(ruta), ruta).toBe(true);
+  for (const ruta of ['cuenta/', 'baja/', 'pedido/?ref=SQ-AAAAAA&clave=x', 'mis-pedidos/', 'checkout/']) expect(await permite(ruta), ruta).toBe(false);
+  expect(await (await request.get('pedido/')).text()).toContain('name="referrer" content="strict-origin"');
+});
+
 test('una misma conexión no puede agotar los códigos de todos', async ({ request }) => {
   const pide = async (ip: string, n: number) => (await request.post('api/cuenta/', { headers: { Origin: origen, 'CF-Connecting-IP': ip }, data: { accion: 'codigo', correo: `tope${n}@example.com`, robot: 'pase-cuenta' } })).status();
   for (const n of [1, 2, 3]) expect(await pide('198.18.9.9', n)).toBe(200);
