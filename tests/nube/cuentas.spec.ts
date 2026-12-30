@@ -67,6 +67,9 @@ test('entra desde el inicio con su correo, elige su Zoe y cierra sesión', async
   await page.getByLabel('Código de 6 números').fill(codigoDe('ana@example.com'));
   await expect(page).toHaveURL(/\/cuenta\/$/);
   await expect(page.locator('[data-cuenta]')).toContainText('0 puntos');
+  // La base guarda «saluda», una foto que ya no existe: se muestra la inicial.
+  await expect(page.locator('[data-cuenta] [data-mi-foto]')).toHaveAttribute('src', '/zoe/mono.webp');
+  await expect(page.getByRole('radio', { name: 'Zoe con moño', exact: true })).toBeChecked();
   await sinDesborde(page);
   await page.getByLabel('Nombre').fill('Ana');
   await page.getByRole('radio', { name: 'Zoe con lentes', exact: true }).check({ force: true });

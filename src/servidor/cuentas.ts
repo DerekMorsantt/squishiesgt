@@ -1,6 +1,6 @@
 import type { AstroCookies } from 'astro';
 import { env } from 'cloudflare:workers';
-import { correoValido, fotos, type DatosCuenta, type Foto } from '@/shared/cuenta';
+import { correoValido, fotoInicial, fotos, type DatosCuenta, type Foto } from '@/shared/cuenta';
 import { apartarCorreos, enviarCorreo } from './correo';
 
 const GALLETA = '__Host-squishgt';
@@ -94,7 +94,7 @@ export async function datosCuenta(id: string): Promise<DatosCuenta | null> {
     env.DB.prepare('SELECT referencia, motivo, cantidad, creado FROM movimientos WHERE cuenta = ? ORDER BY id DESC LIMIT 30').bind(id),
   ]);
   const fila = c?.results[0] as (Omit<DatosCuenta, 'avisos' | 'pedidos' | 'movimientos'> & { avisos: number }) | undefined;
-  return fila ? { ...fila, avisos: !!fila.avisos, pedidos: (p?.results ?? []) as DatosCuenta['pedidos'], movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
+  return fila ? { ...fila, foto: Object.hasOwn(fotos, fila.foto) ? fila.foto : fotoInicial, avisos: !!fila.avisos, pedidos: (p?.results ?? []) as DatosCuenta['pedidos'], movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
 }
 
 export async function guardarCuenta(id: string, d: Record<string, unknown>): Promise<Paso> {

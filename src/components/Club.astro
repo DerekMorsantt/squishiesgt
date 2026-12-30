@@ -3,7 +3,7 @@
 import AvisosTelefono from './AvisosTelefono.astro';
 import Entrar from './Entrar.astro';
 import { club } from '@fuente';
-import { fotos } from '@/shared/cuenta';
+import { fotoInicial, fotos } from '@/shared/cuenta';
 const { cuentas, llave } = club();
 ---
 {(cuentas || llave) && <section class="ancho pt-14" data-club>
@@ -16,7 +16,7 @@ const { cuentas, llave } = club();
       </> : <p class="mt-3 max-w-lg text-lg">Recibe un aviso cuando lleguen nuevos squishies.</p>}
     </div>
     {cuentas && <div class="flex min-w-0 items-center gap-5" data-conectado hidden>
-      <img src="/zoe/saluda.webp" alt="" width="256" height="256" class="size-24 rounded-full sm:size-28" data-mi-foto />
+      <img src={`/zoe/${fotoInicial}.webp`} alt="" width="256" height="256" class="size-24 rounded-full sm:size-28" data-mi-foto />
       <div class="min-w-0">
         <h2 class="break-words text-3xl leading-tight sm:text-4xl">Hola<span data-mi-nombre></span></h2>
         <p class="mt-1 text-lg">Tienes <strong data-mis-puntos></strong>.</p>
@@ -24,7 +24,7 @@ const { cuentas, llave } = club();
       </div>
     </div>}
     <div class="flex min-w-0 flex-col justify-between gap-6">
-      {cuentas && <div class="flex -space-x-4" aria-hidden="true">{(['lentes', 'abrazo', 'reina', 'musica', 'guino'] as const satisfies readonly (keyof typeof fotos)[]).map((f) => <img src={`/zoe/${f}.webp`} alt="" width="256" height="256" loading="lazy" class="w-1/5 max-w-24 rounded-full border-4 border-lavanda" />)}</div>}
+      {cuentas && <div class="flex -space-x-4" aria-hidden="true">{(['conejita', 'abrazo', 'reina', 'gatita', 'ranita'] as const satisfies readonly (keyof typeof fotos)[]).map((f) => <img src={`/zoe/${f}.webp`} alt="" width="256" height="256" loading="lazy" class="w-1/5 max-w-24 rounded-full border-4 border-lavanda" />)}</div>}
       {llave && <AvisosTelefono llave={llave} />}
     </div>
   </div>
