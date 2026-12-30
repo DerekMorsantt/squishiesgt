@@ -193,6 +193,22 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'cocodrilo-squishy', nombre: 'Cocodrilo Squishy', categoria: 'animales', activo: true, tipos: ['crunch'], destacado: false, nuevo: true, tamano: 80,
+    portada: 'productos/cocodrilo.webp', edad: '', aviso: '',
+    descripcion: 'Cocodrilo verde con pancita amarilla y escamas en relieve, que cruje al apretarlo.',
+    variantes: [variante('cocodrilo-squishy', '', 25, 12, 'productos/cocodrilo.webp', 'productos/cocodrilo-lado.webp')],
+  },
+  {
+    slug: 'dinosaurio-squishy', nombre: 'Dinosaurio Squishy', categoria: 'animales', activo: true, tipos: ['crunch'], destacado: false, nuevo: true, tamano: 80,
+    portada: 'productos/dinosaurio.webp', edad: '', aviso: '',
+    descripcion: 'Dinosaurio sonriente con mejillas sonrojadas y picos rosados, que cruje al apretarlo.',
+    variantes: [
+      variante('dinosaurio-squishy-turquesa', 'Turquesa', 25, 4, 'productos/dinosaurio-turquesa.webp', 'productos/dinosaurio-turquesa-lado.webp', 'productos/dinosaurio.webp'),
+      variante('dinosaurio-squishy-rosado', 'Rosado', 25, 4, 'productos/dinosaurio-rosado.webp', 'productos/dinosaurio.webp'),
+      variante('dinosaurio-squishy-amarillo', 'Amarillo', 25, 4, 'productos/dinosaurio-amarillo.webp', 'productos/dinosaurio.webp'),
+    ],
+  },
+  {
     slug: 'queso-vaselina', nombre: 'Queso de Vaselina Squishy', categoria: 'comida', activo: true, tipos: ['vaselina'], destacado: false, nuevo: true,
     portada: 'productos/queso-vaselina.webp', edad: '', aviso: noComestible,
     descripcion: 'Cubo de queso con agujeros, tipo vaselina, para apretar y soltar.',
