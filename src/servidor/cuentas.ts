@@ -102,13 +102,21 @@ export async function cuentaDe(cookies: AstroCookies): Promise<string | null> {
   return s ? env.DB.prepare('SELECT cuenta FROM sesiones WHERE huella = ? AND vence > ?').bind(s, Date.now()).first<string>('cuenta') : null;
 }
 
+const fotoValida = (foto: string): Foto => (Object.hasOwn(fotos, foto) ? foto as Foto : fotoInicial);
+
+export async function fotoCuenta(cookies: AstroCookies): Promise<Foto | null> {
+  const s = await sesionDe(cookies);
+  const foto = s && await env.DB.prepare('SELECT c.foto FROM sesiones s JOIN cuentas c ON c.id = s.cuenta WHERE s.huella = ? AND s.vence > ?').bind(s, Date.now()).first<string>('foto');
+  return foto ? fotoValida(foto) : null;
+}
+
 export async function datosCuenta(id: string): Promise<DatosCuenta | null> {
   const [c, m] = await env.DB.batch([
     env.DB.prepare('SELECT correo, nombre, foto, puntos, avisos, invitacion FROM cuentas WHERE id = ?').bind(id),
     env.DB.prepare("SELECT CASE WHEN motivo LIKE 'recomendacion%' THEN '' ELSE referencia END AS referencia, motivo, cantidad, creado FROM movimientos WHERE cuenta = ? ORDER BY id DESC LIMIT 30").bind(id),
   ]);
   const fila = c?.results[0] as (Omit<DatosCuenta, 'avisos' | 'movimientos'> & { avisos: number }) | undefined;
-  return fila ? { ...fila, foto: Object.hasOwn(fotos, fila.foto) ? fila.foto : fotoInicial, avisos: !!fila.avisos, movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
+  return fila ? { ...fila, foto: fotoValida(fila.foto), avisos: !!fila.avisos, movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
 }
 
 export async function guardarCuenta(id: string, d: Record<string, unknown>): Promise<Paso> {

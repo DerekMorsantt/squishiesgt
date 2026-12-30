@@ -1,11 +1,16 @@
+import type { AstroCookies } from 'astro';
 import { env } from 'cloudflare:workers';
 import type { Opinion, Producto, Variante } from '@/shared/tipos';
 import { ordenarVendidos } from '@/shared/vendidos';
 import { correoActivo } from './correo';
+import { fotoCuenta } from './cuentas';
 import { llavePublica } from './novedades';
 
 /** Qué puede ofrecer la tienda: cuentas por correo y notificaciones del navegador. */
 export const club = () => ({ cuentas: correoActivo(), llave: llavePublica() });
+
+/** Foto de perfil de quien visita, si inició sesión. Si falla, la página se muestra igual. */
+export const fotoDe = (cookies: AstroCookies) => fotoCuenta(cookies).catch((e) => { console.error('No se pudo leer la foto de perfil', e); return null; });
 
 interface FilaProducto {
   slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;

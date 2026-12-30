@@ -82,15 +82,28 @@ test('entra desde el inicio con su correo, elige su Zoe y cierra sesión', async
   await page.getByRole('radio', { name: 'Zoe con corona', exact: true }).check({ force: true });
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Perfil guardado.')).toBeVisible();
+  const foto = page.locator('header').getByRole('link', { name: 'Mi cuenta' });
+  await expect(foto.locator('img')).toHaveAttribute('src', '/zoe/reina.webp');
   await page.goto('');
   await expect(page.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
   await expect(page.locator('[data-club] [data-mi-foto]')).toHaveAttribute('src', '/zoe/reina.webp');
+  // Su foto reemplaza a «Mi cuenta» y queda hasta la derecha, también en pantallas angostas.
+  await expect(foto).toHaveCount(1);
+  await expect(foto.locator('img')).toHaveAttribute('src', '/zoe/reina.webp');
+  for (const ancho of [320, 360, 390, 768, 1280]) {
+    await page.setViewportSize({ width: ancho, height: 844 });
+    await sinDesborde(page);
+    const [f, c] = [await foto.boundingBox(), await page.getByRole('button', { name: 'Abrir carrito' }).boundingBox()];
+    expect(f!.x, String(ancho)).toBeGreaterThanOrEqual(c!.x + c!.width);
+    expect(f!.x + f!.width, String(ancho)).toBeLessThanOrEqual(ancho);
+  }
   const [galleta] = await page.context().cookies();
   expect(galleta).toMatchObject({ name: '__Host-squishgt', httpOnly: true, secure: true, sameSite: 'Lax' });
   await page.goto('cuenta/');
   await page.getByRole('button', { name: 'Editar perfil' }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page.getByLabel('Tu correo')).toBeVisible();
+  await expect(foto.locator('img')).toHaveCount(0);
   expect(await datosDe(page.request)).toBeNull();
   expect(errores).toEqual([]);
 });

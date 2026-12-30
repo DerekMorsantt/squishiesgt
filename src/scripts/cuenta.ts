@@ -30,7 +30,7 @@ export function pintarCuenta(raiz: HTMLElement, c: DatosCuenta | null): void {
   $('[data-visitante]', raiz).hidden = !!c;
   $('[data-conectado]', raiz).hidden = !c;
   if (!c) return;
-  $<HTMLImageElement>('[data-mi-foto]', raiz).src = `/zoe/${c.foto}.webp`;
+  for (const img of [$<HTMLImageElement>('[data-mi-foto]', raiz), ...document.querySelectorAll<HTMLImageElement>('[data-foto-menu]')]) img.src = `/zoe/${c.foto}.webp`;
   $('[data-mi-nombre]', raiz).textContent = c.nombre ? `, ${c.nombre}` : '';
   $('[data-mis-puntos]', raiz).textContent = cantidadPuntos(c.puntos);
 }

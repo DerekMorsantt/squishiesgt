@@ -1,10 +1,14 @@
 /** Productos del sitio fijo. Con servidor, esto lo reemplaza src/servidor/fuente.ts. */
+import type { Foto } from '@/shared/cuenta';
 import type { Opinion, Producto } from '@/shared/tipos';
 import { ordenarVendidos } from '@/shared/vendidos';
 import { activos } from './catalogo';
 
 /** Las cuentas y las notificaciones necesitan servidor. */
 export const club = (): { cuentas: boolean; llave: string | null } => ({ cuentas: false, llave: null });
+
+/** Foto de perfil de quien visita, si inició sesión. */
+export const fotoDe = async (_cookies: unknown): Promise<Foto | null> => null;
 
 export const productosActivos = async (): Promise<Producto[]> => activos;
 

@@ -12,7 +12,7 @@ import InstalarApp from '@/components/InstalarApp.astro';
 import Marca from '@/components/Marca.astro';
 import Personaje from '@/components/Personaje.astro';
 import { tienda } from '@/data/tienda';
-import { club } from '@fuente';
+import { club, fotoDe } from '@fuente';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
@@ -22,6 +22,8 @@ const completo = titulo ? `${titulo} | ${tienda.nombre}` : `${tienda.nombre}: sq
 const canonica = new URL(Astro.url.pathname, Astro.site);
 const inicio = ruta('/');
 const { cuentas, llave } = club();
+/** Con la sesión abierta, su foto reemplaza a «Mi cuenta» en el encabezado. */
+const foto = cuentas ? await fotoDe(Astro.cookies) : null;
 const enInicio = Astro.url.pathname === inicio;
 const menu = [
   { texto: 'Inicio', href: inicio },
@@ -30,6 +32,7 @@ const menu = [
   { texto: 'Mis pedidos', href: ruta('/mis-pedidos/') },
   ...(cuentas ? [{ texto: 'Mi cuenta', href: '/cuenta/' }] : []),
 ];
+const menuArriba = foto ? menu.filter((m) => m.href !== '/cuenta/') : menu;
 const redes = [
   { nombre: 'Instagram', marca: 'instagram', url: tienda.instagram },
   { nombre: 'Facebook', marca: 'facebook', url: tienda.facebook },
@@ -67,26 +70,27 @@ const redes = [
       <aside aria-label="Aviso" class="bg-uva px-4 py-2 text-center text-sm font-medium text-white">Vista previa: la tienda está en preparación.</aside>
     )}
     <header class="sticky top-0 z-30 border-b border-lila-200 bg-lila-50">
-      <div class="ancho flex items-center gap-3 py-2">
+      <div class:list={['ancho flex items-center py-2', foto ? 'gap-1 min-[24rem]:gap-3' : 'gap-3']}>
         <a href={ruta('/')} class="flex items-center gap-2.5" aria-label="Squishgt, inicio">
           <img src={ruta('/brand/logo-160.webp')} alt="" width="160" height="160" class="squish size-11 min-[24rem]:size-13" />
           <span class="font-titulo text-2xl font-semibold">Squishgt</span>
         </a>
         <nav class="ml-auto hidden gap-1 lg:flex" aria-label="Principal">
-          {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
+          {menuArriba.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="rounded-full px-3 py-2 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
         </nav>
         <div class="ml-auto flex items-center sm:gap-1 lg:ml-2">
-          <a href={ruta('/catalogo/?buscar')} class="grid size-10 place-items-center rounded-full hover:bg-lila-100 sm:size-11" aria-label="Buscar productos"><Icono nombre="buscar" /></a>
-          <a href={ruta('/favoritos/')} class="hidden size-10 place-items-center rounded-full hover:bg-lila-100 min-[22rem]:grid sm:size-11" aria-label="Favoritos"><Icono nombre="corazon" /></a>
-          <button type="button" class="grid size-10 place-items-center rounded-full hover:bg-lila-100 sm:size-11" aria-label="Compartir la tienda" data-abrir-compartir disabled><Icono nombre="compartir" /></button>
+          <a href={ruta('/catalogo/?buscar')} class:list={['grid size-10 place-items-center rounded-full hover:bg-lila-100 sm:size-11', foto && 'max-[24rem]:size-9']} aria-label="Buscar productos"><Icono nombre="buscar" /></a>
+          <a href={ruta('/favoritos/')} class:list={['hidden size-10 place-items-center rounded-full hover:bg-lila-100 min-[22rem]:grid sm:size-11', foto && 'max-[24rem]:size-9']} aria-label="Favoritos"><Icono nombre="corazon" /></a>
+          <button type="button" class:list={['grid size-10 place-items-center rounded-full hover:bg-lila-100 sm:size-11', foto && 'max-sm:hidden']} aria-label="Compartir la tienda" data-abrir-compartir disabled><Icono nombre="compartir" /></button>
           <button type="button" class="relative ml-1 flex h-11 items-center gap-2 rounded-full bg-morado px-3 font-titulo text-lg font-medium text-white hover:bg-uva sm:ml-0 sm:px-4" data-abrir-carrito data-espera disabled aria-label="Abrir carrito">
             <Icono nombre="carrito" /><span class="hidden sm:inline">Carrito</span>
             <span class="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-sol px-1 font-sans text-xs font-bold text-noche" data-unidades hidden></span>
           </button>
+          {foto && <a href="/cuenta/" class="squish ml-1.5 shrink-0 rounded-full border-2 border-transparent aria-[current=page]:border-morado sm:ml-1" aria-label="Mi cuenta" aria-current={Astro.url.pathname === '/cuenta/' ? 'page' : undefined}><img src={`/zoe/${foto}.webp`} alt="" width="256" height="256" class="size-10 rounded-full min-[24rem]:size-11" data-foto-menu /></a>}
         </div>
       </div>
       <nav class="sin-barra flex justify-between overflow-x-auto px-2 pb-2 text-[0.95rem] sm:justify-start sm:gap-1 sm:px-3 sm:text-base lg:hidden" aria-label="Principal">
-        {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{cuentas && m.texto === 'Envíos y pagos' ? <>Envíos<span class="max-sm:sr-only"> y pagos</span></> : m.texto}</a>)}
+        {menuArriba.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{cuentas && m.texto === 'Envíos y pagos' ? <>Envíos<span class="max-sm:sr-only"> y pagos</span></> : m.texto}</a>)}
       </nav>
     </header>
     <main id="contenido" class="grow">
