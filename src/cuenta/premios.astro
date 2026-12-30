@@ -16,7 +16,7 @@ if (!cuenta) return Astro.redirect('/cuenta/');
 const tengo = cuenta.puntos;
 const ganar = [
   ['1 punto', 'por cada quetzal en productos'],
-  [`${puntos.extra} puntos`, `por cada quetzal si compras más de ${quetzales(puntos.extraDesde)} en productos`],
+  ...(puntos.extra > 1 ? [[`${puntos.extra} puntos`, `por cada quetzal si compras más de ${quetzales(puntos.extraDesde)} en productos`]] : []),
   [`${puntos.porRecomendar} puntos`, 'por cada amigo que recomiendes y compre'],
 ];
 ---
@@ -26,7 +26,7 @@ const ganar = [
     <section class="mt-6 rounded-[2rem] bg-ciruela p-6 text-white sm:p-8">
       <p class="text-xl">Tienes <strong class="block font-titulo text-5xl font-semibold text-sol" data-tengo>{cantidadPuntos(tengo)}</strong></p>
       <p class="mt-3 text-lg">Completa los puntos de un squishy y llévatelo gratis. Solo pagas el envío.</p>
-      <ul class="mt-4 grid gap-x-8 gap-y-3 border-t border-white/25 pt-4 sm:grid-cols-3">
+      <ul class="mt-4 grid gap-x-8 gap-y-3 border-t border-white/25 pt-4 sm:grid-flow-col">
         {ganar.map(([cuanto, como]) => <li><strong class="block font-titulo text-xl font-medium text-sol">{cuanto}</strong>{como}</li>)}
       </ul>
     </section>
