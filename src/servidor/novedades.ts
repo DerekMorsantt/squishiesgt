@@ -36,6 +36,11 @@ export async function agregarDispositivo(direccion: string): Promise<boolean> {
 }
 export const quitarDispositivo = (direccion: string) => env.DB.prepare('DELETE FROM dispositivos WHERE direccion = ?').bind(direccion).run();
 
+/** Deja de enviar correos a la cuenta dueña de esa clave. */
+export async function darDeBaja(clave: string): Promise<void> {
+  if (/^[0-9a-f]{48}$/.test(clave)) await env.DB.prepare('UPDATE cuentas SET avisos = 0 WHERE baja = ?').bind(clave).run();
+}
+
 export interface Aviso { id: number; titulo: string; texto: string; productos: string; creado: string }
 export const ultimoAviso = () => env.DB.prepare('SELECT * FROM avisos ORDER BY id DESC LIMIT 1').first<Aviso>();
 
@@ -60,7 +65,8 @@ function correoDe(a: Aviso, productos: Producto[], correo: string, baja: string,
   // Las fotos sin fondo tienen una copia para correos, hecha al compilar (astro.config.mjs).
   const foto = (p: Producto) => new URL(miniatura(p.portada).replace(/^productos\/(.+)-m\.webp$/, 'correo/$1.jpg'), `${origen}/`).href;
   return {
-    to: [correo], subject: a.titulo, headers: { 'List-Unsubscribe': `<${dejar}>` },
+    to: [correo], subject: a.titulo, // Con estos dos, Gmail muestra su propio botón para cancelar la suscripción.
+    headers: { 'List-Unsubscribe': `<${origen}/api/baja/?clave=${baja}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
     text: [a.texto, '', ...productos.map((p) => `${p.nombre}: ${enlace(p)}`), '', `Ver la tienda: ${origen}/#nuevos`, '', `Si ya no quieres recibir estos avisos: ${dejar}`].join('\n'),
     html: `<!doctype html><html lang="es"><body style="margin:0;background:#efe9f3;font-family:Arial,sans-serif;color:#33294a"><div style="max-width:520px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:24px;padding:28px 24px;text-align:center"><img src="${origen}/zoe/${fotoInicial}.webp" alt="Zoe" width="88" height="88" style="border-radius:50%"><h1 style="font-size:26px;margin:16px 0 8px">${escapar(a.titulo)}</h1><p style="font-size:17px;line-height:1.5;margin:0 0 20px">${escapar(a.texto)}</p>${productos.map((p) => `<a href="${enlace(p)}" style="display:inline-block;width:45%;margin:0 1% 18px;vertical-align:top;color:#33294a;text-decoration:none;font-weight:bold"><img src="${foto(p)}" alt="" width="180" style="width:100%;max-width:180px;height:auto;border-radius:18px;margin-bottom:8px"><br>${escapar(p.nombre)}</a>`).join('')}<p style="margin:8px 0 0"><a href="${origen}/#nuevos" style="display:inline-block;background:#6f5a82;color:#fff;text-decoration:none;border-radius:99px;padding:14px 28px;font-size:17px;font-weight:bold">Ver lo nuevo</a></p></div><p style="font-size:13px;text-align:center;color:#5a5070">Recibes este correo porque lo pediste en Squishgt. <a href="${dejar}" style="color:#5a5070">Dejar de recibirlos</a></p></div></body></html>`,
   };

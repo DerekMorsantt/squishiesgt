@@ -3,7 +3,7 @@ import { env, waitUntil } from 'cloudflare:workers';
 import { verificarAdmin } from './acceso';
 import { direccionPrincipal } from './direccion';
 import { borrarVencidos } from './pedidos';
-import { falla } from './respuestas';
+import { falla, visitante } from './respuestas';
 
 const negar = (texto: string) => new Response(texto, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
@@ -14,6 +14,9 @@ const ajustes = { ...env, CERTIFICADOS_PRUEBA: import.meta.env.MODE === 'pruebas
 const estadisticas = 'https://static.cloudflareinsights.com';
 const sinEstadisticas = /^\/(admin|api|cuenta|premios|baja|pedido|mis-pedidos|checkout)(\/|$)/i;
 
+/** Consultas que leen la base de datos en cada llamada. */
+const esLectura = (metodo: string, ruta: string) => /^\/api\/(mis-pedidos|baja)\/?$/.test(ruta) || (metodo === 'GET' && /^\/api\/(cuenta\/?$|pedidos\/)/.test(ruta));
+
 /** Las visitas hacen de reloj: una vez por hora se borran los pedidos sin atender. */
 let ultimaLimpieza = 0;
 
@@ -23,8 +26,15 @@ export const onRequest = defineMiddleware(async (contexto, seguir) => {
   if (otra && ['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 301, headers: { Location: otra } });
   const privada = /^\/admin(\/|$)/i.test(routePattern) || /^\/admin(\/|$)/i.test(url.pathname);
 
-  // Otra página no puede enviar cambios en nombre de quien visita.
-  if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('Origin') !== url.origin) return negar('Origen no permitido.');
+  // Otra página no puede enviar cambios en nombre de quien visita. La baja la pide el servicio de correo, con la clave de su enlace.
+  if (routePattern !== '/api/baja' && !['GET', 'HEAD'].includes(request.method) && request.headers.get('Origin') !== url.origin) return negar('Origen no permitido.');
+
+  if (esLectura(request.method, url.pathname) && !(await env.LECTURAS.limit({ key: `lectura:${visitante(request)}` })).success) {
+    const r = falla('Hiciste demasiadas consultas. Espera un minuto y prueba de nuevo.', 429);
+    r.headers.set('Cache-Control', 'no-store');
+    r.headers.set('Retry-After', '60');
+    return r;
+  }
 
   if (privada) {
     const correo = await verificarAdmin(request.headers.get('Cf-Access-Jwt-Assertion'), ajustes);

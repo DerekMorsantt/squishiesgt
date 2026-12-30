@@ -425,8 +425,20 @@ test('avisa de productos nuevos por notificación y por correo, una sola vez', a
   for (const [, imagen] of correos[0]!.html!.matchAll(/<img src="([^"]+)"/g)) expect((await request.get(new URL(imagen!).pathname)).status(), imagen).toBe(200);
   expect(await (await request.get('api/avisos/')).json()).toMatchObject({ titulo: 'Llegaron <b>osos</b>' });
 
+  // El botón de Gmail cancela sin abrir la página; con otra clave no pasa nada y abrir el enlace no cancela.
+  const encabezados = correos[1]!.headers!;
+  expect(encabezados['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+  const unToque = encabezados['List-Unsubscribe']!.slice(1, -1);
+  const gmail = (url: string) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'List-Unsubscribe=One-Click' });
+  expect((await gmail(unToque.replace(/clave=.*/, `clave=${'0'.repeat(48)}`))).status).toBe(200);
+  expect((await fetch(unToque)).url).toContain('/baja/?clave=');
+  expect((await datosDe(request))!.avisos).toBe(true);
+  expect((await gmail(unToque)).status).toBe(200);
+  expect((await datosDe(request))!.avisos).toBe(false);
+  conBase((b) => { b.prepare("UPDATE cuentas SET avisos = 1 WHERE correo = 'si@example.com'").run(); });
+
   // Dejar de recibirlos con el enlace del correo.
-  const enlace = correos[1]!.headers!['List-Unsubscribe']!.slice(1, -1);
+  const enlace = correos[1]!.html!.match(/href="([^"]+\/baja\/\?clave=[0-9a-f]{48})"/)![1]!;
   await page.goto(enlace);
   await page.getByRole('button', { name: 'Dejar de recibirlos' }).click();
   await expect(page.getByText('Ya no te enviaremos correos')).toBeVisible();

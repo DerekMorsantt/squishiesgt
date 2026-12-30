@@ -14,6 +14,8 @@ export default defineConfig((ctx) => ({
       DB: bindings.d1({ name: 'squishiesgt', id: ctx.mode === 'pruebas' ? '00000000-0000-4000-8000-000000000001' : '235f8b09-523d-494f-94c0-a45f13047877' }),
       FOTOS: bindings.r2({ name: 'squishiesgt-fotos' }),
       LIMITE: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
+      /** Consultas de pedidos y cuentas. Es amplio porque muchos teléfonos comparten la misma dirección. */
+      LECTURAS: bindings.rateLimit({ namespace: '1002', simple: { limit: 120, period: 60 } }),
       /** Nombre del equipo de Cloudflare Access y etiqueta AUD de la aplicación /admin. */
       ACCESS_EQUIPO: bindings.secret(),
       ACCESS_AUD: bindings.secret(),

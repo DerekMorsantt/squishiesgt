@@ -287,6 +287,16 @@ test.describe('pedidos', () => {
     expect(v6).toContain(429);
   });
 
+  test('limita las consultas de pedidos y cuentas sin afectar a otros visitantes', async ({ request }) => {
+    const consultar = (ip: string, i: number) => i % 3 === 0 ? request.post('api/mis-pedidos/', { headers: { Origin: origen, 'CF-Connecting-IP': ip }, data: { llaves: [] } })
+      : request.get(i % 3 === 1 ? 'api/pedidos/SQ-AAAAAA/' : 'api/cuenta/', { headers: { 'CF-Connecting-IP': ip } });
+    const estados: number[] = [];
+    for (let i = 0; i < 260 && !estados.includes(429); i++) estados.push((await consultar('198.51.100.77', i)).status());
+    expect(estados.length).toBeGreaterThan(100); // el uso normal no se bloquea
+    expect(estados.at(-1)).toBe(429);
+    expect((await consultar('198.51.100.78', 0)).status()).toBe(200);
+  });
+
   test('una falla de conexión no se confunde con un pedido inexistente', async ({ request, page }) => {
     const hechos = [];
     for (const id of ['platano-jumbo', 'platano-jumbo']) hechos.push((await (await pedir(request, { lineas: [{ id, cantidad: 1 }] })).json()).pedido);

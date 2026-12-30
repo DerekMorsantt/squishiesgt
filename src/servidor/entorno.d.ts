@@ -4,6 +4,7 @@ declare module 'cloudflare:workers' {
     DB: D1Database;
     FOTOS: R2Bucket;
     LIMITE: RateLimit;
+    LECTURAS: RateLimit;
     ACCESS_EQUIPO?: string;
     ACCESS_AUD?: string;
     ADMIN_CORREOS?: string;

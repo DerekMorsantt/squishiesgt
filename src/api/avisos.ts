@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { agregarDispositivo, direccionValida, llavePublica, quitarDispositivo, ultimoAviso } from '@/servidor/novedades';
+import { agregarDispositivo, darDeBaja, direccionValida, llavePublica, quitarDispositivo, ultimoAviso } from '@/servidor/novedades';
 import { falla, json, leerJson, visitante } from '@/servidor/respuestas';
 
 /** Lo consulta el teléfono al recibir una notificación, para saber qué mostrar. */
@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request }) => {
   const d = await leerJson(request, 5000);
   if (!d) return falla('Solicitud no válida.');
   if (typeof d.baja === 'string') {
-    if (/^[0-9a-f]{48}$/.test(d.baja)) await env.DB.prepare('UPDATE cuentas SET avisos = 0 WHERE baja = ?').bind(d.baja).run();
+    await darDeBaja(d.baja);
     return json({ listo: true });
   }
   const direccion = direccionValida(d.direccion);

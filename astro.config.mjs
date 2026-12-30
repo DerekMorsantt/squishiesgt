@@ -28,6 +28,7 @@ const servidor = {
         '/api/opiniones': 'api/opiniones.ts',
         '/api/cuenta': 'api/cuenta.ts',
         '/api/avisos': 'api/avisos.ts',
+        '/api/baja': 'api/baja.ts',
         '/sitemap.xml': 'api/mapa.ts',
         '/cuenta': 'cuenta/index.astro',
         '/baja': 'cuenta/baja.astro',
