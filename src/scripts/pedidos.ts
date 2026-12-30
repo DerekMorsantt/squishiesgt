@@ -7,7 +7,6 @@ import { aceptaContraEntrega, cotizar, entregaPara, validarDatos } from '@/share
 import { nuevaReferencia } from '@/shared/referencia';
 import { ruta } from '@/shared/ruta';
 import { catalogo } from './carrito';
-import { miCuenta } from './cuenta';
 import { olvidarRecomendacion, recomendacion } from './recomendado';
 
 const CLAVE = 'squishiesgt:pedidos-prueba';
@@ -44,12 +43,9 @@ function recordar(p: Pedido): void {
 export async function misPedidos(): Promise<Pedido[]> {
   if (!conServidor) return todos();
   // Con la sesión abierta se suman los que hizo desde otros dispositivos.
-  const cuenta = await miCuenta().catch(() => null);
-  const suyos = new Map([...(cuenta?.pedidos ?? []), ...llaves()].map((l) => [l.ref, l]));
-  const r = await Promise.allSettled([...suyos.values()].map((l) => buscar(l.ref, l.clave)));
-  // Si uno falla se muestran los demás; solo es un error cuando fallan todos.
-  if (r.length && r.every((x) => x.status === 'rejected')) throw new Error('pedidos');
-  return r.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value] : [])).sort((a, b) => b.creado.localeCompare(a.creado));
+  const r = await fetch('/api/mis-pedidos/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ llaves: llaves() }) });
+  if (!r.ok) throw new Error('pedidos');
+  return ((await r.json()) as { pedidos: Pedido[] }).pedidos;
 }
 export const muestraEstado = conServidor;
 

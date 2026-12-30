@@ -22,6 +22,7 @@ const servidor = {
       const rutas = {
         '/api/pedidos': 'api/pedidos.ts',
         '/api/pedidos/[ref]': 'api/pedido.ts',
+        '/api/mis-pedidos': 'api/mis-pedidos.ts',
         '/api/opiniones': 'api/opiniones.ts',
         '/api/cuenta': 'api/cuenta.ts',
         '/api/avisos': 'api/avisos.ts',
@@ -62,7 +63,7 @@ export default defineConfig({
   // La versión con servidor suma a Cloudflare Turnstile, que distingue personas de robots.
   security: { csp: { ...(nube ? { scriptDirective: { resources: ["'self'", 'https://challenges.cloudflare.com'] } } : {}), directives: [
     "default-src 'self'", "img-src 'self' data: blob:", "media-src 'self' blob:", "font-src 'self'", "connect-src 'self'",
-    "object-src 'none'", nube ? 'frame-src https://challenges.cloudflare.com' : "frame-src 'none'", "base-uri 'none'", "form-action 'self'",
+    "object-src 'none'", nube ? 'frame-src https://challenges.cloudflare.com' : "frame-src 'none'", "base-uri 'none'", "form-action 'self'", ...(nube ? [/** @type {const} */ ("frame-ancestors 'none'")] : []),
   ] } },
   ...(nube ? { output: 'server', outDir: './dist-nube', session: false, adapter: cloudflare({ imageService: 'passthrough' }), integrations: [servidor] } : {}),
   vite: {

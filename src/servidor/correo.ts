@@ -50,6 +50,8 @@ const anotar = async (falla: string): Promise<void> => {
 };
 export const ultimaFalla = async (): Promise<string> =>
   (await env.DB.prepare('SELECT falla FROM correos_dia ORDER BY dia DESC LIMIT 1').first<string>('falla')) ?? '';
+/** Devuelve el lugar de `n` correos que no salieron. */
+export const devolverCorreos = (n: number) => env.DB.prepare('UPDATE correos_dia SET cantidad = MAX(0, cantidad - ?) WHERE dia = ?').bind(n, dia()).run();
 /** Aparta lugar para enviar `n` correos hoy. */
 export const apartarCorreos = async (n: number): Promise<boolean> =>
   !!(await env.DB.prepare('INSERT INTO correos_dia (dia, cantidad) VALUES (?1, ?2) ON CONFLICT (dia) DO UPDATE SET cantidad = cantidad + ?2 WHERE cantidad + ?2 <= ?3 RETURNING cantidad').bind(dia(), n, topeDelDia).first());

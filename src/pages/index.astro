@@ -13,10 +13,10 @@ import { envios } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
-const vendidos = await masVendidos(4);
-const caja = (await productosActivos()).find((p) => p.slug === cajaSorpresa && p.variantes.some((v) => v.existencias > 0));
-const nuevos = (await productosActivos()).filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
 const activos = await productosActivos();
+const vendidos = await masVendidos(4, activos);
+const caja = activos.find((p) => p.slug === cajaSorpresa && p.variantes.some((v) => v.existencias > 0));
+const nuevos = activos.filter((p) => p.nuevo && !vendidos.some((v) => v.slug === p.slug)).slice(0, 8);
 const elegir = (...slugs: string[]) => slugs.flatMap((s) => activos.find((p) => p.slug === s) ?? []);
 const flotan = elegir('fresa-squishy', 'vaca-pinch-toy', 'cupcake-squishy');
 const sensaciones = [['crunch', 'Crujen al apretarlos'], ['needoh', 'Se estiran y regresan'], ['espuma', 'Vuelven a su forma sin prisa'], ['cera', 'Se quiebran la primera vez'], ['vaselina', 'Se deslizan entre los dedos'], ['jumbos', 'Llenan las dos manos']]

@@ -9,7 +9,7 @@ export const club = (): { cuentas: boolean; llave: string | null } => ({ cuentas
 export const productosActivos = async (): Promise<Producto[]> => activos;
 
 /** El sitio fijo no conoce las ventas: usa los elegidos en el catálogo. */
-export const masVendidos = async (limite: number): Promise<Producto[]> => ordenarVendidos(activos, new Map(), limite);
+export const masVendidos = async (limite: number, productos: Producto[]): Promise<Producto[]> => ordenarVendidos(productos, new Map(), limite);
 
 /** Las opiniones se guardan en el servidor; el sitio fijo las recibe por WhatsApp. */
 export const opinionesDe = async (_slug: string): Promise<Opinion[]> => [];

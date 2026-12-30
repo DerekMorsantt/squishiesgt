@@ -24,7 +24,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       return r.ok ? json({ nueva: r.nueva }) : falla(r.mensaje, r.estado);
     }
     if (!(await esPersona(d.robot, 'cuenta', request))) return falla(mensajeRobot, 403);
-    const r = await enviarCodigo(d.correo);
+    const r = await enviarCodigo(d.correo, visitante(request));
     return r.ok ? json({ enviado: true }) : falla(r.mensaje, r.estado);
   }
 

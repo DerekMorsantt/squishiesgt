@@ -17,7 +17,6 @@ export interface DatosCuenta {
   /** Código de su enlace para recomendar la tienda. */
   invitacion: string;
   /** Referencia y clave de sus pedidos, para verlos desde cualquier dispositivo. */
-  pedidos: { ref: string; clave: string }[];
   /** En las recomendaciones la referencia va vacía: el pedido es de otra persona. */
   movimientos: { referencia: string; motivo: 'compra' | 'canje' | 'devolucion' | 'recomendacion' | 'recomendacion-devuelta'; cantidad: number; creado: string }[];
 }

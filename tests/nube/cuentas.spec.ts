@@ -44,7 +44,7 @@ test.beforeEach(async ({ context }) => {
 let ip = 0;
 const enviar = (r: APIRequestContext, url: string, data: unknown) => r.post(url, { headers: { Origin: origen, 'CF-Connecting-IP': `198.18.0.${++ip}` }, data });
 const cuenta = (r: APIRequestContext, data: Record<string, unknown>) => enviar(r, 'api/cuenta/', data);
-const datosDe = async (r: APIRequestContext) => ((await (await r.get('api/cuenta/')).json()) as { cuenta: { puntos: number; foto: string; nombre: string; avisos: boolean; pedidos: { ref: string }[]; movimientos: unknown[] } | null }).cuenta;
+const datosDe = async (r: APIRequestContext) => ((await (await r.get('api/cuenta/')).json()) as { cuenta: { puntos: number; foto: string; nombre: string; avisos: boolean; movimientos: unknown[] } | null }).cuenta;
 const codigoDe = (correo: string) => correos.findLast((c) => c.to[0] === correo && /código/.test(c.subject))!.subject.slice(0, 6);
 const admin = async () => ({ Origin: origen, 'Cf-Access-Jwt-Assertion': await new SignJWT({ email: 'admin@example.com' }).setProtectedHeader({ alg: 'RS256', kid: 'pruebas' }).setIssuer('https://pruebas.cloudflareaccess.com').setAudience('panel-de-pruebas').setExpirationTime('1h').sign(await importPKCS8(readFileSync('tests/nube/.local/llave.pem', 'utf8'), 'RS256')) });
 async function entrar(r: APIRequestContext, correo: string, avisos = false) {
@@ -72,18 +72,22 @@ test('entra desde el inicio con su correo, elige su Zoe y cierra sesión', async
   await expect(page.locator('[data-cuenta]')).toContainText('0 puntos');
   // La base guarda «saluda», una foto que ya no existe: se muestra la inicial.
   await expect(page.locator('[data-cuenta] [data-mi-foto]')).toHaveAttribute('src', '/zoe/mono.webp');
-  await expect(page.getByRole('radio', { name: 'Zoe con moño', exact: true })).toBeChecked();
+  await expect(page.getByText('Todavía no tienes pedidos.')).toBeVisible();
+  await expect(page.getByLabel('Nombre')).toBeHidden();
   await sinDesborde(page);
+  await page.getByRole('button', { name: 'Editar perfil' }).click();
+  await expect(page.getByRole('radio', { name: 'Zoe con moño', exact: true })).toBeChecked();
   await page.getByLabel('Nombre').fill('Ana');
   await page.getByRole('radio', { name: 'Zoe con corona', exact: true }).check({ force: true });
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Guardado.')).toBeVisible();
+  await expect(page.getByText('Perfil guardado.')).toBeVisible();
   await page.goto('');
   await expect(page.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
   await expect(page.locator('[data-club] [data-mi-foto]')).toHaveAttribute('src', '/zoe/reina.webp');
   const [galleta] = await page.context().cookies();
   expect(galleta).toMatchObject({ name: '__Host-squishgt', httpOnly: true, secure: true, sameSite: 'Lax' });
   await page.goto('cuenta/');
+  await page.getByRole('button', { name: 'Editar perfil' }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page.getByLabel('Tu correo')).toBeVisible();
   expect(await datosDe(page.request)).toBeNull();
@@ -110,7 +114,7 @@ test('el código vence tras cinco intentos, sirve una vez y no se pide en exceso
   expect((await request.post('api/cuenta/', { headers: { Origin: 'https://otra.example' }, data: { accion: 'salir' } })).status()).toBe(403);
 });
 
-test('los puntos se ganan al recibir y pagan todos los productos o ninguno', async ({ page, request }) => {
+test('los puntos se ganan al recibir y pagan todos los productos o ninguno', async ({ page, request, playwright }) => {
   expect((await pedir(request, 'bun-sorpresa', 1, 3000, true)).status()).toBe(401); // sin cuenta
   await entrar(request, 'puntos@example.com');
   expect((await pedir(request, 'bun-sorpresa', 1, 3000, true)).status()).toBe(409); // no alcanzan
@@ -147,7 +151,15 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   await expect(page).toHaveURL(/\/pedido\//);
   await expect(page.getByText('Pagado con 500 puntos')).toBeVisible();
   expect((await datosDe(request))!.puntos).toBe(70);
-  expect((await datosDe(request))!.pedidos).toHaveLength(3);
+  const mios = async (r: APIRequestContext, llaves: unknown = []) => ((await (await enviar(r, 'api/mis-pedidos/', { llaves })).json()) as { pedidos: { referencia: string; claveUnica: string }[] }).pedidos;
+  const suyos = await mios(request);
+  expect(suyos).toHaveLength(3);
+  // Sin sesión hace falta la clave secreta de cada pedido.
+  const { referencia: ref, claveUnica: clave } = suyos[0]!;
+  const ajeno = await playwright.request.newContext({ baseURL: `${origen}/` });
+  expect(await mios(ajeno, [{ ref, clave: randomUUID() }, { ref }, null, 'x'])).toEqual([]);
+  expect((await mios(ajeno, [{ ref, clave }])).map((p) => p.referencia)).toEqual([ref]);
+  await ajeno.dispose();
 
   // Devolver el primero quita lo ganado, sin dejar deuda.
   await estado(request, pedido.referencia, 'devuelto');
@@ -240,6 +252,13 @@ test('si el dominio del correo falla, el aviso del pedido llega igual y el panel
   await estado(request, referencia, 'cancelado');
 });
 
+test('una misma conexión no puede agotar los códigos de todos', async ({ request }) => {
+  const pide = async (ip: string, n: number) => (await request.post('api/cuenta/', { headers: { Origin: origen, 'CF-Connecting-IP': ip }, data: { accion: 'codigo', correo: `tope${n}@example.com`, robot: 'pase-cuenta' } })).status();
+  for (const n of [1, 2, 3]) expect(await pide('198.18.9.9', n)).toBe(200);
+  expect(await pide('198.18.9.9', 4)).toBe(429);
+  expect(await pide('198.18.9.10', 4)).toBe(200);
+});
+
 test('avisa de productos nuevos por notificación y por correo, una sola vez', async ({ page, request }) => {
   for (const mala of ['https://otra.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.otra.example/x', 'https://a@fcm.googleapis.com/x', 5]) expect((await enviar(request, 'api/avisos/', { direccion: mala })).status()).toBe(400);
   for (const d of ['uno', 'dos', 'cerrado', 'quitado']) expect((await enviar(request, 'api/avisos/', { direccion: `http://127.0.0.1:4333/${d}` })).status()).toBe(201);
@@ -265,6 +284,7 @@ test('avisa de productos nuevos por notificación y por correo, una sola vez', a
   expect(empujes[0]!.firma).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=B[\w-]{86}$/);
   expect(correos.map((c) => c.to[0])).toEqual(['ana@example.com', 'si@example.com']);
   expect(correos[0]!.html).toContain('Llegaron &#60;b&#62;osos');
+  for (const [, imagen] of correos[0]!.html!.matchAll(/<img src="([^"]+)"/g)) expect((await request.get(new URL(imagen!).pathname)).status(), imagen).toBe(200);
   expect(await (await request.get('api/avisos/')).json()).toMatchObject({ titulo: 'Llegaron <b>osos</b>' });
 
   // Dejar de recibirlos con el enlace del correo.

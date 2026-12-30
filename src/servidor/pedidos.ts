@@ -32,6 +32,15 @@ export const pedidoConClave = async (ref: string, clave: string | null) => {
 };
 export const listaPedidos = async (limite = 200) =>
   (await env.DB.prepare('SELECT * FROM pedidos ORDER BY creado DESC LIMIT ?').bind(limite).all<Fila>()).results.map(aPedido);
+/** Pedidos de una cuenta, más los que abre cada clave secreta. */
+export async function pedidosDe(cuenta: string | null, llaves: unknown): Promise<Pedido[]> {
+  const claves = new Map((Array.isArray(llaves) ? llaves.slice(0, 50) : []).flatMap((l: { ref?: unknown; clave?: unknown } | null) =>
+    (typeof l?.ref === 'string' && typeof l.clave === 'string' ? [[l.ref, l.clave] as const] : [])));
+  if (!cuenta && !claves.size) return [];
+  const { results } = await env.DB.prepare('SELECT * FROM pedidos WHERE cuenta = ?1 OR referencia IN (SELECT value FROM json_each(?2)) ORDER BY creado DESC LIMIT 100')
+    .bind(cuenta, JSON.stringify([...claves.keys()])).all<Fila>();
+  return results.filter((f) => (cuenta && f.cuenta === cuenta) || claves.get(f.referencia) === f.clave).map(aPedido);
+}
 export const historialDe = async (ref: string) =>
   (await env.DB.prepare('SELECT fecha, cambio, quien FROM historial WHERE referencia = ? ORDER BY id DESC').bind(ref).all<{ fecha: string; cambio: string; quien: string }>()).results;
 

@@ -1,6 +1,7 @@
 ---
 import AvisosTelefono from '@/components/AvisosTelefono.astro';
 import Entrar from '@/components/Entrar.astro';
+import Icono from '@/components/Icono.astro';
 import Base from '@/layouts/Base.astro';
 import { club } from '@/servidor/fuente';
 import { fotoInicial, fotos } from '@/shared/cuenta';
@@ -21,37 +22,32 @@ if (!cuentas) return Astro.redirect('/');
     </section>
 
     <div data-conectado hidden>
-      <section class="mt-6 flex flex-wrap items-center gap-5 rounded-[2rem] bg-morado p-6 text-white sm:p-8">
-        <img src={`/zoe/${fotoInicial}.webp`} alt="" width="256" height="256" class="size-24 rounded-full" data-mi-foto />
-        <div class="min-w-0 flex-[1_1_14rem]">
-          <h2 class="break-words text-3xl">Hola<span data-mi-nombre></span></h2>
+      <section class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[2rem] bg-morado p-6 text-white sm:p-8">
+        <img src={`/zoe/${fotoInicial}.webp`} alt="" width="256" height="256" class="size-20 rounded-full sm:size-24" data-mi-foto />
+        <div class="min-w-0 flex-1">
+          <h2 class="break-words text-2xl sm:text-3xl">Hola<span data-mi-nombre></span></h2>
           <p class="copiable break-all text-lila-100" data-mi-correo></p>
         </div>
-        <p class="font-titulo text-4xl font-semibold text-sol" data-mis-puntos></p>
+        <button type="button" class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-white/15 hover:bg-white/30" aria-label="Editar perfil" title="Editar perfil" data-editar><Icono nombre="lapiz" /></button>
+      </section>
+      <p class="mt-3 font-semibold text-ciruela" role="status" data-guardado></p>
+
+      <section class="mt-8">
+        <h2 class="text-2xl">Tus pedidos</h2>
+        <p class="mt-3 text-tinta" data-cargando>Cargando tus pedidos…</p>
+        <p class="mt-3 font-semibold" role="alert" data-fallo-pedidos hidden>No pudimos cargar tus pedidos. Recarga la página para intentarlo de nuevo.</p>
+        <ul class="mt-4 space-y-4" data-pedidos></ul>
+        <div data-sin-pedidos hidden><p class="mt-3 text-lg">Todavía no tienes pedidos.</p><a href="/catalogo/" class="boton mt-4">Ver squishies</a></div>
+        <a href="/mis-pedidos/" class="boton boton-claro mt-4" data-todos hidden>Ver todos</a>
       </section>
 
-      <form class="mt-9" data-perfil novalidate>
-        <h2 class="text-2xl">Tu perfil</h2>
-        <label for="nombre-cuenta" class="mt-4 block font-semibold">Nombre</label>
-        <input id="nombre-cuenta" name="nombre" autocomplete="given-name" maxlength="40" class="campo max-w-sm" />
-        <fieldset class="mt-5">
-          <legend class="font-semibold">Foto de perfil</legend>
-          <div class="mt-3 grid max-w-lg grid-cols-4 gap-3">
-            {Object.entries(fotos).map(([id, nombre]) => <label class="foto-zoe"><input type="radio" name="foto" value={id} class="sr-only" /><img src={`/zoe/${id}.webp`} alt={`Zoe ${nombre}`} width="256" height="256" /></label>)}
-          </div>
-        </fieldset>
-        <label class="mt-5 flex min-h-11 items-center gap-2.5"><input type="checkbox" name="avisos" class="size-5 shrink-0 accent-morado" /> Quiero recibir por correo los productos nuevos</label>
-        <p class="error text-base!" role="alert" data-error-perfil hidden></p>
-        <div class="mt-4 flex flex-wrap items-center gap-4"><button type="submit" class="boton">Guardar</button><p class="font-semibold text-ciruela" role="status" data-guardado></p></div>
-      </form>
-
       <section class="mt-11">
-        <h2 class="text-2xl">Tus puntos</h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-5"><h2 class="text-2xl">Tus puntos</h2><p class="font-titulo text-4xl font-semibold text-ciruela" data-mis-puntos></p></div>
         <p class="mt-2 text-lg">Ganas 1 punto por cada quetzal en productos, cuando recibes tu pedido. Con ellos pagas todos los productos de un pedido. El envío se paga aparte.</p>
         <ul class="mt-3 divide-y-2 divide-lila-200" data-movimientos></ul>
         <p class="mt-3 text-tinta" data-sin-movimientos>Todavía no tienes movimientos.</p>
-        <div class="mt-5 flex flex-wrap gap-3"><a href="/catalogo/" class="boton">Ver squishies</a><a href="/mis-pedidos/" class="boton boton-claro">Mis pedidos</a></div>
       </section>
+
       <section class="mt-11 rounded-[2rem] bg-lavanda p-6 sm:p-8" data-recomendar>
         <h2 class="text-2xl">Recomienda y gana {puntos.porRecomendar} puntos</h2>
         <p class="mt-2 text-lg">Comparte tu enlace con un amigo. Cuando reciba su primera compra, los puntos son tuyos.</p>
@@ -63,13 +59,33 @@ if (!cuentas) return Astro.redirect('/');
         </div>
         <p class="mt-3 text-tinta">Tu amigo debe comprar desde tu enlace y ser cliente nuevo. No necesita cuenta.</p>
       </section>
-      {llave && <section class="mt-11 rounded-[2rem] bg-lila-100 p-6"><AvisosTelefono llave={llave} /></section>}
-      <div class="mt-9 flex flex-wrap gap-x-6">
+    </div>
+
+    <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-[2rem] bg-white p-6 text-noche backdrop:bg-noche/60 sm:p-8" aria-labelledby="titulo-perfil" data-dialogo-perfil>
+      <div class="flex items-center justify-between gap-4">
+        <h2 id="titulo-perfil" class="text-2xl">Editar perfil</h2>
+        <button type="button" class="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-lila-100" aria-label="Cerrar" data-cerrar-perfil><Icono nombre="cerrar" /></button>
+      </div>
+      <form data-perfil novalidate>
+        <label for="nombre-cuenta" class="mt-3 block font-semibold">Nombre</label>
+        <input id="nombre-cuenta" name="nombre" autocomplete="given-name" maxlength="40" class="campo" />
+        <fieldset class="mt-5">
+          <legend class="font-semibold">Foto de perfil</legend>
+          <div class="mt-3 grid grid-cols-4 gap-3">
+            {Object.entries(fotos).map(([id, nombre]) => <label class="foto-zoe"><input type="radio" name="foto" value={id} class="sr-only" /><img src={`/zoe/${id}.webp`} alt={`Zoe ${nombre}`} width="256" height="256" loading="lazy" /></label>)}
+          </div>
+        </fieldset>
+        <label class="mt-5 flex min-h-11 items-center gap-2.5"><input type="checkbox" name="avisos" class="size-5 shrink-0 accent-morado" /> Quiero recibir por correo los productos nuevos</label>
+        <p class="error text-base!" role="alert" data-error-perfil hidden></p>
+        <button type="submit" class="boton mt-4 w-full">Guardar</button>
+      </form>
+      {llave && <div class="mt-6 rounded-2xl bg-lila-100 p-5"><AvisosTelefono llave={llave} /></div>}
+      <div class="mt-5 flex flex-wrap justify-between gap-x-6">
         <button type="button" class="enlace min-h-11" data-salir>Cerrar sesión</button>
         <button type="button" class="min-h-11 font-semibold text-alerta underline underline-offset-4" data-eliminar>Eliminar mi cuenta</button>
       </div>
       <p class="mt-2 text-sm text-tinta">Guardamos tu correo, tu nombre, tu foto elegida y tus puntos. No los compartimos con otras tiendas.</p>
-    </div>
+    </dialog>
   </div>
 </Base>
 <script>import '@/scripts/cuenta-pagina';</script>

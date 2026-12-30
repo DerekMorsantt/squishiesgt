@@ -1,7 +1,7 @@
 import type { AstroCookies } from 'astro';
 import { env } from 'cloudflare:workers';
 import { correoValido, fotoInicial, fotos, type DatosCuenta, type Foto } from '@/shared/cuenta';
-import { apartarCorreos, enviarCorreo } from './correo';
+import { apartarCorreos, devolverCorreos, enviarCorreo } from './correo';
 
 const GALLETA = '__Host-squishgt';
 const DURACION = 180 * 86_400; // segundos
@@ -21,10 +21,24 @@ function codigoNuevo(): string {
 export type Paso = { ok: true } | { ok: false; mensaje: string; estado: number };
 const no = (mensaje: string, estado = 400) => ({ ok: false as const, mensaje, estado });
 
+/** Una misma conexión no puede gastar los correos de todos. El margen es amplio: muchos celulares comparten una. */
+const maximoPorVisita = import.meta.env.MODE === 'pruebas' ? 3 : 20;
+async function excedeVisita(visita: string): Promise<boolean> {
+  if (!visita) return false;
+  const dia = new Date().toISOString().slice(0, 10);
+  const [r] = await env.DB.batch([
+    env.DB.prepare('INSERT INTO codigos_visita (dia, visita, cantidad) VALUES (?1, ?2, 1) ON CONFLICT (dia, visita) DO UPDATE SET cantidad = cantidad + 1 WHERE cantidad < ?3 RETURNING cantidad')
+      .bind(dia, await huella(`${dia}|${visita}|${env.TURNSTILE_CLAVE ?? ''}`), maximoPorVisita),
+    env.DB.prepare('DELETE FROM codigos_visita WHERE dia < ?').bind(dia),
+  ]);
+  return !r?.results.length;
+}
+
 /** Envía el código para entrar. Uno por minuto y cinco por hora para cada correo. */
-export async function enviarCodigo(valor: unknown): Promise<Paso> {
+export async function enviarCodigo(valor: unknown, visita: string): Promise<Paso> {
   const correo = correoValido(valor);
   if (!correo) return no('Revisa el correo; parece incompleto.');
+  if (await excedeVisita(visita)) return no('Pediste demasiados códigos hoy. Intenta de nuevo mañana.', 429);
   const ahora = Date.now();
   const codigo = codigoNuevo();
   const guardado = await env.DB.prepare(`INSERT INTO codigos (correo, huella, vence, enviado, desde) VALUES (?1, ?2, ?3, ?4, ?4)
@@ -41,7 +55,7 @@ export async function enviarCodigo(valor: unknown): Promise<Paso> {
     }, `codigo/${aleatorio(16)}`);
   } catch (e) {
     console.error('No se envió un código', e);
-    await env.DB.prepare('DELETE FROM codigos WHERE correo = ?').bind(correo).run();
+    await Promise.all([env.DB.prepare('DELETE FROM codigos WHERE correo = ?').bind(correo).run(), devolverCorreos(1)]);
     return no('No pudimos enviar el código. Intenta de nuevo en un momento.', 502);
   }
   return { ok: true };
@@ -88,13 +102,12 @@ export async function cuentaDe(cookies: AstroCookies): Promise<string | null> {
 }
 
 export async function datosCuenta(id: string): Promise<DatosCuenta | null> {
-  const [c, p, m] = await env.DB.batch([
+  const [c, m] = await env.DB.batch([
     env.DB.prepare('SELECT correo, nombre, foto, puntos, avisos, invitacion FROM cuentas WHERE id = ?').bind(id),
-    env.DB.prepare('SELECT referencia AS ref, clave FROM pedidos WHERE cuenta = ? ORDER BY creado DESC LIMIT 30').bind(id),
     env.DB.prepare("SELECT CASE WHEN motivo LIKE 'recomendacion%' THEN '' ELSE referencia END AS referencia, motivo, cantidad, creado FROM movimientos WHERE cuenta = ? ORDER BY id DESC LIMIT 30").bind(id),
   ]);
-  const fila = c?.results[0] as (Omit<DatosCuenta, 'avisos' | 'pedidos' | 'movimientos'> & { avisos: number }) | undefined;
-  return fila ? { ...fila, foto: Object.hasOwn(fotos, fila.foto) ? fila.foto : fotoInicial, avisos: !!fila.avisos, pedidos: (p?.results ?? []) as DatosCuenta['pedidos'], movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
+  const fila = c?.results[0] as (Omit<DatosCuenta, 'avisos' | 'movimientos'> & { avisos: number }) | undefined;
+  return fila ? { ...fila, foto: Object.hasOwn(fotos, fila.foto) ? fila.foto : fotoInicial, avisos: !!fila.avisos, movimientos: (m?.results ?? []) as DatosCuenta['movimientos'] } : null;
 }
 
 export async function guardarCuenta(id: string, d: Record<string, unknown>): Promise<Paso> {

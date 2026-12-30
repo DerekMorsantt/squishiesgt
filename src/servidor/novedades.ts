@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { importJWK, SignJWT, type JWK } from 'jose';
 import { miniatura } from '@/data/articulos';
+import { fotoInicial } from '@/shared/cuenta';
 import type { Producto } from '@/shared/tipos';
-import { apartarCorreos, correoActivo, correosDisponibles, enviarCorreo, type Correo } from './correo';
+import { apartarCorreos, correoActivo, correosDisponibles, devolverCorreos, enviarCorreo, type Correo } from './correo';
 import { productosActivos } from './fuente';
 
 /** Servicios de notificaciones de Google, Mozilla, Apple y Microsoft: a ningún otro sitio se envía nada. */
@@ -60,7 +61,7 @@ function correoDe(a: Aviso, productos: Producto[], correo: string, baja: string,
   return {
     to: [correo], subject: a.titulo, headers: { 'List-Unsubscribe': `<${dejar}>` },
     text: [a.texto, '', ...productos.map((p) => `${p.nombre}: ${enlace(p)}`), '', `Ver la tienda: ${origen}/#nuevos`, '', `Si ya no quieres recibir estos avisos: ${dejar}`].join('\n'),
-    html: `<!doctype html><html lang="es"><body style="margin:0;background:#efe9f3;font-family:Arial,sans-serif;color:#33294a"><div style="max-width:520px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:24px;padding:28px 24px;text-align:center"><img src="${origen}/zoe/saluda.webp" alt="Zoe" width="88" height="88" style="border-radius:50%"><h1 style="font-size:26px;margin:16px 0 8px">${escapar(a.titulo)}</h1><p style="font-size:17px;line-height:1.5;margin:0 0 20px">${escapar(a.texto)}</p>${productos.map((p) => `<a href="${enlace(p)}" style="display:inline-block;width:45%;margin:0 1% 18px;vertical-align:top;color:#33294a;text-decoration:none;font-weight:bold"><img src="${foto(p)}" alt="" width="180" style="width:100%;max-width:180px;height:auto"><br>${escapar(p.nombre)}</a>`).join('')}<p style="margin:8px 0 0"><a href="${origen}/#nuevos" style="display:inline-block;background:#6f5a82;color:#fff;text-decoration:none;border-radius:99px;padding:14px 28px;font-size:17px;font-weight:bold">Ver lo nuevo</a></p></div><p style="font-size:13px;text-align:center;color:#5a5070">Recibes este correo porque lo pediste en Squishgt. <a href="${dejar}" style="color:#5a5070">Dejar de recibirlos</a></p></div></body></html>`,
+    html: `<!doctype html><html lang="es"><body style="margin:0;background:#efe9f3;font-family:Arial,sans-serif;color:#33294a"><div style="max-width:520px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:24px;padding:28px 24px;text-align:center"><img src="${origen}/zoe/${fotoInicial}.webp" alt="Zoe" width="88" height="88" style="border-radius:50%"><h1 style="font-size:26px;margin:16px 0 8px">${escapar(a.titulo)}</h1><p style="font-size:17px;line-height:1.5;margin:0 0 20px">${escapar(a.texto)}</p>${productos.map((p) => `<a href="${enlace(p)}" style="display:inline-block;width:45%;margin:0 1% 18px;vertical-align:top;color:#33294a;text-decoration:none;font-weight:bold"><img src="${foto(p)}" alt="" width="180" style="width:100%;max-width:180px;height:auto"><br>${escapar(p.nombre)}</a>`).join('')}<p style="margin:8px 0 0"><a href="${origen}/#nuevos" style="display:inline-block;background:#6f5a82;color:#fff;text-decoration:none;border-radius:99px;padding:14px 28px;font-size:17px;font-weight:bold">Ver lo nuevo</a></p></div><p style="font-size:13px;text-align:center;color:#5a5070">Recibes este correo porque lo pediste en Squishgt. <a href="${dejar}" style="color:#5a5070">Dejar de recibirlos</a></p></div></body></html>`,
   };
 }
 
@@ -108,7 +109,7 @@ export async function continuarAviso(id: number, origen: string): Promise<Avance
       else {
         try { await enviarCorreo(results.map((c) => correoDe(a, productos, c.correo, c.baja, origen)), `aviso/${id}/${results[0]!.id}/${results.length}`); } catch (e) {
           console.error('No se envió el aviso', id, e);
-          await devolver();
+          await Promise.all([devolver(), devolverCorreos(results.length)]);
           detenido = 'El servicio de correo no aceptó el envío. Intente de nuevo más tarde.';
         }
       }
