@@ -4,7 +4,6 @@ import AvisosTelefono from './AvisosTelefono.astro';
 import Entrar from './Entrar.astro';
 import { club } from '@fuente';
 import { fotos } from '@/shared/cuenta';
-import { cantidadPuntos, puntosNecesarios } from '@/shared/puntos';
 const { cuentas, llave } = club();
 ---
 {(cuentas || llave) && <section class="ancho pt-14" data-club>
@@ -12,7 +11,7 @@ const { cuentas, llave } = club();
     <div class="min-w-0" data-visitante>
       <h2 class="text-3xl leading-tight sm:text-4xl">{cuentas ? 'Junta puntos y llévate squishies gratis' : 'Entérate primero de lo nuevo'}</h2>
       {cuentas ? <>
-        <p class="mt-3 max-w-lg text-lg">Ganas 1 punto por cada quetzal en productos. Con {cantidadPuntos(puntosNecesarios(2500))} te llevas un squishy de Q25.</p>
+        <p class="mt-3 max-w-lg text-lg">Ganas 1 punto por cada quetzal en productos. Úsalos para pagar todos los productos de un pedido.</p>
         <div class="mt-5"><Entrar /></div>
       </> : <p class="mt-3 max-w-lg text-lg">Recibe un aviso cuando lleguen nuevos squishies.</p>}
     </div>

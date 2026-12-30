@@ -4,7 +4,6 @@ import Entrar from '@/components/Entrar.astro';
 import Base from '@/layouts/Base.astro';
 import { club } from '@/servidor/fuente';
 import { fotos } from '@/shared/cuenta';
-import { cantidadPuntos, puntosNecesarios } from '@/shared/puntos';
 const { cuentas, llave } = club();
 if (!cuentas) return Astro.redirect('/');
 ---
@@ -47,7 +46,7 @@ if (!cuentas) return Astro.redirect('/');
 
       <section class="mt-11">
         <h2 class="text-2xl">Tus puntos</h2>
-        <p class="mt-2 text-lg">Ganas 1 punto por cada quetzal en productos, cuando recibes tu pedido. Con ellos pagas todos los productos de un pedido: uno de Q25 cuesta {cantidadPuntos(puntosNecesarios(2500))}. El envío se paga aparte.</p>
+        <p class="mt-2 text-lg">Ganas 1 punto por cada quetzal en productos, cuando recibes tu pedido. Con ellos pagas todos los productos de un pedido. El envío se paga aparte.</p>
         <ul class="mt-3 divide-y-2 divide-lila-200" data-movimientos></ul>
         <p class="mt-3 text-tinta" data-sin-movimientos>Todavía no tienes movimientos.</p>
         <div class="mt-5 flex flex-wrap gap-3"><a href="/catalogo/" class="boton">Ver squishies</a><a href="/mis-pedidos/" class="boton boton-claro">Mis pedidos</a></div>
