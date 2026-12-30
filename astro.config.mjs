@@ -1,8 +1,10 @@
 // @ts-check
+import { mkdir, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import sharp from 'sharp';
 
 /**
  * Dos formas de compilar el mismo sitio:
@@ -50,6 +52,14 @@ const servidor = {
       for (const [pattern, archivo] of Object.entries(rutas)) {
         injectRoute({ pattern, entrypoint: local(`./src/${archivo}`), prerender: false });
       }
+    },
+    // Gmail estropea los bordes de las fotos sin fondo: para los correos van en JPG, sobre lila.
+    'astro:build:done': async ({ dir }) => {
+      const destino = new URL('correo/', dir);
+      await mkdir(destino, { recursive: true });
+      const fotos = (await readdir(local('./public/productos'))).filter((f) => f.endsWith('-m.webp'));
+      await Promise.all(fotos.map((f) => sharp(local(`./public/productos/${f}`)).flatten({ background: '#efe9f3' }).jpeg({ quality: 88, mozjpeg: true })
+        .toFile(fileURLToPath(new URL(f.replace('-m.webp', '.jpg'), destino)))));
     },
   },
 };

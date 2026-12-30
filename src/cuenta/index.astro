@@ -30,9 +30,9 @@ if (!cuentas) return Astro.redirect('/');
         </div>
         <button type="button" class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-white/15 hover:bg-white/30" aria-label="Editar perfil" title="Editar perfil" data-editar><Icono nombre="lapiz" /></button>
       </section>
-      <p class="mt-3 font-semibold text-ciruela" role="status" data-guardado></p>
+      <p class="text-center font-semibold text-ciruela not-empty:mt-3" role="status" data-guardado></p>
 
-      <section class="mt-8">
+      <section class="mt-4 rounded-[2rem] bg-lila-200 p-6 sm:p-8">
         <h2 class="text-2xl">Tus pedidos</h2>
         <p class="mt-3 text-tinta" data-cargando>Cargando tus pedidos…</p>
         <p class="mt-3 font-semibold" role="alert" data-fallo-pedidos hidden>No pudimos cargar tus pedidos. Recarga la página para intentarlo de nuevo.</p>
@@ -41,14 +41,14 @@ if (!cuentas) return Astro.redirect('/');
         <a href="/mis-pedidos/" class="boton boton-claro mt-4" data-todos hidden>Ver todos</a>
       </section>
 
-      <section class="mt-11">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-5"><h2 class="text-2xl">Tus puntos</h2><p class="font-titulo text-4xl font-semibold text-ciruela" data-mis-puntos></p></div>
+      <section class="mt-4 rounded-[2rem] bg-ciruela p-6 text-white sm:p-8">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-5"><h2 class="text-2xl">Tus puntos</h2><p class="font-titulo text-4xl font-semibold text-sol" data-mis-puntos></p></div>
         <p class="mt-2 text-lg">Ganas 1 punto por cada quetzal en productos, cuando recibes tu pedido. Con ellos pagas todos los productos de un pedido. El envío se paga aparte.</p>
-        <ul class="mt-3 divide-y-2 divide-lila-200" data-movimientos></ul>
-        <p class="mt-3 text-tinta" data-sin-movimientos>Todavía no tienes movimientos.</p>
+        <ul class="mt-3 divide-y divide-white/25 border-t border-white/25 empty:hidden" data-movimientos></ul>
+        <p class="mt-4 border-t border-white/25 pt-4 text-lila-100" data-sin-movimientos>Todavía no tienes movimientos.</p>
       </section>
 
-      <section class="mt-11 rounded-[2rem] bg-lavanda p-6 sm:p-8" data-recomendar>
+      <section class="mt-4 rounded-[2rem] bg-lavanda p-6 sm:p-8" data-recomendar>
         <h2 class="text-2xl">Recomienda y gana {puntos.porRecomendar} puntos</h2>
         <p class="mt-2 text-lg">Comparte tu enlace con un amigo. Cuando reciba su primera compra, los puntos son tuyos.</p>
         <label class="mt-4 block"><span class="font-semibold">Tu enlace</span><input class="campo font-semibold" readonly data-mi-enlace /></label>
@@ -57,7 +57,7 @@ if (!cuentas) return Astro.redirect('/');
           <button type="button" class="boton boton-claro" data-copiar-mi-enlace>Copiar enlace</button>
           <p class="font-semibold text-ciruela" role="status" data-enlace-listo></p>
         </div>
-        <p class="mt-3 text-tinta">Tu amigo debe comprar desde tu enlace y ser cliente nuevo. No necesita cuenta.</p>
+        <p class="mt-5 border-t border-morado/30 pt-4 text-noche">Tu amigo debe comprar desde tu enlace y ser cliente nuevo. No necesita cuenta.</p>
       </section>
     </div>
 

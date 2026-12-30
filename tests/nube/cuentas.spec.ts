@@ -291,6 +291,7 @@ test('avisa de productos nuevos por notificación y por correo, una sola vez', a
   expect(empujes[0]!.firma).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=B[\w-]{86}$/);
   expect(correos.map((c) => c.to[0])).toEqual(['ana@example.com', 'si@example.com']);
   expect(correos[0]!.html).toContain('Llegaron &#60;b&#62;osos');
+  expect(correos[0]!.html).toMatch(/\/correo\/[a-z-]+\.jpg/);
   for (const [, imagen] of correos[0]!.html!.matchAll(/<img src="([^"]+)"/g)) expect((await request.get(new URL(imagen!).pathname)).status(), imagen).toBe(200);
   expect(await (await request.get('api/avisos/')).json()).toMatchObject({ titulo: 'Llegaron <b>osos</b>' });
 

@@ -8,5 +8,8 @@
 /zoe/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/correo/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

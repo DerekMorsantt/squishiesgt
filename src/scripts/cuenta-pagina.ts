@@ -26,7 +26,7 @@ function pintar(c: DatosCuenta | null): void {
   enlace.value = `${location.origin}/?de=${c.invitacion}`;
   $('[data-sin-movimientos]', raiz).hidden = c.movimientos.length > 0;
   $('[data-movimientos]', raiz).replaceChildren(...c.movimientos.map((m) => h('li', { class: 'flex items-baseline justify-between gap-4 py-3' },
-    h('span', {}, `${titulos[m.motivo]} ${m.referencia}`.trim(), h('span', { class: 'block text-sm text-tinta' }, fecha(m.creado))),
+    h('span', {}, `${titulos[m.motivo]} ${m.referencia}`.trim(), h('span', { class: 'block text-sm text-lila-200' }, fecha(m.creado))),
     h('strong', { class: 'whitespace-nowrap font-semibold' }, `${m.cantidad > 0 ? '+' : '−'}${cantidadPuntos(Math.abs(m.cantidad))}`))));
 }
 
