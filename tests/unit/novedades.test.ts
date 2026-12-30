@@ -12,7 +12,7 @@ const catalogo = new Map<string, Articulo>([['a', { id: 'a', slug: 'a', nombre: 
 const pedido: Pedido = {
   referencia: 'SQ-ABCDEF', claveUnica: 'x', creado: '2026-12-29T03:00:00.000Z', estado: 'recibido', metodo: 'transferencia', entrega: 'forza',
   datos: { nombre: 'Ana López', telefono: '55551234', correo: '', departamento: 'Petén', municipio: 'Flores', zona: '', direccion: '=HYPERLINK("x")', referencias: '' },
-  lineas: [{ id: 'a', nombre: 'A', variante: '', imagen: '', precio: 5000, cantidad: 1 }], subtotal: 5000, descuento: 0, recargo: 0, envio: 4000, total: 9000, porConfirmar: false,
+  lineas: [{ id: 'a', nombre: 'A', variante: '', imagen: '', precio: 5000, cantidad: 1 }], subtotal: 5000, descuento: 0, canje: 0, recargo: 0, envio: 4000, total: 9000, porConfirmar: false,
 };
 
 describe('envío', () => {

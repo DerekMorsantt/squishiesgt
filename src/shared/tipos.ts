@@ -128,6 +128,8 @@ export interface Pedido {
   subtotal: number;
   /** Se resta del subtotal. */
   descuento: number;
+  /** Centavos de productos pagados con puntos: todos o ninguno. */
+  canje: number;
   /** Cobro adicional por pagar contra entrega con Forza. */
   recargo: number;
   envio: number | null;

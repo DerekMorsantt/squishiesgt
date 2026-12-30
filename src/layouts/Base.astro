@@ -11,6 +11,7 @@ import Icono from '@/components/Icono.astro';
 import Marca from '@/components/Marca.astro';
 import Personaje from '@/components/Personaje.astro';
 import { tienda } from '@/data/tienda';
+import { club } from '@fuente';
 import { ruta } from '@/shared/ruta';
 import { enlaceWhatsApp } from '@/shared/whatsapp';
 
@@ -19,12 +20,14 @@ const { titulo, descripcion = tienda.descripcion, imagen = ruta('/brand/banner-s
 const completo = titulo ? `${titulo} | ${tienda.nombre}` : `${tienda.nombre}: squishies en Guatemala`;
 const canonica = new URL(Astro.url.pathname, Astro.site);
 const inicio = ruta('/');
+const { cuentas, llave } = club();
 const enInicio = Astro.url.pathname === inicio;
 const menu = [
   { texto: 'Inicio', href: inicio },
   { texto: 'Catálogo', href: ruta('/catalogo/') },
   { texto: 'Envíos y pagos', href: ruta('/envios-y-pagos/') },
   { texto: 'Mis pedidos', href: ruta('/mis-pedidos/') },
+  ...(cuentas ? [{ texto: 'Mi cuenta', href: '/cuenta/' }] : []),
 ];
 const redes = [
   { nombre: 'Instagram', marca: 'instagram', url: tienda.instagram },
@@ -46,6 +49,7 @@ const redes = [
     <link rel="canonical" href={canonica} />
     <link rel="icon" href={ruta('/favicon.png')} type="image/png" />
     <link rel="apple-touch-icon" href={ruta('/apple-touch-icon.png')} />
+    {llave && <link rel="manifest" href="/tienda.webmanifest" />}
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_GT" />
     <meta property="og:site_name" content={tienda.nombre} />
@@ -80,7 +84,7 @@ const redes = [
         </div>
       </div>
       <nav class="sin-barra flex justify-between overflow-x-auto px-2 pb-2 text-[0.95rem] sm:justify-start sm:gap-1 sm:px-3 sm:text-base lg:hidden" aria-label="Principal">
-        {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{m.texto}</a>)}
+        {menu.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{cuentas && m.texto === 'Envíos y pagos' ? <>Envíos<span class="max-sm:sr-only"> y pagos</span></> : m.texto}</a>)}
       </nav>
     </header>
     <main id="contenido" class="grow">

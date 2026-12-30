@@ -1,0 +1,188 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { importPKCS8, SignJWT } from 'jose';
+
+const origen = 'http://localhost:4330';
+interface Correo { to: string[]; from: string; subject: string; text: string; html?: string; headers?: Record<string, string> }
+const correos: Correo[] = [];
+const empujes: { url: string; firma: string }[] = [];
+let falla = false;
+
+/** Imitan a Turnstile, al servicio de correo y al de notificaciones. */
+const robot = createServer((q, s) => {
+  let t = '';
+  q.on('data', (d) => { t += d; }).on('end', () => {
+    const [marca, action] = (JSON.parse(t) as { response: string }).response.split('-');
+    s.setHeader('Content-Type', 'application/json');
+    s.end(JSON.stringify({ success: marca === 'pase', action, hostname: 'localhost' }));
+  });
+});
+const buzon = createServer((q, s) => {
+  let t = '';
+  q.on('data', (d) => { t += d; }).on('end', () => {
+    if (falla) { s.statusCode = 429; s.end('{}'); return; }
+    correos.push(...([JSON.parse(t)].flat() as Correo[]));
+    s.end('{}');
+  });
+});
+const empuje = createServer((q, s) => { q.resume(); empujes.push({ url: q.url ?? '', firma: q.headers.authorization ?? '' }); s.statusCode = q.url === '/cerrado' ? 410 : 201; s.end(); });
+const abrir = (s: Server, puerto: number) => new Promise<void>((si) => { s.listen(puerto, '127.0.0.1', si); });
+const cerrar = (s: Server) => new Promise<void>((si) => { s.close(() => si()); s.closeAllConnections(); });
+test.beforeAll(() => Promise.all([abrir(robot, 4332), abrir(buzon, 4331), abrir(empuje, 4333)]));
+test.afterAll(() => Promise.all([robot, buzon, empuje].map(cerrar)));
+test.beforeEach(async ({ context }) => {
+  correos.length = empujes.length = 0;
+  falla = false;
+  await context.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.turnstile = { render: (c, o) => { setTimeout(() => o.callback('pase-' + o.action), 50); return 'w'; }, remove() {} };" }));
+});
+
+let ip = 0;
+const enviar = (r: APIRequestContext, url: string, data: unknown) => r.post(url, { headers: { Origin: origen, 'CF-Connecting-IP': `198.18.0.${++ip}` }, data });
+const cuenta = (r: APIRequestContext, data: Record<string, unknown>) => enviar(r, 'api/cuenta/', data);
+const datosDe = async (r: APIRequestContext) => ((await (await r.get('api/cuenta/')).json()) as { cuenta: { puntos: number; foto: string; nombre: string; avisos: boolean; pedidos: { ref: string }[]; movimientos: unknown[] } | null }).cuenta;
+const codigoDe = (correo: string) => correos.findLast((c) => c.to[0] === correo && /código/.test(c.subject))!.subject.slice(0, 6);
+const admin = async () => ({ Origin: origen, 'Cf-Access-Jwt-Assertion': await new SignJWT({ email: 'admin@example.com' }).setProtectedHeader({ alg: 'RS256', kid: 'pruebas' }).setIssuer('https://pruebas.cloudflareaccess.com').setAudience('panel-de-pruebas').setExpirationTime('1h').sign(await importPKCS8(readFileSync('tests/nube/.local/llave.pem', 'utf8'), 'RS256')) });
+async function entrar(r: APIRequestContext, correo: string, avisos = false) {
+  expect((await cuenta(r, { accion: 'codigo', correo, robot: 'pase-cuenta' })).status()).toBe(200);
+  const s = await cuenta(r, { accion: 'entrar', correo, codigo: codigoDe(correo), avisos });
+  expect(s.status()).toBe(200);
+}
+const datos = { nombre: 'Ana López', telefono: '55551234', correo: '', departamento: 'Guatemala', municipio: 'Guatemala', zona: '10', direccion: '5a avenida 10-20', referencias: 'Portón negro' };
+const pedir = (r: APIRequestContext, id: string, cantidad: number, totalVisto: number, conPuntos = false) => enviar(r, 'api/pedidos/', { robot: 'pase-pedido', claveUnica: randomUUID(), metodo: 'contra-entrega', datos, lineas: [{ id, cantidad }], totalVisto, conPuntos });
+const estado = async (r: APIRequestContext, ref: string, ...pasos: string[]) => { for (const e of pasos) expect((await r.post(`admin/api/pedidos/${ref}/`, { headers: await admin(), data: { estado: e } })).status(), e).toBe(200); };
+const sinDesborde = async (p: Page) => expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+test('entra desde el inicio con su correo, elige su Zoe y cierra sesión', async ({ page }) => {
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+  await page.goto('');
+  await sinDesborde(page);
+  await page.getByLabel('Tu correo').fill('Ana@Example.com');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('Enviamos un código a')).toBeVisible();
+  expect(correos[0]!.from).toContain('avisos@example.com');
+  await page.getByLabel('Código de 6 números').fill(codigoDe('ana@example.com'));
+  await expect(page).toHaveURL(/\/cuenta\/$/);
+  await expect(page.locator('[data-cuenta]')).toContainText('0 puntos');
+  await sinDesborde(page);
+  await page.getByLabel('Nombre').fill('Ana');
+  await page.getByRole('radio', { name: 'Zoe con lentes', exact: true }).check({ force: true });
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardado.')).toBeVisible();
+  await page.goto('');
+  await expect(page.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
+  await expect(page.locator('[data-club] [data-mi-foto]')).toHaveAttribute('src', '/zoe/lentes.webp');
+  const [galleta] = await page.context().cookies();
+  expect(galleta).toMatchObject({ name: '__Host-squishgt', httpOnly: true, secure: true, sameSite: 'Lax' });
+  await page.goto('cuenta/');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByLabel('Tu correo')).toBeVisible();
+  expect(await datosDe(page.request)).toBeNull();
+  expect(errores).toEqual([]);
+});
+
+test('el código vence tras cinco intentos, sirve una vez y no se pide en exceso', async ({ request, playwright }) => {
+  const correo = 'codigo@example.com';
+  expect((await cuenta(request, { accion: 'codigo', correo, robot: 'pase-pedido' })).status()).toBe(403);
+  expect((await cuenta(request, { accion: 'codigo', correo, robot: 'pase-cuenta' })).status()).toBe(200);
+  expect((await cuenta(request, { accion: 'codigo', correo, robot: 'pase-cuenta' })).status()).toBe(429);
+  const bueno = codigoDe(correo);
+  const malo = bueno === '000000' ? '000001' : '000000';
+  await Promise.all(Array.from({ length: 5 }, () => cuenta(request, { accion: 'entrar', correo, codigo: malo })));
+  expect((await cuenta(request, { accion: 'entrar', correo, codigo: bueno })).status()).toBe(400);
+
+  const otro = 'una-vez@example.com';
+  await entrar(request, otro);
+  const ajeno = await playwright.request.newContext({ baseURL: `${origen}/` });
+  expect((await cuenta(ajeno, { accion: 'entrar', correo: otro, codigo: codigoDe(otro) })).status()).toBe(400);
+  expect((await cuenta(ajeno, { accion: 'guardar', nombre: 'X', foto: 'sol' })).status()).toBe(401);
+  await ajeno.dispose();
+  expect((await cuenta(request, { accion: 'guardar', nombre: 'Ana', foto: '../sol' })).status()).toBe(400);
+  expect((await request.post('api/cuenta/', { headers: { Origin: 'https://otra.example' }, data: { accion: 'salir' } })).status()).toBe(403);
+});
+
+test('los puntos se ganan al recibir y pagan todos los productos o ninguno', async ({ page, request }) => {
+  expect((await pedir(request, 'bun-sorpresa', 1, 3000, true)).status()).toBe(401); // sin cuenta
+  await entrar(request, 'puntos@example.com');
+  expect((await pedir(request, 'bun-sorpresa', 1, 3000, true)).status()).toBe(409); // no alcanzan
+  // Q600 con 5 % menos son 570 puntos; todavía no se ganan.
+  const { pedido } = await (await pedir(request, 'caja-sorpresa-150', 4, 57_000 + 3000)).json();
+  expect(pedido.cuenta).toBeUndefined();
+  expect((await datosDe(request))!.puntos).toBe(0);
+  await estado(request, pedido.referencia, 'preparando', 'enviado', 'entregado');
+  expect((await datosDe(request))!.puntos).toBe(570);
+
+  // Dos canjes a la vez: solo alcanza para uno.
+  const r = await Promise.all([pedir(request, 'bun-sorpresa', 1, 3000, true), pedir(request, 'bun-sorpresa', 1, 3000, true)]);
+  expect(r.map((x) => x.status()).sort()).toEqual([201, 409]);
+  const canje = (await r.find((x) => x.status() === 201)!.json()).pedido;
+  expect(canje).toMatchObject({ canje: 2500, total: 3000 });
+  expect((await datosDe(request))!.puntos).toBe(70);
+  await estado(request, canje.referencia, 'cancelado');
+  expect((await datosDe(request))!.puntos).toBe(570);
+
+  // En la página: si alcanzan, los productos quedan pagados y solo se cobra el envío.
+  await page.context().addCookies((await request.storageState()).cookies);
+  await page.goto('producto/bun-sorpresa/');
+  await page.getByRole('button', { name: /Agregar/ }).first().click();
+  await page.goto('checkout/');
+  await expect(page.locator('[data-puntos]')).toContainText('Tienes 570 puntos y los productos de este pedido cuestan 500 puntos');
+  await page.getByLabel('Pagar todos los productos con mis puntos').check();
+  for (const [k, v] of Object.entries({ nombre: datos.nombre, telefono: datos.telefono, direccion: datos.direccion, referencias: datos.referencias })) await page.locator(`#${k}`).fill(v);
+  await page.locator('#departamento').selectOption('Guatemala');
+  await page.locator('#municipio').selectOption('Guatemala');
+  await page.locator('#zona').selectOption('10');
+  await sinDesborde(page);
+  await page.getByRole('button', { name: 'Revisar mi pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page).toHaveURL(/\/pedido\//);
+  await expect(page.getByText('Pagado con 500 puntos')).toBeVisible();
+  expect((await datosDe(request))!.puntos).toBe(70);
+  expect((await datosDe(request))!.pedidos).toHaveLength(3);
+
+  // Devolver el primero quita lo ganado, sin dejar deuda.
+  await estado(request, pedido.referencia, 'devuelto');
+  expect((await datosDe(request))!.puntos).toBe(0);
+  expect((await cuenta(request, { accion: 'eliminar' })).status()).toBe(200);
+  expect(await datosDe(request)).toBeNull();
+  await page.goto(`pedido/?ref=${pedido.referencia}&clave=${pedido.claveUnica}`);
+  await expect(page.getByText(pedido.referencia).first()).toBeVisible();
+});
+
+test('avisa de productos nuevos por notificación y por correo, una sola vez', async ({ page, request }) => {
+  for (const mala of ['https://otra.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.otra.example/x', 'https://a@fcm.googleapis.com/x', 5]) expect((await enviar(request, 'api/avisos/', { direccion: mala })).status()).toBe(400);
+  for (const d of ['uno', 'dos', 'cerrado', 'quitado']) expect((await enviar(request, 'api/avisos/', { direccion: `http://127.0.0.1:4333/${d}` })).status()).toBe(201);
+  await enviar(request, 'api/avisos/', { direccion: 'http://127.0.0.1:4333/quitado', quitar: true });
+  await entrar(request, 'si@example.com', true);
+  correos.length = 0;
+
+  expect((await request.post('admin/api/avisos/', { headers: { Origin: origen }, data: { titulo: 'Hola', texto: 'Hola' } })).status()).toBe(403);
+  await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': (await admin())['Cf-Access-Jwt-Assertion'] });
+  page.on('dialog', (d) => void d.accept());
+  await page.goto('admin/avisos/');
+  await sinDesborde(page);
+  await page.getByLabel('Título').fill('Llegaron <b>osos</b>');
+  await page.locator('[name="productos"]').first().check();
+  falla = true;
+  await page.getByRole('button', { name: 'Enviar aviso' }).click();
+  await expect(page.locator('[data-error]')).toContainText('no aceptó el envío');
+  falla = false;
+  await page.reload();
+  await page.getByRole('button', { name: 'Continuar el envío' }).click();
+  await expect(page.getByText('Aviso enviado.')).toBeVisible();
+  expect(empujes.map((e) => e.url).sort()).toEqual(['/cerrado', '/dos', '/uno']);
+  expect(empujes[0]!.firma).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=B[\w-]{86}$/);
+  expect(correos.map((c) => c.to[0])).toEqual(['ana@example.com', 'si@example.com']);
+  expect(correos[0]!.html).toContain('Llegaron &#60;b&#62;osos');
+  expect(await (await request.get('api/avisos/')).json()).toMatchObject({ titulo: 'Llegaron <b>osos</b>' });
+
+  // Dejar de recibirlos con el enlace del correo.
+  const enlace = correos[1]!.headers!['List-Unsubscribe']!.slice(1, -1);
+  await page.goto(enlace);
+  await page.getByRole('button', { name: 'Dejar de recibirlos' }).click();
+  await expect(page.getByText('Ya no te enviaremos correos')).toBeVisible();
+  expect((await datosDe(request))!.avisos).toBe(false);
+});

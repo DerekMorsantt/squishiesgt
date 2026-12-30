@@ -73,6 +73,11 @@
   .opcion:has(:checked) { @apply border-noche bg-lila-100; }
   .opcion:has(:disabled) { @apply opacity-60; }
   .opcion:has(:focus-visible) { outline: 3px solid var(--color-morado); outline-offset: 2px; }
+  .foto-zoe { @apply cursor-pointer; }
+  .foto-zoe img { @apply aspect-square w-full rounded-full border-4 border-transparent; }
+  .foto-zoe:hover img { @apply border-lila-300; }
+  .foto-zoe:has(:checked) img { @apply border-ciruela; }
+  .foto-zoe:has(:focus-visible) img { outline: 3px solid var(--color-morado); outline-offset: 2px; }
   .opcion input { @apply mt-1 size-5 shrink-0 accent-morado; }
 
   /* Las estrellas van de 5 a 1 para pintar también las anteriores a la elegida. */

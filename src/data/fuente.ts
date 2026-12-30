@@ -3,6 +3,9 @@ import type { Opinion, Producto } from '@/shared/tipos';
 import { ordenarVendidos } from '@/shared/vendidos';
 import { activos } from './catalogo';
 
+/** Las cuentas y las notificaciones necesitan servidor. */
+export const club = (): { cuentas: boolean; llave: string | null } => ({ cuentas: false, llave: null });
+
 export const productosActivos = async (): Promise<Producto[]> => activos;
 
 /** El sitio fijo no conoce las ventas: usa los elegidos en el catálogo. */

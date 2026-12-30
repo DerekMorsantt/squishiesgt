@@ -1,0 +1,64 @@
+---
+import AvisosTelefono from '@/components/AvisosTelefono.astro';
+import Entrar from '@/components/Entrar.astro';
+import Base from '@/layouts/Base.astro';
+import { club } from '@/servidor/fuente';
+import { fotos } from '@/shared/cuenta';
+import { cantidadPuntos, puntosNecesarios } from '@/shared/puntos';
+const { cuentas, llave } = club();
+if (!cuentas) return Astro.redirect('/');
+---
+<Base titulo="Mi cuenta" privada volver="/">
+  <div class="ancho max-w-3xl pt-4" data-cuenta>
+    <h1 class="text-4xl sm:text-5xl">Mi cuenta</h1>
+    <noscript><p class="mt-4 font-semibold">Activa JavaScript para usar tu cuenta.</p></noscript>
+    <p class="mt-6 font-semibold" role="alert" data-fallo hidden>No pudimos cargar tu cuenta. Revisa tu conexión y vuelve a intentarlo.</p>
+
+    <section class="mt-6 rounded-[2rem] bg-lavanda p-6 sm:p-8" data-visitante hidden>
+      <h2 class="text-2xl">Entra con tu correo</h2>
+      <p class="mb-5 mt-1 text-lg">Te enviamos un código. No necesitas contraseña y tu cuenta se crea la primera vez que entras.</p>
+      <Entrar />
+    </section>
+
+    <div data-conectado hidden>
+      <section class="mt-6 flex flex-wrap items-center gap-5 rounded-[2rem] bg-morado p-6 text-white sm:p-8">
+        <img src="/zoe/saluda.webp" alt="" width="256" height="256" class="size-24 rounded-full" data-mi-foto />
+        <div class="min-w-0 flex-[1_1_14rem]">
+          <h2 class="break-words text-3xl">Hola<span data-mi-nombre></span></h2>
+          <p class="copiable break-all text-lila-100" data-mi-correo></p>
+        </div>
+        <p class="font-titulo text-4xl font-semibold text-sol" data-mis-puntos></p>
+      </section>
+
+      <form class="mt-9" data-perfil novalidate>
+        <h2 class="text-2xl">Tu perfil</h2>
+        <label for="nombre-cuenta" class="mt-4 block font-semibold">Nombre</label>
+        <input id="nombre-cuenta" name="nombre" autocomplete="given-name" maxlength="40" class="campo max-w-sm" />
+        <fieldset class="mt-5">
+          <legend class="font-semibold">Foto de perfil</legend>
+          <div class="mt-3 grid max-w-2xl grid-cols-4 gap-3 sm:grid-cols-7">
+            {Object.entries(fotos).map(([id, nombre]) => <label class="foto-zoe"><input type="radio" name="foto" value={id} class="sr-only" /><img src={`/zoe/${id}.webp`} alt={`Zoe ${nombre}`} width="256" height="256" /></label>)}
+          </div>
+        </fieldset>
+        <label class="mt-5 flex min-h-11 items-center gap-2.5"><input type="checkbox" name="avisos" class="size-5 shrink-0 accent-morado" /> Quiero recibir por correo los productos nuevos</label>
+        <p class="error text-base!" role="alert" data-error-perfil hidden></p>
+        <div class="mt-4 flex flex-wrap items-center gap-4"><button type="submit" class="boton">Guardar</button><p class="font-semibold text-ciruela" role="status" data-guardado></p></div>
+      </form>
+
+      <section class="mt-11">
+        <h2 class="text-2xl">Tus puntos</h2>
+        <p class="mt-2 text-lg">Ganas 1 punto por cada quetzal en productos, cuando recibes tu pedido. Con ellos pagas todos los productos de un pedido: uno de Q25 cuesta {cantidadPuntos(puntosNecesarios(2500))}. El envío se paga aparte.</p>
+        <ul class="mt-3 divide-y-2 divide-lila-200" data-movimientos></ul>
+        <p class="mt-3 text-tinta" data-sin-movimientos>Todavía no tienes movimientos.</p>
+        <div class="mt-5 flex flex-wrap gap-3"><a href="/catalogo/" class="boton">Ver squishies</a><a href="/mis-pedidos/" class="boton boton-claro">Mis pedidos</a></div>
+      </section>
+      {llave && <section class="mt-11 rounded-[2rem] bg-lila-100 p-6"><AvisosTelefono llave={llave} /></section>}
+      <div class="mt-9 flex flex-wrap gap-x-6">
+        <button type="button" class="enlace min-h-11" data-salir>Cerrar sesión</button>
+        <button type="button" class="min-h-11 font-semibold text-alerta underline underline-offset-4" data-eliminar>Eliminar mi cuenta</button>
+      </div>
+      <p class="mt-2 text-sm text-tinta">Guardamos tu correo, tu nombre, tu foto elegida y tus puntos. No los compartimos con otras tiendas.</p>
+    </div>
+  </div>
+</Base>
+<script>import '@/scripts/cuenta-pagina';</script>

@@ -24,7 +24,7 @@ export function preparar(): Promise<Turnstile> {
 }
 
 /** Un pase nuevo para un solo envío, o null si no se pudo comprobar. */
-export async function pase(accion: 'pedido' | 'opinion', caja: HTMLElement): Promise<string | null> {
+export async function pase(accion: 'pedido' | 'opinion' | 'cuenta', caja: HTMLElement): Promise<string | null> {
   let t: Turnstile;
   try { t = await preparar(); } catch { return null; }
   let id: string | undefined;

@@ -1,0 +1,25 @@
+---
+import Base from '@/layouts/Base.astro';
+---
+<Base titulo="Dejar de recibir correos" privada volver="/">
+  <div class="ancho max-w-3xl pt-4" data-baja>
+    <h1 class="text-4xl sm:text-5xl">Correos de productos nuevos</h1>
+    <p class="mt-4 text-lg" role="status" data-texto>¿Quieres dejar de recibir estos correos? Tu cuenta y tus puntos se conservan.</p>
+    <button type="button" class="boton mt-5" data-espera disabled>Dejar de recibirlos</button>
+  </div>
+</Base>
+<script>
+  import { $, listo } from '@/scripts/dom';
+  const raiz = $('[data-baja]');
+  const boton = $<HTMLButtonElement>('button', raiz);
+  const texto = $('[data-texto]', raiz);
+  boton.addEventListener('click', async () => {
+    boton.disabled = true;
+    const baja = new URLSearchParams(location.search).get('clave') ?? '';
+    const r = await fetch('/api/avisos/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ baja }) }).catch(() => null);
+    texto.textContent = r?.ok ? 'Listo. Ya no te enviaremos correos de productos nuevos.' : 'No pudimos guardar el cambio. Revisa tu conexión e intenta de nuevo.';
+    boton.hidden = !!r?.ok;
+    boton.disabled = false;
+  });
+  listo();
+</script>

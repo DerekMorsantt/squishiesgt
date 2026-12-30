@@ -3,20 +3,21 @@ import { aArticulos } from '@/data/articulos';
 import { cajaSorpresa } from '@/data/catalogo';
 import { cambiosPermitidos } from '@/shared/estados';
 import { aceptaContraEntrega, cotizar, entregaPara, envioAparte, limpiarLineas, nombreEstado, validarDatos } from '@/shared/reglas';
+import { puntosGanados, puntosNecesarios } from '@/shared/puntos';
 import { nuevaReferencia } from '@/shared/referencia';
 import type { DatosEntrega, EstadoPedido, Linea, LineaPedido, MetodoPago, Pedido } from '@/shared/tipos';
 import { productosActivos } from './fuente';
 
 interface Fila {
   referencia: string; clave: string; creado: string; estado: EstadoPedido; entrega: Pedido['entrega']; metodo: MetodoPago;
-  datos: string; lineas: string; subtotal: number; descuento: number; recargo: number; envio: number | null; guia: string;
+  datos: string; lineas: string; subtotal: number; descuento: number; recargo: number; canje: number; cuenta: string | null; envio: number | null; guia: string;
 }
 
 function aPedido(f: Fila): Pedido {
   const lineas = JSON.parse(f.lineas) as LineaPedido[];
   return {
     referencia: f.referencia, claveUnica: f.clave, creado: f.creado, estado: f.estado, entrega: f.entrega, metodo: f.metodo,
-    datos: JSON.parse(f.datos), lineas, subtotal: f.subtotal, descuento: f.descuento, recargo: f.recargo, envio: f.envio, total: f.subtotal - f.descuento + f.recargo + (f.envio ?? 0),
+    datos: JSON.parse(f.datos), lineas, subtotal: f.subtotal, descuento: f.descuento, canje: f.canje, recargo: f.recargo, envio: f.envio, total: f.subtotal - f.descuento - f.canje + f.recargo + (f.envio ?? 0),
     porConfirmar: f.envio === null || lineas.some((l) => l.precio === null),
     ...(f.guia ? { guia: f.guia } : {}),
   };
@@ -38,7 +39,7 @@ export type Resultado = { ok: true; pedido: Pedido; nuevo?: boolean } | { ok: fa
 const no = (mensaje: string, estado = 400): Resultado => ({ ok: false, mensaje, estado });
 
 /** Registra un pedido. Del navegador solo se toman los productos, cantidades y datos de entrega. */
-export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resultado> {
+export async function crearPedido(cuerpo: Record<string, unknown>, cuenta: string | null = null): Promise<Resultado> {
   const clave = String(cuerpo.claveUnica ?? '');
   if (!/^[0-9a-f-]{36}$/.test(clave)) return no('Solicitud no válida.');
   const repetido = () => env.DB.prepare('SELECT * FROM pedidos WHERE clave = ?').bind(clave).first<Fila>();
@@ -53,12 +54,17 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   const entrega = entregaPara(datos.departamento, datos.municipio);
   if (Object.keys(errores).length || !entrega) return no('Revisa tus datos de entrega.');
 
+  const conPuntos = cuerpo.conPuntos === true;
+  if (conPuntos && !cuenta) return no('Tu sesión terminó. Vuelve a entrar para usar tus puntos.', 401);
+
   const pedidas = (Array.isArray(cuerpo.lineas) ? cuerpo.lineas : []).slice(0, 50).filter((l) => l && typeof l === 'object') as Linea[];
   const productos = await productosActivos();
-  const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega, metodo);
+  const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega, metodo, conPuntos);
   if (c.avisos.length || c.total !== cuerpo.totalVisto) return no('Cambió un precio o la disponibilidad. Revisa tu pedido otra vez.', 409);
   if (!c.lineas.length) return no('Tu carrito está vacío.');
   if (metodo === 'contra-entrega' && !aceptaContraEntrega(entrega, c.total)) return no('Este pedido solo se puede pagar por transferencia.');
+
+  if (conPuntos && !c.canje) return no('Este pedido no se puede pagar con puntos.');
 
   const referencia = nuevaReferencia();
   const estado: EstadoPedido = 'recibido';
@@ -68,8 +74,13 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
     // Todo o nada: si otro cliente tomó la última unidad, la regla
     // "existencias >= 0" rechaza el conjunto y no se guarda el pedido.
     await db.batch([
-      db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, descuento, recargo, envio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.descuento, c.recargo, c.envio),
+      db.prepare('INSERT INTO pedidos (referencia, clave, creado, estado, entrega, metodo, datos, lineas, subtotal, descuento, recargo, envio, canje, cuenta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(referencia, clave, new Date().toISOString(), estado, entrega, metodo, JSON.stringify(datos), JSON.stringify(c.lineas), c.subtotal, c.descuento, c.recargo, c.envio, c.canje, cuenta),
+      // Si no alcanzan, la regla «puntos >= 0» rechaza todo el conjunto.
+      ...(c.canje ? [
+        db.prepare('UPDATE cuentas SET puntos = puntos - ? WHERE id = ?').bind(puntosNecesarios(c.canje), cuenta),
+        db.prepare("INSERT INTO movimientos (cuenta, referencia, motivo, cantidad) VALUES (?, ?, 'canje', ?)").bind(cuenta, referencia, -puntosNecesarios(c.canje)),
+      ] : []),
       db.prepare('INSERT INTO historial (referencia, cambio, quien) VALUES (?,?,?)').bind(referencia, nombreEstado[estado], 'Cliente'),
       ...c.lineas.filter((l) => compartido.get(l.id) !== cajaSorpresa).map((l) => (compartido.has(l.id)
         ? db.prepare('UPDATE productos SET existencias_totales = existencias_totales - ? WHERE slug = ?').bind(l.cantidad, compartido.get(l.id))
@@ -78,6 +89,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   } catch (e) {
     const gemelo = await repetido(); // doble clic: el otro envío ya lo guardó
     if (gemelo) return { ok: true, pedido: aPedido(gemelo) };
+    if (/CHECK.*puntos/.test(String(e))) return no('Tus puntos no alcanzan para este pedido.', 409);
     if (String(e).includes('CHECK')) return no('Se agotó un producto de tu pedido. Revísalo otra vez.', 409);
     throw e;
   }
@@ -85,8 +97,17 @@ export async function crearPedido(cuerpo: Record<string, unknown>): Promise<Resu
   return guardado ? { ok: true, pedido: guardado, nuevo: true } : no('No pudimos guardar el pedido.', 500);
 }
 
+/** Puntos que mueve un cambio de estado: se ganan al entregar; al cancelar o devolver se deshace lo que hubo. */
+function moverPuntos(p: Pedido, destino: EstadoPedido): { motivo: 'compra' | 'devolucion'; cantidad: number } | null {
+  if (destino === 'entregado') { const n = puntosGanados(p); return n ? { motivo: 'compra', cantidad: n } : null; }
+  if (destino !== 'cancelado' && destino !== 'devuelto') return null;
+  const cantidad = p.canje ? puntosNecesarios(p.canje) : p.estado === 'entregado' ? -puntosGanados(p) : 0;
+  return cantidad ? { motivo: 'devolucion', cantidad } : null;
+}
+
 export async function cambiarEstado(ref: string, nuevo: unknown, quien: string): Promise<Resultado> {
-  const p = await pedido(ref);
+  const f = await fila(ref);
+  const p = f && aPedido(f);
   if (!p) return no('No existe ese pedido.', 404);
   const destino = cambiosPermitidos(p).find((e) => e === nuevo);
   if (!destino) return no('Ese cambio de estado no está permitido.', 409);
@@ -99,8 +120,13 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
     db.prepare(`UPDATE productos SET existencias_totales = existencias_totales + ? WHERE existencias_totales IS NOT NULL AND slug <> ? AND slug = (SELECT producto FROM variantes WHERE id = ?) AND ${vigente}`).bind(l.cantidad, cajaSorpresa, l.id, ref, p.estado),
     db.prepare(`UPDATE variantes SET existencias = existencias + ? WHERE id = ? AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
   ]);
+  const mueve = f.cuenta ? moverPuntos(p, destino) : null;
   await db.batch([
     ...devolver,
+    ...(mueve ? [
+      db.prepare(`INSERT INTO movimientos (cuenta, referencia, motivo, cantidad) SELECT id, ?, ?, ? FROM cuentas WHERE id = ? AND ${vigente}`).bind(ref, mueve.motivo, mueve.cantidad, f.cuenta, ref, p.estado),
+      db.prepare(`UPDATE cuentas SET puntos = MAX(0, puntos + ?) WHERE id = ? AND ${vigente}`).bind(mueve.cantidad, f.cuenta, ref, p.estado),
+    ] : []),
     db.prepare(`INSERT INTO historial (referencia, cambio, quien) SELECT ?, ?, ? WHERE ${vigente}`).bind(ref, nombreEstado[destino], quien, ref, p.estado),
     db.prepare('UPDATE pedidos SET estado = ? WHERE referencia = ? AND estado = ?').bind(destino, ref, p.estado),
   ]);

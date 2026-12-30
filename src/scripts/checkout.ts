@@ -6,7 +6,9 @@ import { horarioValido, textoHorario, TODO_EL_DIA } from '@/shared/horario';
 import { tiempoEntrega } from '@/shared/llegada';
 import { ruta } from '@/shared/ruta';
 import type { Articulo, DatosEntrega, MetodoPago } from '@/shared/tipos';
+import { cantidadPuntos, puntosGanados, puntosNecesarios } from '@/shared/puntos';
 import { catalogo, guardar, leer } from './carrito';
+import { miCuenta } from './cuenta';
 import { $, h } from './dom';
 import { crear, preparar } from './pedidos';
 
@@ -31,6 +33,26 @@ const control = (k: string) => $<HTMLInputElement | HTMLSelectElement>(`#${k}`);
 let articulos: Map<string, Articulo>;
 let actual: Cotizacion;
 let claveUnica = '';
+
+const bloquePuntos = raiz.querySelector<HTMLElement>('[data-puntos]');
+const casillaPuntos = bloquePuntos?.querySelector<HTMLInputElement>('[data-con-puntos]');
+/** undefined: todavía no se sabe si hay una sesión abierta. */
+let misPuntos: number | null | undefined;
+const conPuntos = () => !!casillaPuntos?.checked;
+/** Los puntos pagan todos los productos o ninguno. */
+function pintarPuntos(sin: Cotizacion): void {
+  if (!bloquePuntos || !casillaPuntos || misPuntos === undefined) return;
+  const cuesta = puntosNecesarios(sin.subtotal - sin.descuento);
+  const alcanza = misPuntos !== null && !sin.faltanPrecios && cuesta > 0 && misPuntos >= cuesta;
+  const gana = cantidadPuntos(puntosGanados({ ...sin, canje: 0 }));
+  if (!alcanza) casillaPuntos.checked = false;
+  $('[data-puntos-opcion]', bloquePuntos).hidden = !alcanza;
+  $('[data-puntos-entrar]', bloquePuntos).hidden = misPuntos !== null;
+  $('[data-puntos-texto]', bloquePuntos).textContent = misPuntos === null ? `Entra a tu cuenta y gana ${gana} con esta compra. También puedes comprar sin cuenta.`
+    : alcanza ? `Tienes ${cantidadPuntos(misPuntos)} y los productos de este pedido cuestan ${cantidadPuntos(cuesta)}. Si los usas, solo pagas el envío.`
+    : `Tienes ${cantidadPuntos(misPuntos)}. Los productos de este pedido cuestan ${cantidadPuntos(cuesta)}. Con esta compra ganas ${gana} al recibirla.`;
+  bloquePuntos.hidden = false;
+}
 
 const avisar = (texto: string) => { avisos.textContent = texto; avisos.hidden = !texto; };
 const cuando = $('[data-horario]', form);
@@ -81,11 +103,13 @@ function pintar(): void {
     for (const i of raiz.querySelectorAll<HTMLElement>('[data-icono]')) i.hidden = i.dataset.icono !== entrega;
   }
   $('[data-datos-otra]', raiz).hidden = !otra.checked;
+  pintarPuntos(actual);
+  if (conPuntos()) actual = cotizar(leer(), articulos, entrega, 'contra-entrega', true);
   const permitido = !entrega || aceptaContraEntrega(entrega, actual.total);
   contraEntrega.disabled = !permitido;
   if (!permitido) transferencia.checked = true;
   const conRecargo = actual.recargo;
-  actual = cotizar(leer(), articulos, entrega, metodo());
+  actual = cotizar(leer(), articulos, entrega, metodo(), conPuntos());
   $('[data-sin-efectivo]', raiz).hidden = permitido;
   $('[data-nota-entrega]', raiz).textContent = `${otra.checked ? 'Quien recibe paga el total en efectivo.' : 'Pagas el total en efectivo cuando recibes el pedido.'}${conRecargo ? ` Con Forza se agrega el ${envios.recargoContraEntregaForza} % de tu compra: ${quetzales(conRecargo)}.` : ''}`;
 
@@ -158,7 +182,7 @@ $('[data-volver]', raiz).addEventListener('click', () => mostrar('datos'));
 
 confirmar.addEventListener('click', () => {
   confirmar.disabled = true;
-  void crear({ claveUnica, lineas: leer(), datos: capturar(), metodo: metodo(), totalVisto: actual.total }, $('[data-robot]', raiz))
+  void crear({ claveUnica, lineas: leer(), datos: capturar(), metodo: metodo(), totalVisto: actual.total, conPuntos: conPuntos() }, $('[data-robot]', raiz))
     .then((r) => {
       if (r.ok) {
         guardar([]);
@@ -179,6 +203,7 @@ depto.addEventListener('change', () => { municipios(); pintar(); });
 muni.addEventListener('change', pintar);
 cuando.addEventListener('input', pintarHorario); // antes de que el formulario guarde el borrador
 otra.addEventListener('change', pintar);
+casillaPuntos?.addEventListener('change', pintar);
 contraEntrega.addEventListener('change', pintar);
 transferencia.addEventListener('change', pintar);
 window.addEventListener('carrito', () => { if (!confirmar.disabled) { pintar(); if (!pasoRevision.hidden) mostrar('datos'); } });
@@ -198,5 +223,9 @@ try {
 
 pintarHorario();
 catalogo()
-  .then((c) => { articulos = c; pintar(); })
+  .then((c) => {
+    articulos = c;
+    pintar();
+    if (bloquePuntos) void miCuenta().then((x) => { misPuntos = x?.puntos ?? null; if (pasoRevision.hidden) pintar(); }).catch(() => { /* se compra igual, sin puntos */ });
+  })
   .catch(() => avisar('No pudimos cargar tu pedido. Revisa tu conexión y recarga la página.'));

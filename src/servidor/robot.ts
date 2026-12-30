@@ -10,7 +10,7 @@ const destino = (import.meta.env.MODE === 'pruebas' && env.TURNSTILE_URL_PRUEBA)
  * esta tienda y para esta acción. Si Cloudflare no responde se deja pasar, para no
  * perder ventas: el límite de intentos sigue protegiendo.
  */
-export async function esPersona(pase: unknown, accion: 'pedido' | 'opinion', request: Request): Promise<boolean> {
+export async function esPersona(pase: unknown, accion: 'pedido' | 'opinion' | 'cuenta', request: Request): Promise<boolean> {
   if (!env.TURNSTILE_CLAVE) { console.error('Falta TURNSTILE_CLAVE: no se comprueban robots.'); return true; }
   if (typeof pase !== 'string' || !pase || pase.length > 2048) return false;
   try {

@@ -11,6 +11,7 @@ declare module 'cloudflare:workers' {
     RESEND_CLAVE?: string;
     AVISO_CORREO?: string;
     AVISO_REMITENTE?: string;
+    AVISOS_LLAVE?: string;
     AVISO_URL_PRUEBA?: string;
     TURNSTILE_CLAVE?: string;
     TURNSTILE_URL_PRUEBA?: string;

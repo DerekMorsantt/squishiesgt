@@ -1,6 +1,11 @@
 import { env } from 'cloudflare:workers';
 import type { Opinion, Producto, Variante } from '@/shared/tipos';
 import { ordenarVendidos } from '@/shared/vendidos';
+import { correoActivo } from './correo';
+import { llavePublica } from './novedades';
+
+/** Qué puede ofrecer la tienda: cuentas por correo y notificaciones del navegador. */
+export const club = () => ({ cuentas: correoActivo(), llave: llavePublica() });
 
 interface FilaProducto {
   slug: string; nombre: string; descripcion: string; categoria: string; tipos: string; edad: string; aviso: string;

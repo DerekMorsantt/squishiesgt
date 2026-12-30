@@ -22,6 +22,10 @@ export default defineConfig((ctx) => ({
       /** Aviso de pedidos: clave de Resend y correo que lo recibe. */
       RESEND_CLAVE: bindings.secret(),
       AVISO_CORREO: bindings.secret(),
+      /** «Squishgt <avisos@dominio>» cuando el dominio está verificado en Resend. Enciende las cuentas. */
+      AVISO_REMITENTE: bindings.secret(),
+      /** Llave privada (JWK, ES256) que firma las notificaciones del navegador. */
+      AVISOS_LLAVE: bindings.secret(),
       /** Clave privada de Turnstile, contra pedidos y opiniones de robots. */
       TURNSTILE_CLAVE: bindings.secret(),
       // Llave pública de mentira para las pruebas locales. No existe en producción.

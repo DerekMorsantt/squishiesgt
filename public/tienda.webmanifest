@@ -1,0 +1,5 @@
+{
+  "id": "/", "name": "Squishgt", "short_name": "Squishgt", "lang": "es-GT", "start_url": "/", "scope": "/",
+  "display": "standalone", "background_color": "#fbf9fc", "theme_color": "#6f5a82",
+  "icons": [{ "src": "/icono-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png" }]
+}

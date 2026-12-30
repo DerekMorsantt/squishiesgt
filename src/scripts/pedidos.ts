@@ -7,18 +7,19 @@ import { aceptaContraEntrega, cotizar, entregaPara, validarDatos } from '@/share
 import { nuevaReferencia } from '@/shared/referencia';
 import { ruta } from '@/shared/ruta';
 import { catalogo } from './carrito';
+import { miCuenta } from './cuenta';
 
 const CLAVE = 'squishiesgt:pedidos-prueba';
 
 function todos(): Pedido[] {
   try {
     const p: unknown = JSON.parse(localStorage.getItem(CLAVE) ?? '[]');
-    return Array.isArray(p) ? (p as Pedido[]).map((x) => ({ ...x, descuento: x.descuento ?? 0, recargo: x.recargo ?? 0 })) : [];
+    return Array.isArray(p) ? (p as Pedido[]).map((x) => ({ ...x, descuento: x.descuento ?? 0, recargo: x.recargo ?? 0, canje: x.canje ?? 0 })) : [];
   } catch { return []; }
 }
 const escribir = (lista: Pedido[]) => localStorage.setItem(CLAVE, JSON.stringify(lista.slice(0, 50)));
 
-export interface Solicitud { claveUnica: string; lineas: Linea[]; datos: DatosEntrega; metodo: MetodoPago; totalVisto: number }
+export interface Solicitud { claveUnica: string; lineas: Linea[]; datos: DatosEntrega; metodo: MetodoPago; totalVisto: number; conPuntos?: boolean }
 export type Resultado = { ok: true; pedido: Pedido } | { ok: false; mensaje: string };
 
 const conServidor = import.meta.env.PUBLIC_SERVIDOR === '1';
@@ -41,10 +42,13 @@ function recordar(p: Pedido): void {
 /** Pedidos hechos en este dispositivo, del más reciente al más antiguo. */
 export async function misPedidos(): Promise<Pedido[]> {
   if (!conServidor) return todos();
-  const r = await Promise.allSettled(llaves().map((l) => buscar(l.ref, l.clave)));
+  // Con la sesión abierta se suman los que hizo desde otros dispositivos.
+  const cuenta = await miCuenta().catch(() => null);
+  const suyos = new Map([...(cuenta?.pedidos ?? []), ...llaves()].map((l) => [l.ref, l]));
+  const r = await Promise.allSettled([...suyos.values()].map((l) => buscar(l.ref, l.clave)));
   // Si uno falla se muestran los demás; solo es un error cuando fallan todos.
   if (r.length && r.every((x) => x.status === 'rejected')) throw new Error('pedidos');
-  return r.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value] : []));
+  return r.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value] : [])).sort((a, b) => b.creado.localeCompare(a.creado));
 }
 export const muestraEstado = conServidor;
 
@@ -80,7 +84,7 @@ export async function crear(s: Solicitud, caja: HTMLElement): Promise<Resultado>
   const pedido: Pedido = {
     referencia: nuevaReferencia(), claveUnica: s.claveUnica, creado: new Date().toISOString(),
     estado: 'recibido',
-    entrega, metodo: s.metodo, datos, lineas: c.lineas, subtotal: c.subtotal, descuento: c.descuento, recargo: c.recargo, envio: c.envio, total: c.total,
+    entrega, metodo: s.metodo, datos, lineas: c.lineas, subtotal: c.subtotal, descuento: c.descuento, canje: 0, recargo: c.recargo, envio: c.envio, total: c.total,
     porConfirmar: c.faltanPrecios || c.envio === null,
   };
   try { escribir([pedido, ...todos()]); } catch { return { ok: false, mensaje: 'Tu navegador no permite guardar el pedido de prueba.' }; }

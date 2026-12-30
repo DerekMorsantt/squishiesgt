@@ -1,0 +1,53 @@
+---
+import { env } from 'cloudflare:workers';
+import Panel from './Panel.astro';
+import { miniatura } from '@/data/articulos';
+import { club, productosActivos } from '@/servidor/fuente';
+import { pendientes, ultimoAviso, type Aviso } from '@/servidor/novedades';
+const { cuentas, llave } = club();
+const [t, c, a] = await env.DB.batch([
+  env.DB.prepare('SELECT COUNT(*) AS n FROM dispositivos'),
+  env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(avisos), 0) AS correo FROM cuentas'),
+  env.DB.prepare('SELECT * FROM avisos ORDER BY id DESC LIMIT 20'),
+]);
+const personas = c?.results[0] as { n: number; correo: number };
+const anteriores = (a?.results ?? []) as Aviso[];
+const ultimo = await ultimoAviso();
+const faltan = ultimo && (await pendientes(ultimo.id));
+const nuevos = (await productosActivos()).filter((p) => p.nuevo).slice(0, 24);
+const cifras = [['Notificaciones activas', (t?.results[0] as { n: number }).n], ['Reciben correo', personas.correo], ['Cuentas', personas.n]];
+const fecha = (x: string) => new Date(`${x.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
+---
+<Panel titulo="Avisos">
+  <h1 class="text-4xl">Avisos de productos nuevos</h1>
+  <p class="mt-2 text-tinta">Suba primero los productos y envíe un solo aviso por todos.</p>
+  {!cuentas && <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold">Las cuentas y los correos se encienden cuando su dominio esté verificado en Resend.</p>}
+  {!llave && <p class="mt-4 rounded-2xl bg-sol/40 p-4 font-semibold">Falta la llave de las notificaciones.</p>}
+  <dl class="mt-5 grid grid-cols-3 gap-x-6 border-y-2 border-lila-200 py-5">
+    {cifras.map(([k, v]) => <div><dt class="text-tinta">{k}</dt><dd class="font-titulo text-3xl font-semibold">{v}</dd></div>)}
+  </dl>
+  <p class="error text-base!" role="alert" data-error hidden></p>
+  <p class="mt-4 font-semibold" role="status" data-avance></p>
+  {ultimo && faltan && faltan.telefonos + faltan.correos > 0 && <div class="mt-4 rounded-2xl bg-lila-100 p-5"><p>El aviso «{ultimo.titulo}» todavía no llega a {faltan.telefonos + faltan.correos} {faltan.telefonos + faltan.correos === 1 ? 'destino' : 'destinos'}.</p><button type="button" class="boton mt-3" data-continuar={ultimo.id} data-espera disabled>Continuar el envío</button></div>}
+
+  <form class="mt-8 max-w-2xl" data-aviso novalidate>
+    <h2 class="text-2xl">Nuevo aviso</h2>
+    <label for="titulo" class="mt-4 block font-semibold">Título</label>
+    <input id="titulo" name="titulo" class="campo" maxlength="60" value="¡Llegaron nuevos squishies!" />
+    <label for="texto" class="mt-4 block font-semibold">Mensaje</label>
+    <textarea id="texto" name="texto" class="campo" rows="3" maxlength="160">Ya puedes verlos en la tienda. Hay pocas unidades de cada uno.</textarea>
+    {nuevos.length > 0 && <fieldset class="mt-5">
+      <legend class="font-semibold">Productos que aparecen en el correo (hasta 6)</legend>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        {nuevos.map((p) => <label class="opcion items-center!"><input type="checkbox" name="productos" value={p.slug} class="mt-0!" /><img src={new URL(miniatura(p.portada), Astro.url.origin).pathname} alt="" width="48" height="48" loading="lazy" class="size-12 object-contain" />{p.nombre}</label>)}
+      </div>
+    </fieldset>}
+    <button type="submit" class="boton mt-6" data-espera disabled>Enviar aviso</button>
+  </form>
+
+  {anteriores.length > 0 && <section class="mt-12">
+    <h2 class="text-2xl">Enviados</h2>
+    <ul class="mt-3 divide-y-2 divide-lila-200">{anteriores.map((x) => <li class="py-3"><strong class="font-semibold">{x.titulo}</strong><span class="block">{x.texto}</span><span class="block text-sm text-tinta">{fecha(x.creado)}</span></li>)}</ul>
+  </section>}
+</Panel>
+<script>import '@/scripts/admin-avisos';</script>

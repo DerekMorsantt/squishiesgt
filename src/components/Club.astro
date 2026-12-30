@@ -1,0 +1,33 @@
+---
+/** Bloque del inicio: cuenta con puntos y avisos de productos nuevos. Solo existe con servidor. */
+import AvisosTelefono from './AvisosTelefono.astro';
+import Entrar from './Entrar.astro';
+import { club } from '@fuente';
+import { fotos } from '@/shared/cuenta';
+import { cantidadPuntos, puntosNecesarios } from '@/shared/puntos';
+const { cuentas, llave } = club();
+---
+{(cuentas || llave) && <section class="ancho pt-14" data-club>
+  <div class="grid gap-x-12 gap-y-7 rounded-[2.1rem] bg-lavanda p-7 sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:p-13">
+    <div class="min-w-0" data-visitante>
+      <h2 class="text-3xl leading-tight sm:text-4xl">{cuentas ? 'Junta puntos y llévate squishies gratis' : 'Entérate primero de lo nuevo'}</h2>
+      {cuentas ? <>
+        <p class="mt-3 max-w-lg text-lg">Ganas 1 punto por cada quetzal en productos. Con {cantidadPuntos(puntosNecesarios(2500))} te llevas un squishy de Q25.</p>
+        <div class="mt-5"><Entrar /></div>
+      </> : <p class="mt-3 max-w-lg text-lg">Recibe un aviso cuando lleguen nuevos squishies.</p>}
+    </div>
+    {cuentas && <div class="flex min-w-0 items-center gap-5" data-conectado hidden>
+      <img src="/zoe/saluda.webp" alt="" width="256" height="256" class="size-24 rounded-full sm:size-28" data-mi-foto />
+      <div class="min-w-0">
+        <h2 class="break-words text-3xl leading-tight sm:text-4xl">Hola<span data-mi-nombre></span></h2>
+        <p class="mt-1 text-lg">Tienes <strong data-mis-puntos></strong>.</p>
+        <a href="/cuenta/" class="boton mt-4">Ver mi cuenta</a>
+      </div>
+    </div>}
+    <div class="flex min-w-0 flex-col justify-between gap-6">
+      {cuentas && <div class="flex -space-x-4" aria-hidden="true">{(['lentes', 'abrazo', 'reina', 'musica', 'guino'] as const satisfies readonly (keyof typeof fotos)[]).map((f) => <img src={`/zoe/${f}.webp`} alt="" width="256" height="256" loading="lazy" class="w-1/5 max-w-24 rounded-full border-4 border-lavanda" />)}</div>}
+      {llave && <AvisosTelefono llave={llave} />}
+    </div>
+  </div>
+</section>}
+<script>import '@/scripts/club';</script>

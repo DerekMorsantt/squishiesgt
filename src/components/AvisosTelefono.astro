@@ -1,0 +1,11 @@
+---
+/** Notificaciones del navegador, sin cuenta ni correo. */
+interface Props { llave: string }
+const { llave } = Astro.props;
+---
+<div data-telefono data-llave={llave}>
+  <p class="font-semibold">Notificaciones en este dispositivo</p>
+  <p class="mt-0.5" data-telefono-texto role="status">Te avisamos de los productos nuevos, sin correo ni cuenta.</p>
+  <button type="button" class="boton boton-claro mt-3" data-telefono-boton data-espera disabled>Activar notificaciones</button>
+</div>
+<script>import '@/scripts/telefono';</script>

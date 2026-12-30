@@ -1,0 +1,25 @@
+---
+/** Entrar con el correo y un código, sin contraseña. Lo usan el inicio y «Mi cuenta». */
+---
+<div data-entrar>
+  <form data-paso-correo novalidate>
+    <label for="correo-cuenta" class="font-semibold">Tu correo</label>
+    <div class="mt-1.5 flex flex-wrap gap-3">
+      <input id="correo-cuenta" name="correo" type="email" autocomplete="email" maxlength="120" required class="campo mt-0! min-w-0 flex-[1_1_14rem]" aria-describedby="error-cuenta" />
+      <button type="submit" class="boton" data-espera disabled>Continuar</button>
+    </div>
+    <label class="mt-2 flex min-h-11 items-center gap-2.5"><input type="checkbox" name="avisos" checked class="size-5 shrink-0 accent-morado" /> Quiero recibir por correo los productos nuevos</label>
+    <div data-robot></div>
+  </form>
+  <form data-paso-codigo novalidate hidden>
+    <p>Enviamos un código a <strong class="break-all" data-destino></strong>. Si no lo ves, revisa tu correo no deseado.</p>
+    <label for="codigo-cuenta" class="mt-3 block font-semibold">Código de 6 números</label>
+    <div class="mt-1.5 flex flex-wrap gap-3">
+      <input id="codigo-cuenta" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="campo mt-0! w-40! text-xl! tracking-[0.2em]" aria-describedby="error-cuenta" />
+      <button type="submit" class="boton">Entrar</button>
+    </div>
+    <button type="button" class="enlace mt-1 min-h-11 text-noche!" data-otro-correo>Usar otro correo o pedir otro código</button>
+  </form>
+  <p id="error-cuenta" class="error text-base!" role="alert" data-error-cuenta hidden></p>
+</div>
+<script>import '@/scripts/entrar';</script>
