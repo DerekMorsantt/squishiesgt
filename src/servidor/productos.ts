@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { cajaSorpresa } from '@/data/catalogo';
 import { aSlug, type ProductoEditado } from '@/shared/producto';
+import { olvidarProductos } from './fuente';
 
 /** Guarda un producto. `slug` vacío = nuevo. Devuelve su slug, o null si no existe. */
 export async function guardarProducto(slug: string, p: ProductoEditado): Promise<string | null> {
@@ -42,6 +43,7 @@ export async function guardarProducto(slug: string, p: ProductoEditado): Promise
     db.prepare('UPDATE productos SET preventa = ?, suavidad = ?, tamano = ?, costo = ?, estilos = ? WHERE slug = ?').bind(p.preventa, p.suavidad, p.tamano, p.costo, +p.estilos, slug),
     ...variantes.map((v) => db.prepare('UPDATE variantes SET precio_antes = ? WHERE id = ?').bind(v.precioAntes, v.id)),
   ]);
+  olvidarProductos();
   return slug;
 }
 
@@ -54,5 +56,6 @@ export async function venderFuera(variante: string, cantidad: number, paraCaja =
     env.DB.prepare('UPDATE productos SET existencias_totales = existencias_totales - ?1 WHERE slug = (SELECT producto FROM variantes WHERE id = ?2) AND existencias_totales >= ?1 AND slug <> ?3').bind(cantidad, variante, cajaSorpresa),
     env.DB.prepare('UPDATE variantes SET existencias = existencias - ?1 WHERE id = ?2 AND existencias >= ?1 AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL').bind(cantidad, variante),
   ]);
+  olvidarProductos();
   return r.some((x) => x.meta.changes > 0);
 }

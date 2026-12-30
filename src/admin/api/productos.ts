@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { olvidarProductos } from '@/servidor/fuente';
 import { guardarProducto } from '@/servidor/productos';
 import { falla, json, leerJson } from '@/servidor/respuestas';
 import { validarProducto } from '@/shared/producto';
@@ -20,5 +21,6 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
   const d = await leerJson(request);
   if (typeof d?.slug !== 'string' || typeof d.activo !== 'boolean') return falla('Solicitud no válida.');
   await env.DB.prepare('UPDATE productos SET activo = ? WHERE slug = ?').bind(+d.activo, d.slug).run();
+  olvidarProductos();
   return json({ activo: d.activo });
 };

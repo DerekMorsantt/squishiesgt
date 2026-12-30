@@ -71,6 +71,7 @@ test('entra desde el inicio con su correo, elige su Zoe y cierra sesión', async
   await page.getByLabel('Código de 6 números').fill(codigoDe('ana@example.com'));
   await expect(page).toHaveURL(/\/cuenta\/$/);
   await expect(page.locator('[data-cuenta]')).toContainText('0 puntos');
+  await expect(page.locator('[data-falta]')).toHaveText('Te faltan 500 puntos para un squishy gratis');
   // La base guarda «saluda», una foto que ya no existe: se muestra la inicial.
   await expect(page.locator('[data-cuenta] [data-mi-foto]')).toHaveAttribute('src', '/zoe/mono.webp');
   await expect(page.getByText('Todavía no tienes pedidos.')).toBeVisible();
@@ -132,28 +133,47 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   expect((await pedir(request, 'bun-sorpresa', 1, 3000, true)).status()).toBe(401); // sin cuenta
   await entrar(request, 'puntos@example.com');
   expect((await pedir(request, 'bun-sorpresa', 1, 3000, true)).status()).toBe(409); // no alcanzan
-  // Q600 con 5 % menos son 570 puntos; todavía no se ganan.
+  // Q600 con 5 % menos son 570 puntos, y se ganan 1.5 veces por pasar de Q250; todavía no se ganan.
   const { pedido } = await (await pedir(request, 'caja-sorpresa-150', 4, 57_000 + 3000)).json();
   expect(pedido.cuenta).toBeUndefined();
   expect((await datosDe(request))!.puntos).toBe(0);
   await estado(request, pedido.referencia, 'preparando', 'enviado', 'entregado');
-  expect((await datosDe(request))!.puntos).toBe(570);
+  expect((await datosDe(request))!.puntos).toBe(855);
 
   // Dos canjes a la vez: solo alcanza para uno.
   const r = await Promise.all([pedir(request, 'bun-sorpresa', 1, 3000, true), pedir(request, 'bun-sorpresa', 1, 3000, true)]);
   expect(r.map((x) => x.status()).sort()).toEqual([201, 409]);
   const canje = (await r.find((x) => x.status() === 201)!.json()).pedido;
   expect(canje).toMatchObject({ canje: 2500, total: 3000 });
-  expect((await datosDe(request))!.puntos).toBe(70);
+  expect((await datosDe(request))!.puntos).toBe(355);
   await estado(request, canje.referencia, 'cancelado');
-  expect((await datosDe(request))!.puntos).toBe(570);
+  expect((await datosDe(request))!.puntos).toBe(855);
+
+  // Los premios dicen cuánto falta para cada squishy, o que ya se puede canjear.
+  await page.context().addCookies((await request.storageState()).cookies);
+  await page.goto('cuenta/');
+  await expect(page.locator('[data-falta]')).toHaveText('¡Ya puedes llevarte un squishy gratis!');
+  await page.locator('[data-cuenta]').getByRole('link', { name: 'Canjear puntos' }).click();
+  await expect(page.locator('[data-tengo]')).toHaveText('855 puntos');
+  await expect(page.locator('[data-premios] li', { hasText: 'Bun Sorpresa' })).toContainText('Ya puedes canjearlo');
+  await expect(page.locator('[data-premios] li', { hasText: 'Vaca Pinch Toy' })).toContainText('Te faltan 645');
+  // Todo el catálogo, de menor a mayor.
+  const costos = await page.locator('[data-premios] progress').evaluateAll((l) => l.map((x) => (x as HTMLProgressElement).max));
+  expect(costos.length).toBeGreaterThan(35);
+  expect(costos).toEqual([...costos].sort((x, y) => x! - y!));
+  await expect(page.locator('header nav:visible').getByRole('link', { name: 'Canjear puntos' })).toHaveAttribute('aria-current', 'page');
+  const sinCuenta = await playwright.request.newContext({ baseURL: `${origen}/` });
+  expect((await sinCuenta.get('premios/', { maxRedirects: 0 })).headers().location).toBe('/cuenta/');
+  expect(await (await sinCuenta.get('')).text()).not.toContain('Canjear </span>');
+  await sinCuenta.dispose();
+  await sinDesborde(page);
 
   // En la página: si alcanzan, los productos quedan pagados y solo se cobra el envío.
   await page.context().addCookies((await request.storageState()).cookies);
   await page.goto('producto/bun-sorpresa/');
   await page.getByRole('button', { name: /Agregar/ }).first().click();
   await page.goto('checkout/');
-  await expect(page.locator('[data-puntos]')).toContainText('Tienes 570 puntos y los productos de este pedido cuestan 500 puntos');
+  await expect(page.locator('[data-puntos]')).toContainText('Tienes 855 puntos y los productos de este pedido cuestan 500 puntos');
   await page.getByLabel('Pagar todos los productos con mis puntos').check();
   for (const [k, v] of Object.entries({ nombre: datos.nombre, telefono: datos.telefono, direccion: datos.direccion, referencias: datos.referencias })) await page.locator(`#${k}`).fill(v);
   await page.locator('#departamento').selectOption('Guatemala');
@@ -164,7 +184,7 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
   await expect(page).toHaveURL(/\/pedido\//);
   await expect(page.getByText('Pagado con 500 puntos')).toBeVisible();
-  expect((await datosDe(request))!.puntos).toBe(70);
+  expect((await datosDe(request))!.puntos).toBe(355);
   const mios = async (r: APIRequestContext, llaves: unknown = []) => ((await (await enviar(r, 'api/mis-pedidos/', { llaves })).json()) as { pedidos: { referencia: string; claveUnica: string }[] }).pedidos;
   const suyos = await mios(request);
   expect(suyos).toHaveLength(3);
@@ -175,9 +195,11 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   expect((await mios(ajeno, [{ ref, clave }])).map((p) => p.referencia)).toEqual([ref]);
   await ajeno.dispose();
 
-  // Devolver el primero quita lo ganado, sin dejar deuda.
+  // Devolver el primero quita lo ganado.
+  // Simula una compra entregada con otra regla de puntos: se quita lo que se dio, no lo que daría hoy.
+  conBase((b) => { b.prepare("UPDATE movimientos SET cantidad = 300 WHERE motivo = 'compra' AND referencia = ?").run(pedido.referencia); });
   await estado(request, pedido.referencia, 'devuelto');
-  expect((await datosDe(request))!.puntos).toBe(0);
+  expect((await datosDe(request))!.puntos).toBe(55);
   expect((await cuenta(request, { accion: 'eliminar' })).status()).toBe(200);
   expect(await datosDe(request)).toBeNull();
   await page.goto(`pedido/?ref=${pedido.referencia}&clave=${pedido.claveUnica}`);
@@ -204,7 +226,7 @@ test('un pedido sin atender se borra a los 5 días y devuelve unidades y puntos'
   const vence = (await (await pedir(request, 'bun-sorpresa', 1, 3000, true)).json()).pedido;
   const atendido = (await (await pedir(request, 'bun-sorpresa', 1, 5500)).json()).pedido;
   await estado(request, atendido.referencia, 'preparando');
-  expect((await datosDe(request))!.puntos).toBe(70);
+  expect((await datosDe(request))!.puntos).toBe(355);
   expect(unidades()).toBe(antes - 2);
   await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': (await admin())['Cf-Access-Jwt-Assertion'] });
 
@@ -221,7 +243,7 @@ test('un pedido sin atender se borra a los 5 días y devuelve unidades y puntos'
   await expect(page.getByText(vence.referencia)).toHaveCount(0);
   expect((await request.get(`admin/pedidos/${vence.referencia}/`, { headers: await admin() })).status()).toBe(404);
   expect((await request.get(`admin/pedidos/${caja.referencia}/`, { headers: await admin() })).status()).toBe(200);
-  expect((await datosDe(request))!.puntos).toBe(570);
+  expect((await datosDe(request))!.puntos).toBe(855);
   expect(unidades()).toBe(antes - 1);
 
   await estado(request, atendido.referencia, 'cancelado');
@@ -284,6 +306,8 @@ test('recomendar a un amigo da 100 puntos cuando recibe su primera compra', asyn
   await sinDesborde(page);
 
   // Si el amigo devuelve la compra, se descuentan; borrar la cuenta no afecta los pedidos.
+  // Simula una compra entregada con otra regla de puntos: se quita lo que se dio, no lo que daría hoy.
+  conBase((b) => { b.prepare("UPDATE movimientos SET cantidad = 300 WHERE motivo = 'compra' AND referencia = ?").run(pedido.referencia); });
   await estado(request, pedido.referencia, 'devuelto');
   expect(await saldo()).toBe(25);
   expect((await cuenta(request, { accion: 'eliminar' })).status()).toBe(200);
@@ -337,6 +361,25 @@ test('el botón de descargar la app abre la instalación o los pasos, solo en te
     else await expect(b).toHaveCount(0);
     await otro.close();
   }
+});
+
+test('una misma conexión no puede hacer pedidos sin límite', async ({ request }) => {
+  const estados: number[] = [];
+  for (let i = 0; i < 7; i++) estados.push((await request.post('api/pedidos/', { headers: { Origin: origen, 'CF-Connecting-IP': '198.19.0.9' }, data: { robot: 'pase-pedido', claveUnica: randomUUID(), metodo: 'contra-entrega', datos, lineas: [] } })).status());
+  expect(new Set(estados.slice(0, 5)).has(429)).toBe(false);
+  expect(estados.slice(5)).toEqual([429, 429]);
+});
+
+test('las páginas no se guardan en intermediarios, se adelantan y salen en el mapa del sitio', async ({ request }) => {
+  const h = (await request.get('catalogo/')).headers();
+  expect(h['cache-control']).toBe('private, no-cache');
+  expect(h['speculation-rules']).toBe('"/adelantar.json"');
+  const reglas = await request.get('adelantar.json');
+  expect(reglas.headers()['content-type']).toContain('application/speculationrules+json');
+  const mapa = await (await request.get('sitemap.xml')).text();
+  expect(mapa).toContain('/producto/bun-sorpresa/');
+  expect(mapa).not.toContain('/admin');
+  expect((await request.get('sitemap.xml/')).status()).not.toBe(500);
 });
 
 test('las estadísticas de visitas no se cargan donde hay datos de clientes', async ({ request }) => {

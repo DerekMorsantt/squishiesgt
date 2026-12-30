@@ -2,6 +2,9 @@
 export const puntos = {
   /** Puntos que se ganan por cada quetzal en productos. */
   porQuetzal: 1,
+  /** Si los productos pagados pasan de este monto, en centavos, se ganan más puntos. */
+  extraDesde: 25_000,
+  extra: 1.5,
   /** Puntos que cuesta cada quetzal al canjear. */
   canjePorQuetzal: 20,
   /** Los que gana quien recomienda, cuando su amigo recibe la primera compra. */
@@ -9,8 +12,10 @@ export const puntos = {
 } as const;
 
 /** Los que se ganan al recibir un pedido, sin contar el envío. */
-export const puntosGanados = (p: { subtotal: number; descuento: number; canje: number }): number =>
-  p.canje > 0 ? 0 : Math.floor(((p.subtotal - p.descuento) * puntos.porQuetzal) / 100);
+export const puntosGanados = (p: { subtotal: number; descuento: number; canje: number }): number => {
+  const pagado = p.subtotal - p.descuento;
+  return p.canje > 0 ? 0 : Math.floor((pagado * puntos.porQuetzal * (pagado > puntos.extraDesde ? puntos.extra : 1)) / 100);
+};
 
 /** Los que hacen falta para llevarse gratis productos por ese monto, en centavos. */
 export const puntosNecesarios = (centavos: number): number => Math.ceil((centavos * puntos.canjePorQuetzal) / 100);

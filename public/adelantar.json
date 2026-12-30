@@ -1,0 +1,64 @@
+{
+ "prefetch": [
+  {
+   "where": {
+    "and": [
+     {
+      "href_matches": "/*"
+     },
+     {
+      "not": {
+       "href_matches": "/admin*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/admin/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/api/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/pedido/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/baja/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/cuenta/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/checkout/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/brand/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/fotos/*"
+      }
+     },
+     {
+      "not": {
+       "href_matches": "/videos/*"
+      }
+     }
+    ]
+   },
+   "eagerness": "moderate"
+  }
+ ]
+}

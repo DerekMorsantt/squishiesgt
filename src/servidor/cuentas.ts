@@ -21,14 +21,15 @@ function codigoNuevo(): string {
 export type Paso = { ok: true } | { ok: false; mensaje: string; estado: number };
 const no = (mensaje: string, estado = 400) => ({ ok: false as const, mensaje, estado });
 
-/** Una misma conexión no puede gastar los correos de todos. El margen es amplio: muchos celulares comparten una. */
-const maximoPorVisita = import.meta.env.MODE === 'pruebas' ? 3 : 10;
-async function excedeVisita(visita: string): Promise<boolean> {
+/** Una misma conexión no puede gastar los correos de todos ni apartar todo el inventario. El margen es amplio: muchos celulares comparten una. */
+const enPruebas = import.meta.env.MODE === 'pruebas';
+const topes = { codigo: enPruebas ? 3 : 10, pedido: enPruebas ? 5 : 20 };
+export async function excedeVisita(visita: string, tipo: keyof typeof topes): Promise<boolean> {
   if (!visita) return false;
   const dia = new Date().toISOString().slice(0, 10);
   const [r] = await env.DB.batch([
     env.DB.prepare('INSERT INTO codigos_visita (dia, visita, cantidad) VALUES (?1, ?2, 1) ON CONFLICT (dia, visita) DO UPDATE SET cantidad = cantidad + 1 WHERE cantidad < ?3 RETURNING cantidad')
-      .bind(dia, await huella(`${dia}|${visita}|${env.TURNSTILE_CLAVE ?? ''}`), maximoPorVisita),
+      .bind(dia, await huella(`${dia}|${tipo === 'codigo' ? '' : `${tipo}|`}${visita}|${env.TURNSTILE_CLAVE ?? ''}`), topes[tipo]),
     env.DB.prepare('DELETE FROM codigos_visita WHERE dia < ?').bind(dia),
   ]);
   return !r?.results.length;
@@ -38,7 +39,7 @@ async function excedeVisita(visita: string): Promise<boolean> {
 export async function enviarCodigo(valor: unknown, visita: string): Promise<Paso> {
   const correo = correoValido(valor);
   if (!correo) return no('Revisa el correo; parece incompleto.');
-  if (await excedeVisita(visita)) return no('Pediste demasiados códigos hoy. Intenta de nuevo mañana.', 429);
+  if (await excedeVisita(visita, 'codigo')) return no('Pediste demasiados códigos hoy. Intenta de nuevo mañana.', 429);
   const ahora = Date.now();
   const codigo = codigoNuevo();
   const guardado = await env.DB.prepare(`INSERT INTO codigos (correo, huella, vence, enviado, desde) VALUES (?1, ?2, ?3, ?4, ?4)

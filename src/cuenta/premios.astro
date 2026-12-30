@@ -1,0 +1,50 @@
+---
+/** Squishies que se pueden pedir con puntos y cuánto le falta a cada quien. */
+import Base from '@/layouts/Base.astro';
+import { miniatura } from '@/data/articulos';
+import { club } from '@fuente';
+import { cuentaDe, datosCuenta } from '@/servidor/cuentas';
+import { premios } from '@/servidor/fuente';
+import { quetzales } from '@/shared/dinero';
+import { cantidadPuntos, puntos } from '@/shared/puntos';
+import { ruta } from '@/shared/ruta';
+
+if (!club().cuentas) return Astro.redirect('/');
+const id = await cuentaDe(Astro.cookies);
+const [cuenta, lista] = await Promise.all([id ? datosCuenta(id) : null, premios()]);
+if (!cuenta) return Astro.redirect('/cuenta/');
+const tengo = cuenta.puntos;
+const ganar = [
+  ['1 punto', 'por cada quetzal en productos'],
+  [`${puntos.extra} puntos`, `por cada quetzal si compras más de ${quetzales(puntos.extraDesde)} en productos`],
+  [`${puntos.porRecomendar} puntos`, 'por cada amigo que recomiendes y compre'],
+];
+---
+<Base titulo="Canjear puntos" privada volver="/cuenta/">
+  <div class="ancho max-w-4xl pt-4">
+    <h1 class="text-4xl sm:text-5xl">Canjear puntos</h1>
+    <section class="mt-6 rounded-[2rem] bg-ciruela p-6 text-white sm:p-8">
+      <p class="text-xl">Tienes <strong class="block font-titulo text-5xl font-semibold text-sol" data-tengo>{cantidadPuntos(tengo)}</strong></p>
+      <p class="mt-3 text-lg">Completa los puntos de un squishy y llévatelo gratis. Solo pagas el envío.</p>
+      <ul class="mt-4 grid gap-x-8 gap-y-3 border-t border-white/25 pt-4 sm:grid-cols-3">
+        {ganar.map(([cuanto, como]) => <li><strong class="block font-titulo text-xl font-medium text-sol">{cuanto}</strong>{como}</li>)}
+      </ul>
+    </section>
+    <p class="mt-6 text-lg">Para canjear, agrega tu squishy al carrito y elige pagar con tus puntos.</p>
+    <ul class="mt-4 grid gap-4 md:grid-cols-2" data-premios>
+      {lista.map(({ producto: p, cuesta, agotado }) => {
+        const falta = Math.max(0, cuesta - tengo);
+        return <li class:list={['relative flex items-center gap-4 rounded-[2rem] border-2 border-lila-200 bg-white p-4', agotado && 'opacity-45']}>
+          <img src={ruta(miniatura(p.portada))} alt="" width="400" height="400" loading="lazy" class="size-24 shrink-0 object-contain" />
+          <div class="min-w-0 flex-1">
+            <h2 class="text-lg leading-tight"><a href={ruta(`/producto/${p.slug}/`)} class="after:absolute after:inset-0">{p.nombre}</a></h2>
+            <progress class="avance mt-2.5" max={cuesta} value={Math.min(tengo, cuesta)} aria-label={`Puntos para ${p.nombre}`} />
+            <p class="mt-1.5 font-semibold">{Math.min(tengo, cuesta).toLocaleString('en-US')} de {cantidadPuntos(cuesta)}</p>
+            {agotado ? <p>Agotado</p> : falta ? <p class="text-tinta">Te faltan {falta.toLocaleString('en-US')}</p>
+              : <p class="mt-1.5 w-fit rounded-full bg-sol px-3 py-0.5 font-semibold">Ya puedes canjearlo</p>}
+          </div>
+        </li>;
+      })}
+    </ul>
+  </div>
+</Base>

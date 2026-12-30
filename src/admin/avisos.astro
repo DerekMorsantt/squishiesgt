@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import Panel from './Panel.astro';
 import { miniatura } from '@/data/articulos';
-import { club, productosActivos } from '@/servidor/fuente';
+import { club, productosAlDia } from '@/servidor/fuente';
 import { ultimaFalla } from '@/servidor/correo';
 import { pendientes, ultimoAviso, type Aviso } from '@/servidor/novedades';
 const { cuentas, llave } = club();
@@ -16,7 +16,7 @@ const anteriores = (a?.results ?? []) as Aviso[];
 const ultimo = await ultimoAviso();
 const falla = await ultimaFalla();
 const faltan = ultimo && (await pendientes(ultimo.id));
-const nuevos = (await productosActivos()).filter((p) => p.nuevo).slice(0, 24);
+const nuevos = (await productosAlDia()).filter((p) => p.nuevo).slice(0, 24);
 const cifras = [['Notificaciones activas', (t?.results[0] as { n: number }).n], ['Reciben correo', personas.correo], ['Cuentas', personas.n]];
 const fecha = (x: string) => new Date(`${x.replace(' ', 'T')}Z`).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium', timeStyle: 'short' });
 ---

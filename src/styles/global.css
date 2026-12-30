@@ -234,3 +234,13 @@
 /* Botón para descargar la app: solo en teléfonos y si la tienda no está abierta ya como app. */
 .solo-telefono { display: none; }
 @media (pointer: coarse) and (max-width: 40rem) and (display-mode: browser) { .solo-telefono:not([hidden]) { display: block; } }
+
+/* Cuánto falta para un premio. */
+.avance { display: block; width: 100%; height: 0.85rem; border: 0; border-radius: 99px; overflow: hidden; appearance: none; background: var(--color-lila-200); }
+.avance::-webkit-progress-bar { background: var(--color-lila-200); }
+.avance::-webkit-progress-value { border-radius: 99px; background: #a020ff; }
+.avance::-moz-progress-bar { border-radius: 99px; background: #a020ff; }
+.avance-claro { height: 1.1rem; background: rgb(255 255 255 / 0.25); }
+.avance-claro::-webkit-progress-bar { background: rgb(255 255 255 / 0.25); }
+.avance-claro::-webkit-progress-value { background: #c65cff; }
+.avance-claro::-moz-progress-bar { background: #c65cff; }

@@ -49,8 +49,8 @@ function pintarPuntos(sin: Cotizacion): void {
   $('[data-puntos-opcion]', bloquePuntos).hidden = !alcanza;
   $('[data-puntos-entrar]', bloquePuntos).hidden = misPuntos !== null;
   $('[data-puntos-texto]', bloquePuntos).textContent = misPuntos === null ? `Entra a tu cuenta y gana ${gana} con esta compra. También puedes comprar sin cuenta.`
-    : alcanza ? `Tienes ${cantidadPuntos(misPuntos)} y los productos de este pedido cuestan ${cantidadPuntos(cuesta)}. Si los usas, solo pagas el envío.`
-    : `Tienes ${cantidadPuntos(misPuntos)}. Los productos de este pedido cuestan ${cantidadPuntos(cuesta)}. Con esta compra ganas ${gana} al recibirla.`;
+    : alcanza ? `Tienes ${cantidadPuntos(misPuntos)} y los productos de este pedido cuestan ${cantidadPuntos(cuesta)}. ¡Te los puedes llevar gratis! Solo pagas el envío.`
+    : `Tienes ${cantidadPuntos(misPuntos)}. Con esta compra ganas ${gana} más cuando la recibas.${cuesta > 0 ? ` Para llevarte gratis estos productos te faltan ${cantidadPuntos(cuesta - misPuntos)}.` : ''}`;
   bloquePuntos.hidden = false;
 }
 

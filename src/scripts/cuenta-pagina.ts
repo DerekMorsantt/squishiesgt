@@ -24,6 +24,12 @@ function pintar(c: DatosCuenta | null): void {
   if (!c) return;
   $('[data-mi-correo]', raiz).textContent = c.correo;
   enlace.value = `${location.origin}/?de=${c.invitacion}`;
+  const meta = raiz.querySelector<HTMLElement>('[data-meta]');
+  if (meta) {
+    const falta = Number(meta.dataset.meta) - c.puntos;
+    $<HTMLProgressElement>('progress', meta).value = c.puntos;
+    $('[data-falta]', meta).textContent = falta > 0 ? `Te faltan ${cantidadPuntos(falta)} para un squishy gratis` : '¡Ya puedes llevarte un squishy gratis!';
+  }
   $('[data-sin-movimientos]', raiz).hidden = c.movimientos.length > 0;
   $('[data-movimientos]', raiz).replaceChildren(...c.movimientos.map((m) => h('li', { class: 'flex items-baseline justify-between gap-4 py-3' },
     h('span', {}, `${titulos[m.motivo]} ${m.referencia}`.trim(), h('span', { class: 'block text-sm text-lila-200' }, fecha(m.creado))),

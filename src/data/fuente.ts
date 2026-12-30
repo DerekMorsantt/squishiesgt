@@ -10,7 +10,7 @@ export const club = (): { cuentas: boolean; llave: string | null } => ({ cuentas
 /** Foto de perfil de quien visita, si inició sesión. */
 export const fotoDe = async (_cookies: unknown): Promise<Foto | null> => null;
 
-export const productosActivos = async (): Promise<Producto[]> => activos;
+export const productosActivos = async (_maximo?: number): Promise<Producto[]> => activos;
 
 /** El sitio fijo no conoce las ventas: usa los elegidos en el catálogo. */
 export const masVendidos = async (limite: number, productos: Producto[]): Promise<Producto[]> => ordenarVendidos(productos, new Map(), limite);

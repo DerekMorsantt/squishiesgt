@@ -12,7 +12,7 @@ const ajustes = { ...env, CERTIFICADOS_PRUEBA: import.meta.env.MODE === 'pruebas
 
 /** Estadísticas de visitas de Cloudflare. No se cargan donde hay datos de clientes. */
 const estadisticas = 'https://static.cloudflareinsights.com';
-const sinEstadisticas = /^\/(admin|api|cuenta|baja|pedido|mis-pedidos|checkout)(\/|$)/i;
+const sinEstadisticas = /^\/(admin|api|cuenta|premios|baja|pedido|mis-pedidos|checkout)(\/|$)/i;
 
 /** Las visitas hacen de reloj: una vez por hora se borran los pedidos sin atender. */
 let ultimaLimpieza = 0;
@@ -56,5 +56,11 @@ export const onRequest = defineMiddleware(async (contexto, seguir) => {
   r.headers.set('Cross-Origin-Resource-Policy', url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/') ? 'same-origin' : 'cross-origin');
   r.headers.set('Strict-Transport-Security', 'max-age=31536000');
   if (privada || url.pathname.startsWith('/api/')) r.headers.set('Cache-Control', 'no-store');
+  else if (r.headers.get('Content-Type')?.startsWith('text/html')) {
+    // La página puede llevar la foto de quien visita: ningún intermediario la guarda.
+    r.headers.set('Cache-Control', 'private, no-cache');
+    // Adelanta la página siguiente en cuanto se va a tocar un enlace.
+    r.headers.set('Speculation-Rules', '"/adelantar.json"');
+  }
   return r;
 });

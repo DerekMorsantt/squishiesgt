@@ -31,7 +31,7 @@ let pendiente: Promise<Map<string, Articulo>> | undefined;
 /** `nuevo` vuelve a pedir precios y existencias. */
 export function catalogo(nuevo = false): Promise<Map<string, Articulo>> {
   if (nuevo) pendiente = undefined;
-  pendiente ??= fetch(ruta('/catalogo.json'))
+  pendiente ??= fetch(ruta(`/catalogo.json${nuevo ? '?nuevo' : ''}`))
     .then((r) => { if (!r.ok) throw new Error('catálogo'); return r.json() as Promise<Articulo[]>; })
     .then((lista) => new Map(lista.map((a) => [a.id, a])))
     .catch((e: unknown) => { pendiente = undefined; throw e; });

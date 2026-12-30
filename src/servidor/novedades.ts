@@ -4,7 +4,7 @@ import { miniatura } from '@/data/articulos';
 import { fotoInicial } from '@/shared/cuenta';
 import type { Producto } from '@/shared/tipos';
 import { apartarCorreos, correoActivo, correosDisponibles, devolverCorreos, enviarCorreo, type Correo } from './correo';
-import { productosActivos } from './fuente';
+import { productosAlDia } from './fuente';
 
 /** Servicios de notificaciones de Google, Mozilla, Apple y Microsoft: a ningún otro sitio se envía nada. */
 const servicios = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
@@ -45,7 +45,7 @@ export async function crearAviso(d: Record<string, unknown>): Promise<number | s
   if (titulo.length < 3 || titulo.length > 60) return 'Escriba un título de 3 a 60 letras.';
   if (texto.length < 3 || texto.length > 160) return 'Escriba un mensaje de 3 a 160 letras.';
   const pedidos = Array.isArray(d.productos) ? d.productos : [];
-  const productos = (await productosActivos()).filter((p) => pedidos.includes(p.slug)).slice(0, 6).map((p) => p.slug);
+  const productos = (await productosAlDia()).filter((p) => pedidos.includes(p.slug)).slice(0, 6).map((p) => p.slug);
   // Doble clic: el mismo aviso no se crea dos veces.
   const id = await env.DB.prepare(`INSERT INTO avisos (titulo, texto, productos) SELECT ?1, ?2, ?3
     WHERE NOT EXISTS (SELECT 1 FROM avisos WHERE titulo = ?1 AND texto = ?2 AND creado > datetime('now', '-10 minutes')) RETURNING id`).bind(titulo, texto, JSON.stringify(productos)).first<number>('id');
@@ -104,7 +104,7 @@ export async function continuarAviso(id: number, origen: string): Promise<Avance
     const { results } = n ? await db.prepare('UPDATE cuentas SET ultimo_aviso = ?1 WHERE id IN (SELECT id FROM cuentas WHERE avisos = 1 AND ultimo_aviso < ?1 ORDER BY creado LIMIT ?2) RETURNING id, correo, baja').bind(id, n).all<{ id: string; correo: string; baja: string }>() : { results: [] };
     if (results.length) {
       const slugs = JSON.parse(a.productos) as string[];
-      const productos = slugs.length ? (await productosActivos()).filter((p) => slugs.includes(p.slug)) : [];
+      const productos = slugs.length ? (await productosAlDia()).filter((p) => slugs.includes(p.slug)) : [];
       const devolver = () => db.batch(results.map((c) => db.prepare('UPDATE cuentas SET ultimo_aviso = ? WHERE id = ?').bind(id - 1, c.id)));
       if (!(await apartarCorreos(results.length))) await devolver();
       else {

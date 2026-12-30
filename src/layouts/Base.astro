@@ -32,7 +32,8 @@ const menu = [
   { texto: 'Mis pedidos', href: ruta('/mis-pedidos/') },
   ...(cuentas ? [{ texto: 'Mi cuenta', href: '/cuenta/' }] : []),
 ];
-const menuArriba = foto ? menu.filter((m) => m.href !== '/cuenta/') : menu;
+const canjear = { texto: 'Canjear puntos', href: '/premios/' };
+const menuArriba = foto ? [...menu.filter((m) => m.href !== '/cuenta/'), canjear] : menu;
 const redes = [
   { nombre: 'Instagram', marca: 'instagram', url: tienda.instagram },
   { nombre: 'Facebook', marca: 'facebook', url: tienda.facebook },
@@ -90,7 +91,7 @@ const redes = [
         </div>
       </div>
       <nav class="sin-barra flex justify-between overflow-x-auto px-2 pb-2 text-[0.95rem] sm:justify-start sm:gap-1 sm:px-3 sm:text-base lg:hidden" aria-label="Principal">
-        {menuArriba.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{cuentas && m.texto === 'Envíos y pagos' ? <>Envíos<span class="max-sm:sr-only"> y pagos</span></> : m.texto}</a>)}
+        {menuArriba.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined} class="shrink-0 rounded-full px-1.5 py-2 min-[24rem]:px-2 sm:px-3 font-semibold hover:bg-lila-100 aria-[current=page]:bg-lila-200">{cuentas && m.texto === 'Envíos y pagos' ? <>Envíos<span class="max-sm:sr-only"> y pagos</span></> : m === canjear ? <><span class="max-sm:sr-only">Canjear </span><span class="max-sm:capitalize">puntos</span></> : m.texto}</a>)}
       </nav>
     </header>
     <main id="contenido" class="grow">

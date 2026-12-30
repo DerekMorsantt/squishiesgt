@@ -1,5 +1,6 @@
 import type { AstroCookies } from 'astro';
 import { env } from 'cloudflare:workers';
+import { puntosNecesarios } from '@/shared/puntos';
 import type { Opinion, Producto, Variante } from '@/shared/tipos';
 import { ordenarVendidos } from '@/shared/vendidos';
 import { correoActivo } from './correo';
@@ -44,14 +45,41 @@ export async function todosLosProductos(): Promise<Producto[]> {
   });
 }
 
-export const productosActivos = async () => (await todosLosProductos()).filter((p) => p.activo);
+const activosDe = (todos: Producto[]) => todos.filter((p) => p.activo);
+/** Lo que hay en este momento: para registrar pedidos y para el panel. */
+export const productosAlDia = async () => activosDe(await todosLosProductos());
+
+/**
+ * Las páginas comparten la lista unos segundos. Sin esto, cada visita volvía a leer toda la base
+ * y un robot podía agotar la cuota del día. Se guarda el resultado, nunca la consulta en curso.
+ */
+const SEGUNDO = 1000;
+let guardados: { lista: Producto[]; leidos: number } | undefined;
+let ventas: { mapa: Map<string, number>; leidas: number } | undefined;
+export async function productosActivos(maximo = 15 * SEGUNDO): Promise<Producto[]> {
+  if (!guardados || Date.now() - guardados.leidos >= maximo) guardados = { leidos: Date.now(), lista: await productosAlDia() };
+  return guardados.lista;
+}
+/** Se llama al cambiar un producto o sus unidades. */
+export const olvidarProductos = (): void => { guardados = ventas = undefined; };
 
 export async function masVendidos(limite: number, productos: Producto[]): Promise<Producto[]> {
-  const ventas = await env.DB.prepare(`SELECT v.producto, SUM(json_extract(l.value, '$.cantidad')) AS unidades
+  if (ventas && Date.now() - ventas.leidas < 300 * SEGUNDO) return ordenarVendidos(productos, ventas.mapa, limite);
+  const leidas = Date.now();
+  const { results } = await env.DB.prepare(`SELECT v.producto, SUM(json_extract(l.value, '$.cantidad')) AS unidades
       FROM pedidos p, json_each(p.lineas) l JOIN variantes v ON v.id = json_extract(l.value, '$.id')
       WHERE p.estado NOT IN ('cancelado', 'devuelto') GROUP BY v.producto`).all<{ producto: string; unidades: number }>();
-  return ordenarVendidos(productos, new Map(ventas.results.map((x) => [x.producto, x.unidades])), limite);
+  ventas = { leidas, mapa: new Map(results.map((x) => [x.producto, x.unidades])) };
+  return ordenarVendidos(productos, ventas.mapa, limite);
 }
+
+/** Todo el catálogo con lo que cuesta en puntos, de menor a mayor. */
+export const premios = async (): Promise<{ producto: Producto; cuesta: number; agotado: boolean }[]> => (await productosActivos()).flatMap((producto) => {
+  const conPrecio = producto.variantes.filter((v) => v.precio);
+  const quedan = conPrecio.filter((v) => v.existencias > 0);
+  const precios = (quedan.length ? quedan : conPrecio).map((v) => v.precio!);
+  return precios.length ? [{ producto, cuesta: puntosNecesarios(Math.min(...precios)), agotado: !quedan.length }] : [];
+}).sort((a, b) => a.cuesta - b.cuesta);
 
 export const opinionesDe = async (slug: string): Promise<Opinion[]> =>
   (await env.DB.prepare('SELECT nombre, estrellas, texto, foto FROM opiniones WHERE producto = ? AND publicada = 1 ORDER BY creado DESC LIMIT 50').bind(slug).all<Opinion>()).results;

@@ -6,7 +6,7 @@ import { aceptaContraEntrega, cotizar, entregaPara, envioAparte, limpiarLineas, 
 import { puntos, puntosGanados, puntosNecesarios } from '@/shared/puntos';
 import { nuevaReferencia } from '@/shared/referencia';
 import type { DatosEntrega, EstadoPedido, Linea, LineaPedido, MetodoPago, Pedido } from '@/shared/tipos';
-import { productosActivos } from './fuente';
+import { olvidarProductos, productosAlDia } from './fuente';
 
 interface Fila {
   referencia: string; clave: string; creado: string; estado: EstadoPedido; entrega: Pedido['entrega']; metodo: MetodoPago;
@@ -81,7 +81,7 @@ export async function crearPedido(cuerpo: Record<string, unknown>, cuenta: strin
   if (conPuntos && !cuenta) return no('Tu sesión terminó. Vuelve a entrar para usar tus puntos.', 401);
 
   const pedidas = (Array.isArray(cuerpo.lineas) ? cuerpo.lineas : []).slice(0, 50).filter((l) => l && typeof l === 'object') as Linea[];
-  const productos = await productosActivos();
+  const productos = await productosAlDia();
   const c = cotizar(limpiarLineas(pedidas), new Map(aArticulos(productos).map((a) => [a.id, a])), entrega, metodo, conPuntos);
   if (c.avisos.length || c.total !== cuerpo.totalVisto) return no('Cambió un precio o la disponibilidad. Revisa tu pedido otra vez.', 409);
   if (!c.lineas.length) return no('Tu carrito está vacío.');
@@ -117,15 +117,18 @@ export async function crearPedido(cuerpo: Record<string, unknown>, cuenta: strin
     if (String(e).includes('CHECK')) return no('Se agotó un producto de tu pedido. Revísalo otra vez.', 409);
     throw e;
   }
+  olvidarProductos();
   const guardado = await pedido(referencia);
   return guardado ? { ok: true, pedido: guardado, nuevo: true } : no('No pudimos guardar el pedido.', 500);
 }
 
 /** Puntos que mueve un cambio de estado: se ganan al entregar; al cancelar o devolver se deshace lo que hubo. */
-function moverPuntos(p: Pedido, destino: EstadoPedido): { motivo: 'compra' | 'devolucion'; cantidad: number } | null {
+async function moverPuntos(p: Pedido, destino: EstadoPedido): Promise<{ motivo: 'compra' | 'devolucion'; cantidad: number } | null> {
   if (destino === 'entregado') { const n = puntosGanados(p); return n ? { motivo: 'compra', cantidad: n } : null; }
   if (destino !== 'cancelado' && destino !== 'devuelto') return null;
-  const cantidad = p.canje ? puntosNecesarios(p.canje) : p.estado === 'entregado' ? -puntosGanados(p) : 0;
+  // Se quitan los que se dieron ese día, aunque la regla haya cambiado después.
+  const dados = async () => (await env.DB.prepare("SELECT SUM(cantidad) AS n FROM movimientos WHERE referencia = ? AND motivo = 'compra'").bind(p.referencia).first<{ n: number | null }>())?.n ?? 0;
+  const cantidad = p.canje ? puntosNecesarios(p.canje) : p.estado === 'entregado' ? -(await dados()) : 0;
   return cantidad ? { motivo: 'devolucion', cantidad } : null;
 }
 
@@ -145,7 +148,7 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string, 
     db.prepare(`UPDATE productos SET existencias_totales = existencias_totales + ? WHERE existencias_totales IS NOT NULL AND slug <> ? AND slug = (SELECT producto FROM variantes WHERE id = ?) AND ${vigente}`).bind(l.cantidad, cajaSorpresa, l.id, ref, p.estado),
     db.prepare(`UPDATE variantes SET existencias = existencias + ? WHERE id = ? AND (SELECT existencias_totales FROM productos WHERE slug = variantes.producto) IS NULL AND ${vigente}`).bind(l.cantidad, l.id, ref, p.estado),
   ]);
-  const mueve = f.cuenta ? moverPuntos(p, destino) : null;
+  const mueve = f.cuenta ? await moverPuntos(p, destino) : null;
   // Quien recomendó gana al entregarse la primera compra de su amigo; si se devuelve, se le quitan.
   const { porRecomendar } = puntos;
   const primera = `NOT EXISTS (SELECT 1 FROM movimientos m JOIN pedidos p ON p.referencia = m.referencia WHERE m.motivo = 'recomendacion' AND json_extract(p.datos, '$.telefono') = ?)`;
@@ -167,6 +170,7 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string, 
     db.prepare(`INSERT INTO historial (referencia, cambio, quien) SELECT ?, ?, ? WHERE ${vigente}`).bind(ref, nombreEstado[destino], quien, ref, p.estado),
     db.prepare('UPDATE pedidos SET estado = ? WHERE referencia = ? AND estado = ?').bind(destino, ref, p.estado),
   ]);
+  olvidarProductos();
   return { ok: true, pedido: (await pedido(ref))! };
 }
 

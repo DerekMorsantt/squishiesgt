@@ -3,7 +3,7 @@ import { precio } from '@/shared/dinero';
 import { nombreEntrega, nombrePago } from '@/shared/reglas';
 import type { Pedido } from '@/shared/tipos';
 import { enviarAlDueno } from './correo';
-import { productosActivos } from './fuente';
+import { productosAlDia } from './fuente';
 
 /** Con estas unidades o menos, el correo avisa que conviene reponer. */
 const POCAS = 2;
@@ -16,7 +16,7 @@ const POCAS = 2;
 export async function avisarPedido(p: Pedido, origen: string): Promise<void> {
   if (!env.RESEND_CLAVE || !env.AVISO_CORREO) return;
   const pedidos = new Set(p.lineas.map((l) => l.id));
-  const pocas = (await productosActivos().catch(() => [])).flatMap((x) =>
+  const pocas = (await productosAlDia().catch(() => [])).flatMap((x) =>
     x.variantes.filter((v) => pedidos.has(v.id) && v.existencias <= POCAS).map((v) => `${[x.nombre, x.existenciasTotales === undefined && v.nombre].filter(Boolean).join(', ')}: ${v.existencias === 0 ? 'agotado' : v.existencias === 1 ? 'queda 1' : `quedan ${v.existencias}`}`));
   const text = [
     `Entró el pedido ${p.referencia}.`, '',
