@@ -196,7 +196,10 @@ test('menú con Inicio y botón Regresar', async ({ page }) => {
   await page.getByRole('link', { name: 'Regresar' }).click();
   await expect(page).toHaveURL(/catalogo\/$/);
   await page.locator('header').getByRole('link', { name: 'Inicio', exact: true }).locator('visible=true').click();
-  await expect(page).toHaveTitle(/Squishgt/);
+  await expect(page).toHaveTitle('Squishies en Guatemala | Squishgt');
+  // Datos para Google: deben poder leerse como JSON.
+  const negocio = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(negocio['@graph'].map((x: { '@type': string }) => x['@type'])).toEqual(['OnlineStore', 'WebSite']);
   await expect(page.getByRole('link', { name: 'Regresar' })).toHaveCount(0);
 });
 

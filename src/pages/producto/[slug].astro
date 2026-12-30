@@ -39,7 +39,7 @@ const datos = {
   })),
 };
 ---
-<Base titulo={p.nombre} descripcion={p.descripcion} imagen={ruta(p.portada)} mensaje={consulta}>
+<Base titulo={`${p.nombre} en Guatemala`} descripcion={`${p.descripcion.trim().replace(/([^.!?])$/, '$1.')} ${inicial?.precio ? `${quetzales(inicial.precio)} en Squishgt` : 'En Squishgt'}, con entregas en toda Guatemala.`} imagen={ruta(p.portada)} mensaje={consulta}>
   {!tienda.vistaPrevia && <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(datos).replace(/</g, '\\u003c')} />}
   <div class="ancho pt-1">
     <nav aria-label="Ruta" class="text-sm font-semibold text-tinta">

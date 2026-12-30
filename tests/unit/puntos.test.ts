@@ -13,7 +13,7 @@ describe('puntos', () => {
   it('se gana uno por quetzal en productos, y nada si se pagó con puntos', () => {
     expect(puntosGanados({ subtotal: 10_000, descuento: 500, canje: 0 })).toBe(95);
     expect(puntosGanados({ subtotal: 25_000, descuento: 0, canje: 0 })).toBe(250);
-    expect(puntosGanados({ subtotal: 26_400, descuento: 1320, canje: 0 })).toBe(250);
+    expect(puntosGanados({ subtotal: 26_400, descuento: 1320, canje: 0 })).toBe(313); // más de Q250 ya con descuento: 1.25 por quetzal
     expect(puntosGanados({ subtotal: 2500, descuento: 0, canje: 2500 })).toBe(0);
     expect(puntosNecesarios(2500)).toBe(500);
   });

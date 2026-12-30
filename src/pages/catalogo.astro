@@ -4,7 +4,7 @@ import Listado from '@/components/Listado.astro';
 import { productosActivos } from '@fuente';
 import { principales } from '@/data/catalogo';
 ---
-<Base titulo="Catálogo" descripcion="Todos los squishies de Squishgt, con su precio y existencias.">
+<Base titulo="Catálogo de squishies en Guatemala" descripcion="Todos los squishies de Squishgt con su precio: animales, comida, objetos, kits y cajas sorpresa. Entregas en toda Guatemala.">
   <div class="ancho pt-4">
     <h1 class="mb-6 text-4xl sm:text-5xl">Catálogo</h1>
     <Listado productos={await productosActivos()} fichas={principales} />

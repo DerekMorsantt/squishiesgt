@@ -9,7 +9,7 @@ import TarjetaProducto from '@/components/TarjetaProducto.astro';
 import { club, masVendidos, productosActivos } from '@fuente';
 import { miniatura } from '@/data/articulos';
 import { cajaSorpresa, tipos } from '@/data/catalogo';
-import { envios } from '@/data/tienda';
+import { envios, tienda } from '@/data/tienda';
 import { quetzales } from '@/shared/dinero';
 import { ruta } from '@/shared/ruta';
 
@@ -27,8 +27,16 @@ const entregas = [
   { titulo: 'Demás departamentos', texto: 'Realizamos tu envío de forma segura por Forza Delivery. Escríbenos por WhatsApp para cotizar tu envío.', forza: true, icono: 'camion', color: 'bg-lavanda' },
   { titulo: 'Formas de pago', texto: 'En la ciudad de Guatemala puedes pagar contra entrega en efectivo o por transferencia.', extra: `Con Forza puedes pagar por transferencia o contra entrega en efectivo, con un recargo del ${envios.recargoContraEntregaForza} %.`, icono: 'efectivo', color: 'bg-ciruela text-white' },
 ] as const;
+/** Le dice a Google quién es la tienda, cómo se llama y dónde vende. */
+const direccion = new URL(ruta('/'), Astro.site).href;
+const negocio = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'OnlineStore', '@id': `${direccion}#tienda`, name: tienda.nombre, url: direccion, description: tienda.descripcion,
+    logo: new URL(ruta('/icono-512.png'), Astro.site).href, areaServed: { '@type': 'Country', name: 'Guatemala' }, sameAs: [tienda.instagram, tienda.facebook] },
+  { '@type': 'WebSite', name: tienda.nombre, url: direccion, inLanguage: 'es-GT', publisher: { '@id': `${direccion}#tienda` } },
+] };
 ---
-<Base>
+<Base descripcion="Compra squishies en Guatemala desde tu teléfono. Animales, comida, kits y cajas sorpresa. Servicio a domicilio en la ciudad de Guatemala y envíos a los demás departamentos.">
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(negocio).replace(/</g, '\\u003c')} />
   <section class="ancho pt-2">
     <div class="relative grid overflow-hidden rounded-[2.1rem] bg-morado text-white sm:grid-cols-[1fr_1.1fr]" data-panel-nube>
       <h1 class="px-7 pt-8 text-[clamp(2.6rem,7.4vw,5.4rem)] font-medium leading-[1.04] sm:col-span-2 sm:px-12 sm:pt-12 lg:px-15">¿Listo para enamorarte de tu próximo squishy?</h1>

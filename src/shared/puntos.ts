@@ -4,7 +4,7 @@ export const puntos = {
   porQuetzal: 1,
   /** Si los productos pagados pasan de este monto, en centavos, los puntos se multiplican por `extra`. Con 1 no hay multiplicador ni se anuncia. */
   extraDesde: 25_000,
-  extra: 1 as number,
+  extra: 1.25 as number,
   /** Puntos que cuesta cada quetzal al canjear. */
   canjePorQuetzal: 20,
   /** Los que gana quien recomienda, cuando su amigo recibe la primera compra. */
