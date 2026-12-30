@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
 import { devices, expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { importPKCS8, SignJWT } from 'jose';
 
@@ -168,6 +169,51 @@ test('los puntos se ganan al recibir y pagan todos los productos o ninguno', asy
   expect(await datosDe(request)).toBeNull();
   await page.goto(`pedido/?ref=${pedido.referencia}&clave=${pedido.claveUnica}`);
   await expect(page.getByText(pedido.referencia).first()).toBeVisible();
+});
+
+/** Abre la base de datos local de las pruebas. */
+function conBase<T>(usar: (db: DatabaseSync) => T): T {
+  const carpeta = '.cloudflare/state/v3/d1/miniflare-D1DatabaseObject';
+  const db = new DatabaseSync(`${carpeta}/${readdirSync(carpeta).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite')}`);
+  db.exec('PRAGMA busy_timeout = 3000');
+  try { return usar(db); } finally { db.close(); }
+}
+/** Simula que pasó el tiempo desde el último cambio de un pedido. */
+const envejecer = (ref: string, dias: number) => conBase((db) =>
+  expect(db.prepare('UPDATE historial SET fecha = datetime(fecha, ?) WHERE referencia = ?').run(`-${dias} days`, ref).changes).toBeGreaterThan(0));
+
+test('un pedido sin atender se borra a los 5 días y devuelve unidades y puntos', async ({ page, request }) => {
+  await entrar(request, 'vencido@example.com');
+  const caja = (await (await pedir(request, 'caja-sorpresa-150', 4, 60_000)).json()).pedido;
+  await estado(request, caja.referencia, 'preparando', 'enviado', 'entregado');
+  const unidades = () => conBase((db) => Number(db.prepare("SELECT COALESCE(p.existencias_totales, v.existencias) AS n FROM variantes v JOIN productos p ON p.slug = v.producto WHERE v.id = 'bun-sorpresa'").get()!.n));
+  const antes = unidades();
+  const vence = (await (await pedir(request, 'bun-sorpresa', 1, 3000, true)).json()).pedido;
+  const atendido = (await (await pedir(request, 'bun-sorpresa', 1, 5500)).json()).pedido;
+  await estado(request, atendido.referencia, 'preparando');
+  expect((await datosDe(request))!.puntos).toBe(70);
+  expect(unidades()).toBe(antes - 2);
+  await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': (await admin())['Cf-Access-Jwt-Assertion'] });
+
+  envejecer(vence.referencia, 4.9);
+  envejecer(atendido.referencia, 30);
+  await page.goto('admin/');
+  await expect(page.getByRole('listitem').filter({ hasText: vence.referencia })).toContainText('Se borra el');
+  await expect(page.getByRole('listitem').filter({ hasText: atendido.referencia })).not.toContainText('Se borra el');
+  await sinDesborde(page);
+
+  envejecer(vence.referencia, 0.2);
+  await page.reload();
+  await expect(page.getByText(atendido.referencia)).toBeVisible();
+  await expect(page.getByText(vence.referencia)).toHaveCount(0);
+  expect((await request.get(`admin/pedidos/${vence.referencia}/`, { headers: await admin() })).status()).toBe(404);
+  expect((await request.get(`admin/pedidos/${caja.referencia}/`, { headers: await admin() })).status()).toBe(200);
+  expect((await datosDe(request))!.puntos).toBe(570);
+  expect(unidades()).toBe(antes - 1);
+
+  await estado(request, atendido.referencia, 'cancelado');
+  await estado(request, caja.referencia, 'devuelto');
+  await cuenta(request, { accion: 'eliminar' });
 });
 
 test('recomendar a un amigo da 100 puntos cuando recibe su primera compra', async ({ page, request, playwright }) => {

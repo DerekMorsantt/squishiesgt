@@ -1,6 +1,6 @@
 ---
 import Panel from './Panel.astro';
-import { listaPedidos } from '@/servidor/pedidos';
+import { borrarVencidos, listaPedidos, vencimientos } from '@/servidor/pedidos';
 import { precio } from '@/shared/dinero';
 import { nombreEntrega, nombreEstado } from '@/shared/reglas';
 import type { EstadoPedido } from '@/shared/tipos';
@@ -11,7 +11,8 @@ const vistas = [
   { clave: 'terminados', texto: 'Terminados', pasa: (e: EstadoPedido) => terminados.includes(e) },
 ];
 const vista = vistas.find((v) => v.clave === Astro.url.searchParams.get('ver')) ?? vistas[0]!;
-const todos = await listaPedidos();
+await borrarVencidos();
+const [todos, vence] = await Promise.all([listaPedidos(), vencimientos()]);
 const pedidos = todos.filter((p) => vista.pasa(p.estado));
 const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 ---
@@ -20,6 +21,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone:
   <nav class="mt-5 flex gap-2" aria-label="Filtrar pedidos">
     {vistas.map((v) => <a class="ficha" href={v.clave ? `/admin/?ver=${v.clave}` : '/admin/'} aria-current={v === vista ? 'page' : undefined}>{v.texto} ({todos.filter((p) => v.pasa(p.estado)).length})</a>)}
   </nav>
+  <p class="mt-4 text-tinta">Los pedidos recibidos que pasan 5 días sin cambios se borran solos, y sus unidades regresan al inventario.</p>
   {pedidos.length === 0 && <p class="mt-10 text-lg text-tinta">No hay pedidos en esta lista.</p>}
   <ul class="mt-6 divide-y-2 divide-lila-200 border-y-2 border-lila-200">
     {pedidos.map((p) => (
@@ -29,6 +31,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone:
           <p class="font-semibold">{p.datos.nombre} <span class="font-normal text-tinta">{fecha(p.creado)}</span></p>
           <p class="text-tinta">{p.lineas.map((l) => `${l.cantidad} × ${[l.nombre, l.variante].filter(Boolean).join(', ')}`).join('; ')}</p>
           <p class="text-tinta">{nombreEntrega[p.entrega]}, {p.datos.municipio}</p>
+          {vence.has(p.referencia) && <p class="font-semibold text-alerta">Se borra el {fecha(vence.get(p.referencia)!)} si no lo actualiza</p>}
         </div>
         <div class="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
           <strong class="font-titulo text-xl">{precio(p.total)}{p.porConfirmar && <span class="text-sm font-normal"> + envío</span>}</strong>

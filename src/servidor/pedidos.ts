@@ -129,12 +129,13 @@ function moverPuntos(p: Pedido, destino: EstadoPedido): { motivo: 'compra' | 'de
   return cantidad ? { motivo: 'devolucion', cantidad } : null;
 }
 
-export async function cambiarEstado(ref: string, nuevo: unknown, quien: string): Promise<Resultado> {
+/** Con `desde`, solo cambia si el pedido sigue en ese estado. */
+export async function cambiarEstado(ref: string, nuevo: unknown, quien: string, desde?: EstadoPedido): Promise<Resultado> {
   const f = await fila(ref);
   const p = f && aPedido(f);
   if (!p) return no('No existe ese pedido.', 404);
   const destino = cambiosPermitidos(p).find((e) => e === nuevo);
-  if (!destino) return no('Ese cambio de estado no está permitido.', 409);
+  if (!destino || (desde && p.estado !== desde)) return no('Ese cambio de estado no está permitido.', 409);
   if (p.porConfirmar && !envioAparte(p) && ['pago-confirmado', 'enviado'].includes(destino)) return no('Primero indique el costo del envío.', 409);
 
   const db = env.DB;
@@ -167,6 +168,29 @@ export async function cambiarEstado(ref: string, nuevo: unknown, quien: string):
     db.prepare('UPDATE pedidos SET estado = ? WHERE referencia = ? AND estado = ?').bind(destino, ref, p.estado),
   ]);
   return { ok: true, pedido: (await pedido(ref))! };
+}
+
+const DIAS_SIN_CAMBIOS = 5;
+const automatico = 'Automático';
+const VENCE = `julianday((SELECT MAX(fecha) FROM historial h WHERE h.referencia = p.referencia)) + ${DIAS_SIN_CAMBIOS}`;
+
+/** Cuándo se borra cada pedido que nadie ha atendido. */
+export const vencimientos = async () => new Map((await env.DB.prepare(`SELECT referencia, strftime('%Y-%m-%dT%H:%M:%SZ', ${VENCE}) AS vence FROM pedidos p WHERE estado = 'recibido'`)
+  .all<{ referencia: string; vence: string }>()).results.map((f) => [f.referencia, f.vence]));
+
+/**
+ * Borra los pedidos que siguen en «recibido» cinco días después de su último cambio.
+ * Antes los cancela, para devolver unidades y puntos; si algo falla a medias, la próxima vez termina.
+ */
+export async function borrarVencidos(): Promise<void> {
+  const db = env.DB;
+  const { results } = await db.prepare(`SELECT referencia FROM pedidos p WHERE estado = 'recibido' AND ${VENCE} <= julianday('now') LIMIT 50`).all<{ referencia: string }>();
+  for (const { referencia } of results) await cambiarEstado(referencia, 'cancelado', automatico, 'recibido');
+  const refs = (await db.prepare("SELECT referencia FROM pedidos p WHERE estado = 'cancelado' AND EXISTS (SELECT 1 FROM historial h WHERE h.referencia = p.referencia AND h.quien = ?)")
+    .bind(automatico).all<{ referencia: string }>()).results.map((f) => f.referencia);
+  if (!refs.length) return;
+  const lista = JSON.stringify(refs);
+  await db.batch(['historial', 'pedidos'].map((t) => db.prepare(`DELETE FROM ${t} WHERE referencia IN (SELECT value FROM json_each(?))`).bind(lista)));
 }
 
 export async function guardarEnvio(ref: string, envio: unknown, guia: unknown, quien: string): Promise<Resultado> {

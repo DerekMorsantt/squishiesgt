@@ -1,7 +1,8 @@
 import { defineMiddleware } from 'astro:middleware';
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 import { verificarAdmin } from './acceso';
 import { direccionPrincipal } from './direccion';
+import { borrarVencidos } from './pedidos';
 import { falla } from './respuestas';
 
 const negar = (texto: string) => new Response(texto, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -12,6 +13,9 @@ const ajustes = { ...env, CERTIFICADOS_PRUEBA: import.meta.env.MODE === 'pruebas
 /** Estadísticas de visitas de Cloudflare. No se cargan donde hay datos de clientes. */
 const estadisticas = 'https://static.cloudflareinsights.com';
 const sinEstadisticas = /^\/(admin|api|cuenta|baja|pedido|mis-pedidos|checkout)(\/|$)/i;
+
+/** Las visitas hacen de reloj: una vez por hora se borran los pedidos sin atender. */
+let ultimaLimpieza = 0;
 
 export const onRequest = defineMiddleware(async (contexto, seguir) => {
   const { request, url, routePattern, locals } = contexto;
@@ -26,6 +30,11 @@ export const onRequest = defineMiddleware(async (contexto, seguir) => {
     const correo = await verificarAdmin(request.headers.get('Cf-Access-Jwt-Assertion'), ajustes);
     if (!correo) return negar('No tiene permiso para entrar aquí.');
     locals.admin = correo;
+  }
+
+  if (Date.now() - ultimaLimpieza > 3600000) {
+    ultimaLimpieza = Date.now();
+    waitUntil(borrarVencidos().catch((e) => console.error('No se pudieron borrar los pedidos sin atender', e)));
   }
 
   let original: Response;

@@ -1,6 +1,6 @@
 ---
 import Panel from './Panel.astro';
-import { historialDe, pedido } from '@/servidor/pedidos';
+import { historialDe, pedido, vencimientos } from '@/servidor/pedidos';
 import { precio, textoMonto } from '@/shared/dinero';
 import { cajaSorpresa } from '@/data/catalogo';
 import { textoHorario } from '@/shared/horario';
@@ -10,6 +10,7 @@ import { direccionCompleta, mensajeEstado } from '@/shared/whatsapp';
 
 const p = await pedido(Astro.params.ref ?? '');
 if (!p) return new Response('No existe ese pedido.', { status: 404 });
+const vence = (await vencimientos()).get(p.referencia);
 const historial = await historialDe(p.referencia);
 const accion: Record<string, string> = {
   'pago-confirmado': 'Confirmar pago', preparando: 'Preparar pedido', enviado: 'Marcar como enviado', 'en-transito': 'Marcar en tránsito',
@@ -29,6 +30,7 @@ const datos = [
   <a href="/admin/" class="enlace inline-block py-2">Volver a pedidos</a>
   <h1 class="mt-2 text-4xl">{p.referencia}</h1>
   <p class="mt-1 text-lg"><strong>{nombreEstado[p.estado]}</strong> <span class="text-tinta">Hecho el {fecha(p.creado)}</span></p>
+  {vence && <p class="mt-1 font-semibold text-alerta">Se borra el {fecha(vence)} si no lo actualiza</p>}
   <p class="error text-base!" role="alert" data-error hidden></p>
 
   <div class="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_22rem]" data-pedido={p.referencia}>
