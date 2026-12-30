@@ -341,6 +341,7 @@ test('la portada muestra los más vendidos y los nuevos; las clasificaciones est
   // Solo lo recién llegado aparece como nuevo.
   await expect(page.locator('main [data-producto] h3')).toHaveText(['Cocodrilo Squishy', 'Dinosaurio Squishy', 'Queso de Vaselina Squishy', 'Kit para Hacer Slime', 'Kit para Armar Pasteles', 'Conejito Squishy', 'Bao Squishy', 'Barra de Frutas Squishy']);
   await expect(page.locator('header nav:visible a')).toHaveText(['Inicio', 'Catálogo', 'Envíos y pagos', 'Mis pedidos']);
+  await expect(page.locator('footer')).toContainText('© 2027 Squishgt');
   await vendidos.getByRole('button', { name: 'Agregar Vaca Pinch Toy al carrito' }).click();
   await expect(page.locator('[data-unidades]')).toHaveText('1');
   await page.goto('catalogo/');
