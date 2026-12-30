@@ -1,8 +1,7 @@
 /** Fotos de perfil: Zoe con accesorios y poses. Los archivos están en public/zoe. */
 export const fotos = {
-  mono: 'con moño', lentes: 'con lentes', dormida: 'dormida', guino: 'guiñando un ojo', abrazo: 'con su squishy', musica: 'con audífonos',
-  reina: 'con corona', timida: 'tímida', conejita: 'conejita', gatita: 'gatita', osita: 'osita', ranita: 'ranita',
-  unicornio: 'unicornio', pastelito: 'pastelito', abejita: 'abejita', reno: 'reno', nieve: 'muñeca de nieve', brujita: 'brujita',
+  mono: 'con moño', guino: 'guiñando un ojo', abrazo: 'con su squishy', musica: 'con audífonos', reina: 'con corona',
+  timida: 'tímida', ranita: 'ranita', unicornio: 'unicornio', reno: 'reno', brujita: 'brujita',
 } as const;
 export type Foto = keyof typeof fotos;
 /** La de quien no ha elegido, o eligió una que ya no está. */

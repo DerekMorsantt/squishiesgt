@@ -24,7 +24,7 @@ const { cuentas, llave } = club();
       </div>
     </div>}
     <div class="flex min-w-0 flex-col justify-between gap-6">
-      {cuentas && <div class="flex -space-x-4" aria-hidden="true">{(['conejita', 'abrazo', 'reina', 'gatita', 'ranita'] as const satisfies readonly (keyof typeof fotos)[]).map((f) => <img src={`/zoe/${f}.webp`} alt="" width="256" height="256" loading="lazy" class="w-1/5 max-w-24 rounded-full border-4 border-lavanda" />)}</div>}
+      {cuentas && <div class="flex -space-x-4" aria-hidden="true">{(['ranita', 'abrazo', 'reina', 'unicornio', 'brujita'] as const satisfies readonly (keyof typeof fotos)[]).map((f) => <img src={`/zoe/${f}.webp`} alt="" width="256" height="256" loading="lazy" class="w-1/5 max-w-24 rounded-full border-4 border-lavanda" />)}</div>}
       {llave && <AvisosTelefono llave={llave} />}
     </div>
   </div>

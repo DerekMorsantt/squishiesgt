@@ -72,12 +72,12 @@ test('entra desde el inicio con su correo, elige su Zoe y cierra sesión', async
   await expect(page.getByRole('radio', { name: 'Zoe con moño', exact: true })).toBeChecked();
   await sinDesborde(page);
   await page.getByLabel('Nombre').fill('Ana');
-  await page.getByRole('radio', { name: 'Zoe con lentes', exact: true }).check({ force: true });
+  await page.getByRole('radio', { name: 'Zoe con corona', exact: true }).check({ force: true });
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Guardado.')).toBeVisible();
   await page.goto('');
   await expect(page.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
-  await expect(page.locator('[data-club] [data-mi-foto]')).toHaveAttribute('src', '/zoe/lentes.webp');
+  await expect(page.locator('[data-club] [data-mi-foto]')).toHaveAttribute('src', '/zoe/reina.webp');
   const [galleta] = await page.context().cookies();
   expect(galleta).toMatchObject({ name: '__Host-squishgt', httpOnly: true, secure: true, sameSite: 'Lax' });
   await page.goto('cuenta/');
